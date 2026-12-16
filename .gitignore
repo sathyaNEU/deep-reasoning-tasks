@@ -1,0 +1,53 @@
+# OS and Python noise
+.DS_Store
+__pycache__/
+*.pyc
+*.tmp
+
+# Derived caches (rebuilt on demand under .agents/skills/)
+.agents/skills/*/.cache/
+
+# Packs and goldens are rebuilt by each task's generator. From READY on a build tracks
+# target.zip, golden.zip, and its golden/ files only, added with `git add -f` in the READY commit.
+task*/target/
+task*/golden/
+task*/gd/
+task*/deliverables/
+task*/*.zip
+task*/**/target/
+task*/**/golden/
+task*/**/*.zip
+task*/**/_staged/
+task*/**/*.bak
+
+# Raw downloads, source caches, and large intermediates never go in git
+task*/raw/
+task*/source/
+task*/sources/
+task*/data/
+task*/dirty/
+task*/clean/
+task*/input-assets/
+task*/.git/
+task*/generator/cache/
+task*/generator/src/
+task*/generator/out/
+task*/generator/sources/
+task*/generator/downloads/
+task*/**/*.pkl
+task*/**/*.parquet.tmp
+
+# Root-level archives and local virtual environments
+/*.zip
+task*/.vendor/
+task*/**/.venv/
+task*/**/venv/
+task*/**/site-packages/
+task*/**/node_modules/
+task*/**/.ipynb_checkpoints/
+
+# Repair snapshots (freeze.py), local to the run
+task*/.freeze.json
+
+# House PDF writer content cache (officepdf.py)
+/.cache/

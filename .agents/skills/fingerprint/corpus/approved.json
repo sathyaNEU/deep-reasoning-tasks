@@ -1,0 +1,4 @@
+{
+  "_about": "Builds in this repository approved by the client, which count as teaching a lesson in skeleton.py. A card records identity, never outcome, so approvals live here; the build-pipeline APPROVED commit adds a row. Starts empty on a clean slate.",
+  "approved": []
+}

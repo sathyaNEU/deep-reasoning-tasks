@@ -1,0 +1,623 @@
+{
+  "_about": "Machine-readable mapping of the client 55 Overused Stumping Strategies (guidelines/client/overused-stumping-strategies-2026-12-11.md), closed settings, synonym lesson families, and the retired additive-channels house template (guidelines/client/anti-templating-audit-2026-12-13.md).",
+  "as_of": "2026-12-13",
+  "source": "guidelines/client/overused-stumping-strategies-2026-12-11.md + guidelines/client/anti-templating-audit-2026-12-13.md",
+  "own_banned_lessons": [
+    {
+      "lesson": "state_dependent_observation_intensity",
+      "reason": "Client-flagged overused observation-intensity pattern (2026-12-13 anti-templating audit): avoid repeating state-dependent observation intensity as a deciding step."
+    }
+  ],
+  "banned_combination_structures": [
+    {
+      "id": "additive_channels_vs_unit_threshold",
+      "reason": "Permanently retired by client auditor on 2026-12-13 after 9 matching submissions: coded units + cleaning layer + 3-4 parallel channels each with a closed-archive quick-route check summed against a threshold + drop-one check + method grid."
+    }
+  ],
+  "closed_settings": [
+    {
+      "id": "CS-01",
+      "title": "wind farm direction-sector stops and their lost-energy calls",
+      "keywords": [
+        "wind farm",
+        "direction-sector",
+        "sector management",
+        "turbine curtailment",
+        "wind sector"
+      ]
+    }
+  ],
+  "synonym_families": {
+    "survivorship_attrition": [
+      "survivor_selected_sample",
+      "attrition_from_age_structure_of_survivors"
+    ],
+    "competing_exits": [
+      "competing_risks",
+      "route_pre_emption"
+    ],
+    "capture_recapture_completeness": [
+      "dependent_capture_channels",
+      "recording_completeness_by_group",
+      "detection_rate_changes_outcome",
+      "fieldwork_season_mix"
+    ],
+    "immortal_late_entry": [
+      "immortal_time_exposure",
+      "left_truncated_ages"
+    ],
+    "open_censoring_cohorts": [
+      "open_follow_up_censoring",
+      "completion_of_young_cohorts"
+    ],
+    "basis_restatement_break": [
+      "old_basis_restated_to_target",
+      "measurement_basis_break"
+    ],
+    "noise_shrinkage_rtm": [
+      "shrinkage_small_samples",
+      "selection_on_noisy_means",
+      "selection_on_peak_baseline"
+    ],
+    "measurement_error_eiv": [
+      "measurement_error_attenuation",
+      "errors_in_covariate"
+    ],
+    "spillover_displacement": [
+      "interference_spillover",
+      "displacement_netting",
+      "downstream_offset",
+      "cannibalisation_with_pretrend"
+    ],
+    "source_bias_calibration": [
+      "source_bias_calibrated_on_checked_cases",
+      "record_check_reporter_error",
+      "calibrated_proxy_for_lost_attribute"
+    ],
+    "mnar_missingness": [
+      "linkage_missing_not_at_random",
+      "label_observed_by_outcome",
+      "impute_by_resembling_units"
+    ],
+    "nonlinear_margin": [
+      "curved_response_at_the_margin",
+      "marginal_not_average",
+      "scaling_diminishing_returns",
+      "nonlinear_functional_of_path"
+    ],
+    "transport_mix_composition": [
+      "transport_effect_modifiers",
+      "heterogeneity_carried_to_decision",
+      "composition_versus_behaviour",
+      "vintage_or_cohort_drift"
+    ],
+    "cluster_shared_shock": [
+      "uncertainty_at_shared_unit",
+      "serial_or_common_shock_dependence",
+      "shared_group_event_covariance"
+    ]
+  },
+  "strategies": [
+    {
+      "id": "OS-01",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 9,
+      "title": "Units picked at an extreme fall back anyway (regression to the mean)",
+      "lesson_keys": [
+        "selection_on_peak_baseline",
+        "selection_on_noisy_means"
+      ]
+    },
+    {
+      "id": "OS-02",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 9,
+      "title": "Exposure went to the riskiest cases (confounding by indication)",
+      "lesson_keys": [
+        "confounded_history_of_use",
+        "pilot_unrepresentative_selection",
+        "target_subset_selected_by_score"
+      ]
+    },
+    {
+      "id": "OS-03",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 7,
+      "title": "Today's file has lost the ones that died or left (survivorship)",
+      "lesson_keys": [
+        "survivor_selected_sample",
+        "attrition_from_age_structure_of_survivors"
+      ]
+    },
+    {
+      "id": "OS-04",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 7,
+      "title": "Outcomes are hidden by the intervention itself",
+      "lesson_keys": [
+        "intervention_masks_outcome"
+      ]
+    },
+    {
+      "id": "OS-05",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 7,
+      "title": "Self-selection into exposure: compare a unit with itself",
+      "lesson_keys": [
+        "self_selection_into_treatment"
+      ]
+    },
+    {
+      "id": "OS-06",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 5,
+      "title": "Rows are occurrences, not the people you care about",
+      "lesson_keys": [
+        "length_biased_sampling"
+      ]
+    },
+    {
+      "id": "OS-07",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 4,
+      "title": "The treatment changes who is left to measure",
+      "lesson_keys": [
+        "treatment_changes_who_is_observed"
+      ]
+    },
+    {
+      "id": "OS-08",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 4,
+      "title": "The missing ones are different (not missing at random)",
+      "lesson_keys": [
+        "linkage_missing_not_at_random",
+        "label_observed_by_outcome",
+        "impute_by_resembling_units"
+      ]
+    },
+    {
+      "id": "OS-09",
+      "family": "Who ended up in the data",
+      "accepted_tasks": 3,
+      "title": "Who takes the option depends on the offer (adverse selection)",
+      "lesson_keys": [
+        "adverse_selection_into_option"
+      ]
+    },
+    {
+      "id": "OS-10",
+      "family": "Noise and small numbers",
+      "accepted_tasks": 11,
+      "title": "Small units top the ranking by chance (shrinkage)",
+      "lesson_keys": [
+        "shrinkage_small_samples",
+        "selection_on_noisy_means"
+      ]
+    },
+    {
+      "id": "OS-11",
+      "family": "Noise and small numbers",
+      "accepted_tasks": 7,
+      "title": "Outcomes cluster, so item-level intervals are far too narrow",
+      "lesson_keys": [
+        "uncertainty_at_shared_unit"
+      ]
+    },
+    {
+      "id": "OS-12",
+      "family": "Noise and small numbers",
+      "accepted_tasks": 4,
+      "title": "Units vary more than the stated error, so alert bars are too tight",
+      "lesson_keys": [
+        "variance_beyond_sampling_noise"
+      ]
+    },
+    {
+      "id": "OS-13",
+      "family": "Noise and small numbers",
+      "accepted_tasks": 4,
+      "title": "A noisy explanatory variable flattens the slope",
+      "lesson_keys": [
+        "measurement_error_attenuation",
+        "errors_in_covariate"
+      ]
+    },
+    {
+      "id": "OS-14",
+      "family": "Noise and small numbers",
+      "accepted_tasks": 3,
+      "title": "Chance coincidences counted as caused (placebo baseline)",
+      "lesson_keys": [
+        "chance_coincidence_baseline"
+      ]
+    },
+    {
+      "id": "OS-15",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 9,
+      "title": "Follow-up is still open, so unfinished cases are not failures (censoring)",
+      "lesson_keys": [
+        "open_follow_up_censoring"
+      ]
+    },
+    {
+      "id": "OS-16",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 7,
+      "title": "Recent counts are still filling in (reporting lag)",
+      "lesson_keys": [
+        "reporting_lag_nowcast"
+      ]
+    },
+    {
+      "id": "OS-17",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 7,
+      "title": "The outcome follows accumulated past exposure, not today's level",
+      "lesson_keys": []
+    },
+    {
+      "id": "OS-18",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 6,
+      "title": "The baseline had already moved (own trend or a break)",
+      "lesson_keys": [
+        "non_parallel_pre_trend",
+        "seasonal_regime_break",
+        "normal_period_correction"
+      ]
+    },
+    {
+      "id": "OS-19",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 5,
+      "title": "Another exit ends the clock first (competing risks)",
+      "lesson_keys": [
+        "competing_risks",
+        "route_pre_emption"
+      ]
+    },
+    {
+      "id": "OS-20",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 5,
+      "title": "The outcome runs on a different clock",
+      "lesson_keys": [
+        "outcome_follows_other_clock",
+        "exposure_basis_decoupled"
+      ]
+    },
+    {
+      "id": "OS-21",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 4,
+      "title": "Late entry and immortal time",
+      "lesson_keys": [
+        "immortal_time_exposure",
+        "left_truncated_ages"
+      ]
+    },
+    {
+      "id": "OS-22",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 4,
+      "title": "Values at a measurement limit are bounds, not numbers",
+      "lesson_keys": [
+        "censored_or_capped_observation"
+      ]
+    },
+    {
+      "id": "OS-23",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 4,
+      "title": "An early spike inflates the average (use the settled level)",
+      "lesson_keys": [
+        "effect_fade_with_time",
+        "staggered_onset_effect_builds"
+      ]
+    },
+    {
+      "id": "OS-24",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 4,
+      "title": "The risk depends on time since the event, and the target sits at a different point",
+      "lesson_keys": [
+        "effect_fade_with_time"
+      ]
+    },
+    {
+      "id": "OS-25",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 3,
+      "title": "Young cohorts look different only because they are young",
+      "lesson_keys": [
+        "completion_of_young_cohorts",
+        "vintage_or_cohort_drift"
+      ]
+    },
+    {
+      "id": "OS-26",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 3,
+      "title": "Repeated exposure behaves differently from a one-off",
+      "lesson_keys": [
+        "repeated_exposure_response"
+      ]
+    },
+    {
+      "id": "OS-27",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 3,
+      "title": "The easy cases get used up first",
+      "lesson_keys": [
+        "depleting_stock_of_easy_cases"
+      ]
+    },
+    {
+      "id": "OS-28",
+      "family": "Time, follow-up and timing",
+      "accepted_tasks": 2,
+      "title": "Purchases pulled forward from later (payback)",
+      "lesson_keys": [
+        "rebound_after_window"
+      ]
+    },
+    {
+      "id": "OS-29",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 17,
+      "title": "The pooled effect does not transfer to a target with a different mix",
+      "lesson_keys": [
+        "transport_effect_modifiers",
+        "heterogeneity_carried_to_decision"
+      ]
+    },
+    {
+      "id": "OS-30",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 10,
+      "title": "Controls were partly treated (spillover or shared resource)",
+      "lesson_keys": [
+        "interference_spillover"
+      ]
+    },
+    {
+      "id": "OS-31",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 7,
+      "title": "Gains taken from neighbours (displacement, cannibalisation, cross-border)",
+      "lesson_keys": [
+        "displacement_netting",
+        "cannibalisation_with_pretrend",
+        "downstream_offset"
+      ]
+    },
+    {
+      "id": "OS-32",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 7,
+      "title": "A crude gap is just composition (age or mix standardisation)",
+      "lesson_keys": [
+        "composition_versus_behaviour"
+      ]
+    },
+    {
+      "id": "OS-33",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 4,
+      "title": "Arms differ in mix because assignment odds differed by group",
+      "lesson_keys": [
+        "assignment_odds_by_group",
+        "design_weights"
+      ]
+    },
+    {
+      "id": "OS-34",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 3,
+      "title": "Where does a closed unit's demand go",
+      "lesson_keys": [
+        "closure_diversion"
+      ]
+    },
+    {
+      "id": "OS-35",
+      "family": "Carrying an effect to a new place",
+      "accepted_tasks": 2,
+      "title": "A fixed-count effect has to be rescaled to each unit's size",
+      "lesson_keys": [
+        "fixed_count_effect_rescaled"
+      ]
+    },
+    {
+      "id": "OS-36",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 26,
+      "title": "The source reads systematically high or low (calibrate on checked cases)",
+      "lesson_keys": [
+        "source_bias_calibrated_on_checked_cases",
+        "record_check_reporter_error",
+        "calibrated_proxy_for_lost_attribute"
+      ]
+    },
+    {
+      "id": "OS-37",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 16,
+      "title": "Some groups are recorded far less completely than others",
+      "lesson_keys": [
+        "recording_completeness_by_group",
+        "detection_rate_changes_outcome"
+      ]
+    },
+    {
+      "id": "OS-38",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 12,
+      "title": "The instrument changed (drift or step change)",
+      "lesson_keys": [
+        "measurement_basis_break",
+        "device_clock_drift"
+      ]
+    },
+    {
+      "id": "OS-39",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 8,
+      "title": "Old figures are on an old basis (restate before using)",
+      "lesson_keys": [
+        "old_basis_restated_to_target"
+      ]
+    },
+    {
+      "id": "OS-40",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 6,
+      "title": "The survey changed, not the world",
+      "lesson_keys": [
+        "survey_design_change"
+      ]
+    },
+    {
+      "id": "OS-41",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 5,
+      "title": "Filled-in values hide the real pattern (imputed, allocated or placeholder values)",
+      "lesson_keys": []
+    },
+    {
+      "id": "OS-42",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 4,
+      "title": "Activity recorded where it is billed, not where people live",
+      "lesson_keys": [
+        "recorded_at_billing_location"
+      ]
+    },
+    {
+      "id": "OS-43",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 4,
+      "title": "A co-occurring change is tangled with the treatment",
+      "lesson_keys": [
+        "concurrent_change_in_comparison"
+      ]
+    },
+    {
+      "id": "OS-44",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 4,
+      "title": "Recording drops as the thing being measured rises",
+      "lesson_keys": [
+        "recording_effects_separated_jointly"
+      ]
+    },
+    {
+      "id": "OS-45",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 4,
+      "title": "Today's register is used as if it described the past",
+      "lesson_keys": [
+        "time_varying_membership",
+        "frame_population_mismatch"
+      ]
+    },
+    {
+      "id": "OS-46",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 3,
+      "title": "Two sources that are not independent (capture-recapture)",
+      "lesson_keys": [
+        "dependent_capture_channels"
+      ]
+    },
+    {
+      "id": "OS-47",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 2,
+      "title": "Seasons fall in different places (fieldwork timing)",
+      "lesson_keys": [
+        "fieldwork_season_mix",
+        "seasonal_shift_calibration"
+      ]
+    },
+    {
+      "id": "OS-48",
+      "family": "How it was measured or recorded",
+      "accepted_tasks": 2,
+      "title": "Hindsight leaks into the evaluation",
+      "lesson_keys": [
+        "hindsight_in_evaluation"
+      ]
+    },
+    {
+      "id": "OS-49",
+      "family": "Model and method choice",
+      "accepted_tasks": 21,
+      "title": "The projection holds fixed something the change will move",
+      "lesson_keys": [
+        "projection_holds_moving_intermediate"
+      ]
+    },
+    {
+      "id": "OS-50",
+      "family": "Model and method choice",
+      "accepted_tasks": 18,
+      "title": "A straight line or an average misprices the margin",
+      "lesson_keys": [
+        "curved_response_at_the_margin",
+        "marginal_not_average",
+        "scaling_diminishing_returns",
+        "nonlinear_functional_of_path"
+      ]
+    },
+    {
+      "id": "OS-51",
+      "family": "Model and method choice",
+      "accepted_tasks": 9,
+      "title": "Credit only what would not have happened anyway",
+      "lesson_keys": [
+        "incremental_over_without_baseline"
+      ]
+    },
+    {
+      "id": "OS-52",
+      "family": "Model and method choice",
+      "accepted_tasks": 6,
+      "title": "Extrapolating past the range the data has seen",
+      "lesson_keys": [
+        "extrapolation_beyond_observed_range"
+      ]
+    },
+    {
+      "id": "OS-53",
+      "family": "Model and method choice",
+      "accepted_tasks": 5,
+      "title": "Things assumed independent move together (correlation or interaction)",
+      "lesson_keys": [
+        "serial_or_common_shock_dependence",
+        "shared_group_event_covariance"
+      ]
+    },
+    {
+      "id": "OS-54",
+      "family": "Model and method choice",
+      "accepted_tasks": 4,
+      "title": "Scored on the same data used to choose it",
+      "lesson_keys": [
+        "scored_on_selection_data"
+      ]
+    },
+    {
+      "id": "OS-55",
+      "family": "Model and method choice",
+      "accepted_tasks": 4,
+      "title": "The aggregate trend hides a changing mix (project each segment or vintage)",
+      "lesson_keys": [
+        "vintage_or_cohort_drift",
+        "composition_versus_behaviour"
+      ]
+    }
+  ]
+}

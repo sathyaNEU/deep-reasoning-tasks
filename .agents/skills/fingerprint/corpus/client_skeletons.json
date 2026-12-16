@@ -1,0 +1,1294 @@
+{
+ "_about": "Every task the client has shown us, as a skeleton in skeleton_vocab.json's keys, so that guard.py check can refuse a draw that reskins one and count how often the client's dataset already teaches a lesson. Its sources are the handbook export of 2026-12-08 (guidelines/client/examples-and-prompts-2026-12-08.md, Part 1: the 17 end-to-end examples, handbook:1 to handbook:17), the client's templated-task send-back pairs (html:*) and the approved-review sheet of 2026-11-14 (guidelines/client/approved-reviews-2026-11-14.md, review:*, read from the reviewer's record because those packs are not on file) and the reviewer guide of 2026-12-08 (guidelines/client/review-guide-2026-12-08.md, guide:*, its two examples accepted under the December 7 standard). An accepted task is in the client's dataset and teaches its lessons, a sent_back task was returned and teaches nothing though a reskin of it is still refused, and each entry's first lesson is the one its call turns on.",
+ "entries": [
+  {
+   "id": "handbook:1",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 1",
+   "title": "The arrears relief scheme does not fit its 18.2 million budget (three recording effects of a survey, each fitted)",
+   "skeleton": {
+    "decision_form": "certify_figure_against_line",
+    "answer_pattern": "no_single_correction_clears",
+    "lessons": [
+     "recording_effects_separated_jointly",
+     "starting_point_anchoring",
+     "impute_by_resembling_units"
+    ],
+    "mechanisms": [
+     "recorded_less_near_return_deadline",
+     "recorded_less_late_in_long_interview",
+     "band_answers_anchor_on_first_amount",
+     "module_decliners_more_often_behind"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not",
+     "unchanged_signal_diverges",
+     "natural_experiment_in_record",
+     "second_source_at_other_grain"
+    ],
+    "moves": [
+     "joint_fit_of_recording_effects",
+     "one_pull_fitted_across_start_arms",
+     "impute_by_model_at_own_drivers",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "panel_or_survey_sample",
+     "second_grain_source",
+     "calendar_or_closures",
+     "reference_register",
+     "frame_or_roster",
+     "governing_standard",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:2",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 2",
+   "title": "Switch Try First off in Germany and the Netherlands (CM2 fall from repeat use)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "figure_crosses_bar",
+    "lessons": [
+     "composition_versus_behaviour",
+     "reporting_lag_nowcast",
+     "unit_identity_across_systems"
+    ],
+    "mechanisms": [
+     "habitual_users_mix_shift"
+    ],
+    "detection": [
+     "residual_by_subgroup"
+    ],
+    "moves": [
+     "stratify_by_mix_and_reweight_to_target",
+     "nowcast_from_same_point_prior_years",
+     "link_records_by_parsed_key",
+     "replay_event_by_event"
+    ],
+    "file_roles": [
+     "primary_record",
+     "crosswalk_or_migration_map",
+     "incumbent_figure_or_method",
+     "early_readout_decoy"
+    ]
+   }
+  },
+  {
+   "id": "handbook:3",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 3",
+   "title": "Nominate Band 5, not the program manager's Band 6 (returning clients decay by cohort, the queue thins case hours)",
+   "skeleton": {
+    "decision_form": "banded_call_on_figure",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "vintage_or_cohort_drift",
+     "projection_holds_moving_intermediate",
+     "completion_of_young_cohorts",
+     "censored_or_capped_observation"
+    ],
+    "mechanisms": [
+     "returning_clients_decay_by_cohort",
+     "queue_pressure_thins_case_hours",
+     "billed_hours_capped_by_commitment"
+    ],
+    "detection": [
+     "residual_by_subgroup",
+     "naive_depends_on_what_it_should_not",
+     "second_source_at_other_grain",
+     "document_defines_estimand"
+    ],
+    "moves": [
+     "link_records_by_parsed_key",
+     "per_cohort_curves",
+     "complete_cohorts_from_later_rates",
+     "censored_regression",
+     "fit_on_producing_state_read_at_target",
+     "replay_event_by_event",
+     "back_test_select_estimator",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "governing_standard",
+     "quotes_or_costs",
+     "field_legend_or_dictionary",
+     "exogenous_long_record",
+     "notes_file_or_email",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:4",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 4",
+   "title": "Put the home feed back for the holidays (exits that deter later launches, a holdout that does not transport)",
+   "skeleton": {
+    "decision_form": "pick_one_of_few_options",
+    "answer_pattern": "no_single_correction_clears",
+    "lessons": [
+     "projection_holds_moving_intermediate",
+     "transport_effect_modifiers",
+     "seasonal_shift_calibration"
+    ],
+    "mechanisms": [
+     "exits_before_render_deter_later_launches",
+     "first_launch_exit_loses_new_accounts",
+     "holiday_load_slows_home_render"
+    ],
+    "detection": [
+     "naive_ignores_what_it_should_depend_on",
+     "residual_by_subgroup",
+     "natural_experiment_in_record"
+    ],
+    "moves": [
+     "replay_event_by_event",
+     "censored_survival_model",
+     "transport_by_effect_modifiers",
+     "calibrate_season_on_target_list",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "test_or_trial_register",
+     "changeover_note",
+     "reference_register",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:5",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 5",
+   "title": "Back the Bus Service Recovery Fund (rider-weighted elasticity)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "pooled_figure_flips_call",
+    "lessons": [
+     "heterogeneity_carried_to_decision",
+     "endogenous_supply_instrument",
+     "staggered_onset_effect_builds"
+    ],
+    "mechanisms": [
+     "large_systems_respond_more",
+     "ride_hailing_effect_builds_after_launch"
+    ],
+    "detection": [
+     "residual_by_subgroup",
+     "naive_ignores_what_it_should_depend_on"
+    ],
+    "moves": [
+     "instrument_outside_shock",
+     "stratify_by_mix_and_reweight_to_target",
+     "refit_comparison_on_unaffected",
+     "bridge_by_contribution"
+    ],
+    "file_roles": [
+     "primary_record",
+     "exogenous_long_record",
+     "governing_standard"
+    ]
+   }
+  },
+  {
+   "id": "handbook:6",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 6",
+   "title": "Commit to Tier 3 for the hepatitis C screening grant (staff uptake within home area, a depleted never-tested pool)",
+   "skeleton": {
+    "decision_form": "banded_call_on_figure",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "composition_versus_behaviour",
+     "depleting_stock_of_easy_cases",
+     "transport_effect_modifiers"
+    ],
+    "mechanisms": [
+     "central_residents_decline_hiv_testing",
+     "frequent_visitors_screened_first",
+     "courier_results_arrive_after_departure"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not",
+     "residual_by_subgroup",
+     "record_time_against_event_time"
+    ],
+    "moves": [
+     "stratify_by_mix_and_reweight_to_target",
+     "link_records_by_parsed_key",
+     "simulate_with_fitted_inputs",
+     "transport_by_effect_modifiers",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "crosswalk_or_migration_map",
+     "reference_register",
+     "second_grain_source",
+     "incumbent_figure_or_method",
+     "governing_standard",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:7",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 7",
+   "title": "Commit to Ceiling C, 14 per cent (hospital effect from movers, go-live ramp per clinician in post)",
+   "skeleton": {
+    "decision_form": "dial_or_cap_setting",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+     "transport_effect_modifiers",
+     "self_selection_into_treatment",
+     "scheduled_completion_slippage"
+    ],
+    "mechanisms": [
+     "site_acoustic_effect_read_through_movers",
+     "volunteers_already_at_destination",
+     "four_month_switch_over"
+    ],
+    "detection": [
+     "natural_experiment_in_record",
+     "residual_by_subgroup"
+    ],
+    "moves": [
+     "network_adjustment_of_pairwise_links",
+     "empirical_completion_from_past_works",
+     "transport_by_effect_modifiers",
+     "stratify_by_mix_and_reweight_to_target",
+     "link_records_by_parsed_key",
+     "impute_by_model_at_own_drivers"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "reference_register",
+     "schedule_or_plan",
+     "governing_standard",
+     "changeover_note",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:8",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 8",
+   "title": "Add seven of fifteen districts to the 2027 TBE risk list (regional season forecast, recall-corrected vaccination shares)",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "naive_set_overfunds",
+    "lessons": [
+     "heterogeneity_carried_to_decision",
+     "source_bias_calibrated_on_checked_cases",
+     "dependent_capture_channels"
+    ],
+    "mechanisms": [
+     "previous_autumn_larvae_lead_regional_season",
+     "recalled_vaccination_overstated",
+     "requested_forms_follow_lab_reports"
+    ],
+    "detection": [
+     "back_test_on_held_out_period",
+     "second_source_at_other_grain",
+     "record_time_against_event_time"
+    ],
+    "moves": [
+     "per_unit_model_then_rank",
+     "back_test_select_estimator",
+     "prior_shift_reestimate_on_unlabelled",
+     "deflate_by_detection_rate",
+     "link_records_by_parsed_key"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "panel_or_survey_sample",
+     "reference_register",
+     "exogenous_long_record",
+     "governing_standard",
+     "notes_file_or_email",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:9",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 9",
+   "title": "Sign the winter top-up contract (forecast misses and their price link carried through a one-sided threshold)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "nonlinear_functional_of_path",
+     "serial_or_common_shock_dependence",
+     "extrapolation_beyond_observed_range"
+    ],
+    "mechanisms": [
+     "topup_only_above_listed_resources",
+     "load_and_price_forecast_misses_move_together",
+     "heat_pumps_raise_load_per_degree_day"
+    ],
+    "detection": [
+     "document_defines_estimand",
+     "second_source_at_other_grain",
+     "naive_ignores_what_it_should_depend_on"
+    ],
+    "moves": [
+     "compute_on_joint_path",
+     "simulate_with_fitted_inputs",
+     "rate_on_driver_exposure",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "exogenous_long_record",
+     "second_grain_source",
+     "schedule_or_plan",
+     "quotes_or_costs",
+     "governing_standard",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:10",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 10",
+   "title": "Take one dealer off every default list (the dealers' reactions to a shorter list replayed over every ticket)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "projection_holds_moving_intermediate",
+     "behavioural_response_measured",
+     "downstream_offset"
+    ],
+    "mechanisms": [
+     "dealers_answer_more_after_winning",
+     "losing_dealer_shades_next_quote_in_issuer",
+     "losses_leak_into_sector_composite"
+    ],
+    "detection": [
+     "naive_ignores_what_it_should_depend_on",
+     "residual_by_subgroup",
+     "natural_experiment_in_record"
+    ],
+    "moves": [
+     "replay_event_by_event",
+     "measure_response_shape_from_events",
+     "link_records_by_parsed_key",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "reference_register",
+     "incumbent_figure_or_method",
+     "notes_file_or_email",
+     "exogenous_long_record"
+    ]
+   }
+  },
+  {
+   "id": "handbook:11",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 11",
+   "title": "Launch Revision Breadth at 250 million per side (two cross-impact costs the desk model leaves out)",
+   "skeleton": {
+    "decision_form": "pick_one_of_few_options",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "validation_cannot_see_condition",
+     "non_additive_aggregation",
+     "latent_structure_estimation"
+    ],
+    "mechanisms": [
+     "industry_net_flow_cross_impact",
+     "common_factor_flow_cross_impact",
+     "core_book_flows_net_out"
+    ],
+    "detection": [
+     "layout_or_physics",
+     "residual_by_subgroup"
+    ],
+    "moves": [
+     "compute_on_joint_path",
+     "replay_event_by_event",
+     "link_records_by_parsed_key",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "reference_register",
+     "crosswalk_or_migration_map",
+     "schedule_or_plan",
+     "incumbent_figure_or_method",
+     "governing_standard",
+     "notes_file_or_email",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:12",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 12",
+   "title": "Fund 6,600 specialist places for residents 95 and over (population rebuilt from deaths, care share as time in class)",
+   "skeleton": {
+    "decision_form": "count_to_standard",
+    "answer_pattern": "naive_set_overfunds",
+    "lessons": [
+     "completion_of_young_cohorts",
+     "length_biased_sampling"
+    ],
+    "mechanisms": [
+     "resident_returns_drift_up_between_censuses",
+     "enhanced_residents_visited_more_often"
+    ],
+    "detection": [
+     "second_source_at_other_grain",
+     "back_test_on_held_out_period",
+     "record_time_against_event_time"
+    ],
+    "moves": [
+     "complete_cohorts_from_later_rates",
+     "back_test_select_estimator",
+     "censored_survival_model",
+     "link_records_by_parsed_key",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "incumbent_figure_or_method",
+     "crosswalk_or_migration_map",
+     "reference_register",
+     "governing_standard",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:13",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 13",
+   "title": "Commission 60 interim beds this winter and 90 the next (a closure load still building, the recent winter regime)",
+   "skeleton": {
+    "decision_form": "count_to_standard",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "closure_diversion",
+     "analog_event_calibration",
+     "seasonal_regime_break"
+    ],
+    "mechanisms": [
+     "closed_home_referral_stream_stays_in_county",
+     "long_stay_placements_accumulate_for_years",
+     "winter_hospital_discharge_surge"
+    ],
+    "detection": [
+     "flow_step_at_dated_operation",
+     "natural_experiment_in_record",
+     "second_source_at_other_grain"
+    ],
+    "moves": [
+     "analog_calibration_loo",
+     "refit_comparison_on_unaffected",
+     "simulate_with_fitted_inputs"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "reference_register",
+     "governing_standard",
+     "quotes_or_costs",
+     "event_timeline",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:14",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 14",
+   "title": "Do not support the smelter throughput increase (a sampling-calendar bias fitted, a dust stock refilled by throughput)",
+   "skeleton": {
+    "decision_form": "certify_figure_against_line",
+    "answer_pattern": "each_correction_alone_flips",
+    "lessons": [
+     "intervention_masks_outcome",
+     "projection_holds_moving_intermediate"
+    ],
+    "mechanisms": [
+     "plant_runs_cleaner_on_published_sample_days",
+     "deposited_dust_stock_reentrained_by_wind"
+    ],
+    "detection": [
+     "layout_or_physics",
+     "natural_experiment_in_record"
+    ],
+    "moves": [
+     "reference_unit_unaffected",
+     "replay_event_by_event",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "exogenous_long_record",
+     "calendar_or_closures",
+     "governing_standard",
+     "incumbent_figure_or_method",
+     "panel_or_survey_sample",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:15",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 15",
+   "title": "Pay only the two 2024 transition claims (a counterfactual from untreated trusts that also sets the bar)",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "naive_set_overfunds",
+    "lessons": [
+     "incremental_over_without_baseline",
+     "response_before_the_trigger",
+     "variance_beyond_sampling_noise"
+    ],
+    "mechanisms": [
+     "switch_cost_carried_before_go_live",
+     "new_building_capital_costs_drive_deficit",
+     "pensions_rose_at_every_trust"
+    ],
+    "detection": [
+     "document_defines_estimand",
+     "naive_depends_on_what_it_should_not",
+     "second_source_at_other_grain"
+    ],
+    "moves": [
+     "refit_comparison_on_unaffected",
+     "bridge_by_contribution",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "reference_register",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:16",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 16",
+   "title": "Fund one pilot in Burnaby, not five teams (a comparable basis across a reclassification, spread beyond counting noise)",
+   "skeleton": {
+    "decision_form": "act_if_interval_clears_line",
+    "answer_pattern": "point_says_act_interval_says_no",
+    "lessons": [
+     "measurement_basis_break",
+     "variance_beyond_sampling_noise",
+     "selection_on_noisy_means"
+    ],
+    "mechanisms": [
+     "unfounded_reclassification_phased_in",
+     "jurisdictions_drift_beyond_counting_noise",
+     "recent_fall_mistaken_for_sustained"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not",
+     "document_defines_estimand",
+     "units_move_together"
+    ],
+    "moves": [
+     "rebuild_on_unchanged_signals",
+     "variance_components",
+     "per_unit_model_then_rank",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "field_legend_or_dictionary",
+     "changeover_note",
+     "incumbent_figure_or_method",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "handbook:17",
+   "status": "accepted",
+   "source": "guidelines/client/examples-and-prompts-2026-12-08.md, Part 1, example 17",
+   "title": "The listed birds are still declining, not holding (each observer held fixed on each route)",
+   "skeleton": {
+    "decision_form": "banded_call_on_figure",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+     "recording_completeness_by_group",
+     "unit_identity_across_systems",
+     "uncertainty_at_shared_unit"
+    ],
+    "mechanisms": [
+     "new_observers_count_differently_on_old_routes",
+     "routes_dropped_after_survey_gap",
+     "plan_names_now_mean_other_species"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not",
+     "second_source_at_other_grain"
+    ],
+    "moves": [
+     "cohort_follow_up",
+     "link_records_by_parsed_key",
+     "cluster_resample_shared_unit",
+     "back_test_select_estimator",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "crosswalk_or_migration_map",
+     "shortlist_or_candidates",
+     "reference_register",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:grocer-bays",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 1 (existing task)",
+   "title": "Co-op grocer: which of 16 Wave 7 food stores get a Local Lines bay",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "k_of_n_pass_budget_slack",
+    "lessons": [
+     "interference_spillover"
+    ],
+    "mechanisms": [
+     "trade_diverted_within_trading_area"
+    ],
+    "detection": [
+     "untreated_neighbours_shift_with_exposure"
+    ],
+    "moves": [
+     "exposure_share_regression_unit_time_effects"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "primary_record",
+     "reference_register",
+     "crosswalk_or_migration_map",
+     "changeover_note",
+     "calendar_or_closures",
+     "quotes_or_costs",
+     "early_readout_decoy",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:wholesale-connectors",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 1 (submitted task, near copy)",
+   "title": "Wholesale exchange: which of 16 final-round suppliers get the Standing Orders connector",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "k_of_n_pass_budget_slack",
+    "lessons": [
+     "interference_spillover"
+    ],
+    "mechanisms": [
+     "trade_diverted_within_trading_area"
+    ],
+    "detection": [
+     "untreated_neighbours_shift_with_exposure"
+    ],
+    "moves": [
+     "exposure_share_regression_unit_time_effects"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "primary_record",
+     "reference_register",
+     "crosswalk_or_migration_map",
+     "changeover_note",
+     "calendar_or_closures",
+     "quotes_or_costs",
+     "early_readout_decoy",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:coach-corridors",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 1 (same drop)",
+   "title": "Coach routes with corridors, six of sixteen passing",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "k_of_n_pass_budget_slack",
+    "lessons": [
+     "interference_spillover"
+    ],
+    "mechanisms": [
+     "trade_diverted_within_trading_area"
+    ],
+    "detection": [
+     "untreated_neighbours_shift_with_exposure"
+    ],
+    "moves": [
+     "exposure_share_regression_unit_time_effects"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "primary_record",
+     "reference_register",
+     "changeover_note",
+     "quotes_or_costs",
+     "early_readout_decoy",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:subscription-verticals",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 1 (same drop)",
+   "title": "Subscription plans with store verticals, six of sixteen passing",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "k_of_n_pass_budget_slack",
+    "lessons": [
+     "interference_spillover"
+    ],
+    "mechanisms": [
+     "trade_diverted_within_trading_area"
+    ],
+    "detection": [
+     "untreated_neighbours_shift_with_exposure"
+    ],
+    "moves": [
+     "exposure_share_regression_unit_time_effects"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "primary_record",
+     "reference_register",
+     "changeover_note",
+     "quotes_or_costs",
+     "early_readout_decoy",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:valve-failure-on-demand",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 2 (existing task)",
+   "title": "Gas plant: refit the one of six shortlisted shutdown valve models with the highest failure on demand",
+   "skeleton": {
+    "decision_form": "rank_n_name_one",
+    "answer_pattern": "naive_leader_drops_winner_climbs",
+    "lessons": [
+     "fixed_nuisance_component"
+    ],
+    "mechanisms": [
+     "share_failing_on_operation"
+    ],
+    "detection": [
+     "naive_ignores_what_it_should_depend_on"
+    ],
+    "moves": [
+     "fixed_plus_covariate_fit",
+     "back_test_select_estimator"
+    ],
+    "file_roles": [
+     "decision_minute",
+     "governing_standard",
+     "shortlist_or_candidates",
+     "notes_file_or_email",
+     "test_or_trial_register",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:shrub-root-stiffness",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 2 (submitted task, templated)",
+   "title": "Riverbank scheme: plant the one of six shrub species with the stiffest roots",
+   "skeleton": {
+    "decision_form": "rank_n_name_one",
+    "answer_pattern": "naive_leader_drops_winner_climbs",
+    "lessons": [
+     "fixed_nuisance_component"
+    ],
+    "mechanisms": [
+     "test_rig_clamp_compliance"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not"
+    ],
+    "moves": [
+     "fixed_plus_covariate_fit",
+     "back_test_select_estimator"
+    ],
+    "file_roles": [
+     "decision_minute",
+     "governing_standard",
+     "shortlist_or_candidates",
+     "notes_file_or_email",
+     "test_or_trial_register",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:nursing-home-citations",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 3 (existing task)",
+   "title": "Nursing-home chain: send a readiness team only if the whole 95% interval for a citation ratio sits above 1.9",
+   "skeleton": {
+    "decision_form": "act_if_interval_clears_line",
+    "answer_pattern": "point_says_act_interval_says_no",
+    "lessons": [
+     "uncertainty_at_shared_unit"
+    ],
+    "mechanisms": [
+     "citations_cluster_in_inspections"
+    ],
+    "detection": [
+     "units_move_together"
+    ],
+    "moves": [
+     "cluster_resample_shared_unit",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "field_legend_or_dictionary",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:county-pairs-network",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 3 (the lesson's second carrier)",
+   "title": "County pairs in a social-network dataset, an interval that treats pairs as independent",
+   "skeleton": {
+    "decision_form": "act_if_interval_clears_line",
+    "answer_pattern": "point_says_act_interval_says_no",
+    "lessons": [
+     "uncertainty_at_shared_unit"
+    ],
+    "mechanisms": [
+     "pairs_share_counties"
+    ],
+    "detection": [
+     "units_move_together"
+    ],
+    "moves": [
+     "cluster_resample_shared_unit"
+    ],
+    "file_roles": [
+     "primary_record",
+     "reference_register"
+    ]
+   }
+  },
+  {
+   "id": "html:snowpack-trend",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 3 (submitted task, templated lesson)",
+   "title": "Water district: lower the snowpack baseline only if the 95% interval for the trend lies wholly below zero",
+   "skeleton": {
+    "decision_form": "act_if_interval_clears_line",
+    "answer_pattern": "point_says_act_interval_says_no",
+    "lessons": [
+     "uncertainty_at_shared_unit"
+    ],
+    "mechanisms": [
+     "stations_move_together_by_winter"
+    ],
+    "detection": [
+     "units_move_together"
+    ],
+    "moves": [
+     "cluster_resample_shared_unit",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "reference_register"
+    ]
+   }
+  },
+  {
+   "id": "html:recipe-app-home-card",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 4 (existing task)",
+   "title": "Recipe app: which three of 12 tools go on the weekly Home card, by largest retention effect",
+   "skeleton": {
+    "decision_form": "top_k_with_screen_runner_up",
+    "answer_pattern": "bigger_unit_misses_out_runner_up",
+    "lessons": [
+     "uncertainty_at_shared_unit",
+     "self_selection_into_treatment"
+    ],
+    "mechanisms": [
+     "family_plan_members_leave_together"
+    ],
+    "detection": [
+     "units_move_together"
+    ],
+    "moves": [
+     "cluster_resample_shared_unit",
+     "refit_comparison_on_unaffected"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "changeover_note",
+     "primary_record",
+     "reference_register",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:fuel-pass-through",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 4 (submitted task, variant skeleton)",
+   "title": "Fuel duty cut: which of 12 retail chains get an information request, at most three, by largest pass-through shortfall",
+   "skeleton": {
+    "decision_form": "top_k_with_screen_runner_up",
+    "answer_pattern": "bigger_unit_misses_out_runner_up",
+    "lessons": [
+     "asymmetric_response",
+     "uncertainty_at_shared_unit"
+    ],
+    "mechanisms": [
+     "asymmetric_rise_and_fall_pass_through",
+     "chain_prices_move_together"
+    ],
+    "detection": [
+     "units_move_together"
+    ],
+    "moves": [
+     "cluster_resample_shared_unit",
+     "stratify_by_mix_and_reweight_to_target"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "changeover_note",
+     "primary_record",
+     "reference_register",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "html:b2b-experiment-sizing",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 5 (existing task)",
+   "title": "Sizing a B2B product experiment under a house standard at 80% power",
+   "skeleton": {
+    "decision_form": "count_to_standard",
+    "answer_pattern": "count_off_by_a_few",
+    "lessons": [
+     "planned_design_noise"
+    ],
+    "mechanisms": [
+     "between_within_variance_of_reviews"
+    ],
+    "detection": [
+     "document_defines_estimand"
+    ],
+    "moves": [
+     "variance_components"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "notes_file_or_email",
+     "primary_record",
+     "schedule_or_plan"
+    ]
+   }
+  },
+  {
+   "id": "html:fieldwork-trial-sizing",
+   "status": "accepted",
+   "source": "Templated Task Examples, example 5 (the lesson's second carrier)",
+   "title": "Sizing a fieldwork trial under a house standard at 80% power",
+   "skeleton": {
+    "decision_form": "count_to_standard",
+    "answer_pattern": "count_off_by_a_few",
+    "lessons": [
+     "planned_design_noise"
+    ],
+    "mechanisms": [
+     "partner_waves_of_eight"
+    ],
+    "detection": [
+     "document_defines_estimand"
+    ],
+    "moves": [
+     "variance_components"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "notes_file_or_email",
+     "primary_record",
+     "schedule_or_plan"
+    ]
+   }
+  },
+  {
+   "id": "html:switchback-sizing",
+   "status": "sent_back",
+   "source": "Templated Task Examples, example 5 (submitted task, variant lesson)",
+   "title": "Website switchback test: is the proposed test long enough, or how many blocks",
+   "skeleton": {
+    "decision_form": "count_to_standard",
+    "answer_pattern": "count_off_by_a_few",
+    "lessons": [
+     "planned_design_noise"
+    ],
+    "mechanisms": [
+     "weekday_paired_switchback_blocks"
+    ],
+    "detection": [
+     "document_defines_estimand"
+    ],
+    "moves": [
+     "paired_differences_of_planned_design"
+    ],
+    "file_roles": [
+     "governing_standard",
+     "notes_file_or_email",
+     "primary_record",
+     "schedule_or_plan"
+    ]
+   }
+  },
+  {
+   "id": "review:2d1b99c1",
+   "status": "accepted",
+   "source": "guidelines/client/approved-reviews-2026-11-14.md (review sheet, another fellow's approved task, reward 22; the skeleton is read from the reviewer's record, the pack is not on file)",
+   "title": "Subscription price change: does wave four go ahead (the price effect on September churn, a six-piece bridge)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "figure_crosses_bar",
+    "lessons": [
+     "non_parallel_pre_trend",
+     "treatment_changes_who_is_observed",
+     "seasonal_shift_calibration"
+    ],
+    "mechanisms": [
+     "tenure_widening_september_swing",
+     "notified_accounts_move_plan",
+     "later_wave_markets_in_another_season"
+    ],
+    "detection": [
+     "pre_period_divergence",
+     "residual_by_subgroup",
+     "back_test_on_held_out_period"
+    ],
+    "moves": [
+     "own_history_seasonal_difference",
+     "cohort_follow_up",
+     "exclude_contaminated_comparison",
+     "bridge_by_contribution",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "exogenous_long_record",
+     "event_timeline",
+     "field_legend_or_dictionary"
+    ]
+   }
+  },
+  {
+   "id": "review:52ab454f",
+   "status": "accepted",
+   "source": "guidelines/client/approved-reviews-2026-11-14.md (review sheet, another fellow's approved task, reward 17; the skeleton is read from the reviewer's record, the pack is not on file)",
+   "title": "Assistant A/B test read through thumbs: which of four conversation categories move to the new arm",
+   "skeleton": {
+    "decision_form": "set_over_threshold",
+    "answer_pattern": "naive_set_overfunds",
+    "lessons": [
+     "label_observed_by_outcome",
+     "proxy_link_differs_by_arm",
+     "design_weights",
+     "pilot_unrepresentative_selection"
+    ],
+    "mechanisms": [
+     "bad_conversations_thumbed_more",
+     "arm_changes_signal_quality_link",
+     "audit_drawn_from_thumbed_with_cell_caps"
+    ],
+    "detection": [
+     "selection_rule_in_the_record",
+     "second_source_at_other_grain",
+     "naive_depends_on_what_it_should_not"
+    ],
+    "moves": [
+     "prior_shift_reestimate_on_unlabelled",
+     "two_phase_weights",
+     "em_latent_fit",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "panel_or_survey_sample",
+     "sampling_dispositions",
+     "test_or_trial_register",
+     "field_legend_or_dictionary"
+    ]
+   }
+  },
+  {
+   "id": "review:d311cbf0",
+   "status": "accepted",
+   "source": "guidelines/client/approved-reviews-2026-11-14.md (review sheet, another fellow's approved task on public NHIS follow-up data, reward 35; the skeleton is read from the reviewer's record, the pack is not on file)",
+   "title": "Survey follow-up: do annualised first-diagnosis rates for three conditions fire their alerts, and for the 65 and over",
+   "skeleton": {
+    "decision_form": "certify_figure_against_line",
+    "answer_pattern": "figure_crosses_bar",
+    "lessons": [
+     "transitions_inflated_by_response_error"
+    ],
+    "mechanisms": [
+     "ever_told_item_reverses",
+     "diagnosis_age_before_baseline",
+     "older_group_missed_earlier_outnumber_reversals"
+    ],
+    "detection": [
+     "conflict_marker_in_linked_pairs",
+     "record_time_against_event_time",
+     "residual_by_subgroup"
+    ],
+    "moves": [
+     "net_impossible_reverse_flows",
+     "link_records_by_parsed_key",
+     "inverse_inclusion_weights",
+     "lee_bounds_or_trimming",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "panel_or_survey_sample",
+     "crosswalk_or_migration_map",
+     "governing_standard",
+     "field_legend_or_dictionary"
+    ]
+   }
+  },
+  {
+   "id": "guide:fx-hedges",
+   "status": "accepted",
+   "source": "guidelines/client/review-guide-2026-12-08.md, example 1 (accepted under the December 7 standard)",
+   "title": "Cut the dollar hedges on two of four pension portfolios (the right hedge with the old hedge added back, its precision at the daily grain, the cost at year-end terms)",
+   "skeleton": {
+    "decision_form": "act_if_interval_clears_line",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+     "outcome_carries_policy_under_review",
+     "precision_at_the_grain_the_record_supports",
+     "outcome_follows_other_clock",
+     "forward_cost_at_current_terms"
+    ],
+    "mechanisms": [
+     "returns_carry_the_hedge_that_was_on",
+     "published_rate_struck_on_previous_day",
+     "funds_react_over_several_days",
+     "residual_autocorrelation_after_alignment"
+    ],
+    "detection": [
+     "naive_depends_on_what_it_should_not",
+     "record_time_against_event_time"
+    ],
+    "moves": [
+     "add_policy_back_to_outcome",
+     "lead_lag_sum_with_robust_errors",
+     "price_cost_at_rolling_tenor",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "second_grain_source",
+     "exogenous_long_record",
+     "governing_standard",
+     "unused_distractor"
+    ]
+   }
+  },
+  {
+   "id": "guide:retail-media",
+   "status": "accepted",
+   "source": "guidelines/client/review-guide-2026-12-08.md, example 2 (accepted under the December 7 standard)",
+   "title": "Sign the 2027 retail media package (screen lift against trending comparison stores, a club lift carried to a full year, a cross-price response to a joint rise)",
+   "skeleton": {
+    "decision_form": "go_hold_stop_on_figure",
+    "answer_pattern": "no_single_correction_clears",
+    "lessons": [
+     "non_parallel_pre_trend",
+     "heterogeneity_carried_to_decision",
+     "joint_change_across_substitutes",
+     "seasonal_shift_calibration"
+    ],
+    "mechanisms": [
+     "new_stores_still_building_trade",
+     "club_lift_fixed_plus_share_of_buying",
+     "trial_ran_in_low_season",
+     "sizes_switch_when_one_price_moves"
+    ],
+    "detection": [
+     "pre_period_divergence",
+     "residual_by_subgroup",
+     "natural_experiment_in_record"
+    ],
+    "moves": [
+     "trend_adjusted_comparison",
+     "fixed_plus_covariate_fit",
+     "cross_price_matrix_from_one_at_a_time_moves",
+     "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+     "primary_record",
+     "test_or_trial_register",
+     "schedule_or_plan",
+     "quotes_or_costs",
+     "incumbent_figure_or_method",
+     "notes_file_or_email",
+     "unused_distractor"
+    ]
+   }
+  }
+ ]
+}

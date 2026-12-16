@@ -1,0 +1,1549 @@
+{
+ "_about": "Controlled vocabulary for fingerprint cards. Every enumerated field on a card must use a key from here, so two builds that made the same choice collide on the same string. Sources: guide-to-prompt/references/domains and shapes, stumping Parts 1, 2, 6.1 and 6.2, determinism-check Gate G, guide-to-prompt SKILL.md section 3. Add a value only when no existing one fits, and add it here before using it on a card. stump_strategies is the family of the decisive move independent of the gap and pattern labels, and decisive_rule_filed plus official_decoy on a card mark the withheld-rule-with-official-decoy architecture whatever family label it carries; validated_decoy marks the build whose wrong method reproduces every closed, published or certified figure in the pack and breaks only on a forward condition. client_domains is the client's taxonomy (seven groups, twenty-one domains, each with its task types and the Axis 1 objectives each task type serves); house_domains are the nine domains the earlier spec named, still valid for cards and mapped to the client domains they sit in. layer2_families are the five families of the client's two-layer design; a card's layer2_family takes one key and its layer2_pattern names the pattern from stumping/references/client/layer2-rigor-patterns.md as <domain>/<task-type>/<n>, or 'own:<short name>' for a pattern built beyond the library. stump_classes classifies the decisive step under the client's three rules: only 'analytical' may decide the answer; a planted defect, decoy or hidden rule, a data-semantics reading and a stated-rule application can appear in a task but never as the decisive stump. A card drawn on or after 2026-10-10 also carries analyst_test (the easy route a strong analyst takes after cleaning the data and reading every rule correctly, and the wrong answer it gives) and domain_test (the field's own analysis that decides the answer, and why swapping the nouns into another field breaks the task). The nine analysis types the client assigns from 2026-11-09 are the keys of objectives (comparative-explanation added, served by every task type that serves root-cause, descriptive-distribution or experiment-causal); areas, answer_shapes, weights and run_classes are the client's fourteen areas of analysis, fourteen answer shapes, eleven places the weight can sit and the run-loss classes, used by cards drawn from 2026-11-09 (analysis_type, answer_shape, weight, chain_signature) and by precut.py.",
+ "domains": {
+  "product-analytics": "Product Analytics",
+  "supply-chain-logistics": "Supply Chain & Logistics",
+  "economics": "Economics",
+  "policy-education": "Policy & Education",
+  "demographic-social-science": "Demographic & Social Science",
+  "nonprofit-grant-making": "Nonprofit & Grant-making",
+  "data-quality-monitoring-alerting": "Data Quality Monitoring & Alerting (author-declared new domain, 2026-10-03)",
+  "opportunity-sizing": "Opportunity Sizing & Decision Support (author-declared new domain, 2026-10-03)",
+  "accounting-audit-forensic": "Accounting, Audit & Forensic Analytics (author-declared new domain, 2026-10-06)",
+  "business-operations-analytics": "Business & Operations Analytics (author-declared new domain, 2026-10-06)",
+  "marketing-consumer-research": "Marketing & Consumer Research (author-declared new domain, 2026-10-08)",
+  "legacy-biology": "Biology, Biostatistics, Epidemiology & Bioinformatics (dropped 2026-08-27, legacy cards only, never draw it)",
+  "legacy-other": "A build tagged outside the six (legacy cards only, never draw it)",
+  "quantitative-finance": "Quantitative Finance",
+  "banking-credit-financial-risk": "Banking, Credit & Financial Risk",
+  "actuarial-science-insurance": "Actuarial Science & Insurance",
+  "general-statistics-data-science": "General Statistics & Data Science",
+  "biomedical-clinical-research": "Biomedical & Clinical Research",
+  "epidemiology-public-health": "Epidemiology & Public Health",
+  "pharmacology-pharmacoepidemiology-safety": "Pharmacology, Pharmacoepidemiology & Safety",
+  "healthcare-delivery-health-economics": "Healthcare Delivery & Health Economics",
+  "economics-econometrics": "Economics & Econometrics",
+  "political-science-public-policy": "Political Science & Public Policy",
+  "sociology-demography": "Sociology & Demography",
+  "psychology-behavioral-science": "Psychology & Behavioral Science",
+  "criminology-justice": "Criminology & Justice",
+  "physical-environmental-sciences": "Physical & Environmental Sciences",
+  "energy-systems-utilities": "Energy Systems & Utilities",
+  "human-factors-ergonomics": "Human Factors & Ergonomics",
+  "survey-research-official-statistics": "Survey Research & Official Statistics",
+  "urban-regional-science": "Urban & Regional Science",
+  "education-learning-sciences": "Education & Learning Sciences"
+ },
+ "subdomains": {
+  "product-analytics": [
+   "acquisition-growth",
+   "onboarding-activation",
+   "engagement-retention",
+   "monetization-subscriptions",
+   "retention-risk",
+   "trust-safety-support",
+   "experimentation-measurement",
+   "online-experimentation-a-b-test-design-readout",
+   "observational-causal-inference",
+   "metric-definition-measurement-science",
+   "retention-cohort-lifetime-value-modeling",
+   "churn-propensity-uplift-modeling",
+   "funnel-journey-analysis",
+   "network-effect-marketplace-experimentation",
+   "feature-adoption-diffusion-modeling",
+   "other"
+  ],
+  "supply-chain-logistics": [
+   "inventory-demand-planning",
+   "sourcing-procurement",
+   "transportation-network",
+   "trade-flows",
+   "fulfillment-warehousing",
+   "other"
+  ],
+  "economics": [
+   "labor-markets",
+   "prices-inflation",
+   "output-activity",
+   "trade-international",
+   "public-finance",
+   "money-credit",
+   "other"
+  ],
+  "policy-education": [
+   "enrollment-attainment",
+   "institutional-finance-aid",
+   "k12-outcomes",
+   "program-evaluation",
+   "public-administration",
+   "other"
+  ],
+  "demographic-social-science": [
+   "population-structure",
+   "migration-mobility",
+   "income-poverty-inequality",
+   "housing",
+   "population-health-social-statistics",
+   "crime-social-surveys",
+   "other"
+  ],
+  "nonprofit-grant-making": [
+   "grant-award-portfolios",
+   "grantee-financial-health",
+   "funding-gaps-landscape",
+   "giving-strategy-program-funding",
+   "other"
+  ],
+  "data-quality-monitoring-alerting": [
+   "volume-freshness-monitoring",
+   "schema-distribution-drift",
+   "alerting-noise-on-call",
+   "data-incident-management",
+   "data-contracts-slas",
+   "pipeline-observability",
+   "other"
+  ],
+  "opportunity-sizing": [
+   "market-sizing",
+   "expansion-site-selection",
+   "capacity-placement",
+   "penetration-headroom",
+   "investment-prioritisation",
+   "revenue-recovery",
+   "other"
+  ],
+  "accounting-audit-forensic": [
+   "general-ledger-close-consolidation",
+   "revenue-receivables",
+   "payables-expenses",
+   "fixed-assets-leases",
+   "audit-testing-sampling",
+   "forensic-investigation",
+   "tax-compliance",
+   "other"
+  ],
+  "business-operations-analytics": [
+   "service-operations-sla",
+   "workforce-labour-planning",
+   "field-service-maintenance",
+   "back-office-processing",
+   "sales-revenue-operations",
+   "facilities-workplace",
+   "other"
+  ],
+  "marketing-consumer-research": [
+   "brand-advertising-effectiveness",
+   "media-audience-measurement",
+   "pricing-promotion",
+   "crm-loyalty-retention",
+   "new-product-innovation",
+   "shopper-retail-measurement",
+   "survey-panel-research",
+   "segmentation-market-structure",
+   "conjoint-choice-willingness-to-pay-analysis",
+   "brand-campaign-ad-effectiveness-measurement",
+   "customer-satisfaction-driver-analysis",
+   "media-reach-frequency-audience-measurement",
+   "other"
+  ],
+  "legacy-biology": [
+   "experimental-molecular",
+   "biostatistics",
+   "epidemiology",
+   "genetics-genomics",
+   "bioinformatics",
+   "predictive-biological",
+   "other"
+  ],
+  "legacy-other": [
+   "other"
+  ],
+  "quantitative-finance": [
+   "portfolio-construction-risk",
+   "factor-return-attribution",
+   "strategy-backtesting-evaluation",
+   "market-microstructure-execution-cost",
+   "volatility-derivatives-pricing",
+   "event-study",
+   "liquidity-funding-balance-sheet",
+   "other"
+  ],
+  "banking-credit-financial-risk": [
+   "credit-scoring-pd-modeling",
+   "expected-credit-loss-provisioning",
+   "stress-testing-capital",
+   "fraud-aml-detection",
+   "deposit-liquidity-behaviour",
+   "collections-recovery",
+   "other"
+  ],
+  "actuarial-science-insurance": [
+   "reserving-development-triangles",
+   "pricing-ratemaking-credibility",
+   "mortality-longevity",
+   "catastrophe-exposure-accumulation",
+   "claims-frequency-severity",
+   "reinsurance-capital",
+   "other"
+  ],
+  "general-statistics-data-science": [
+   "exploratory-data-analysis-distribution-assessment",
+   "regression-classification-model-diagnostics",
+   "resampling-simulation-monte-carlo-methods",
+   "bayesian-modeling-posterior-inference",
+   "missing-data-censoring-measurement-error",
+   "multiple-testing-selective-inference",
+   "data-integration-record-linkage-entity-resolution",
+   "benchmarking-and-ablations",
+   "scaling-laws",
+   "robustness-analysis",
+   "interpretability",
+   "other"
+  ],
+  "biomedical-clinical-research": [
+   "clinical-trial-design-analysis",
+   "survival-time-to-event-analysis",
+   "diagnostic-biomarker-accuracy",
+   "dose-response-pk-pd-modeling",
+   "genomics-gwas-high-dimensional-association",
+   "statistical-genomics",
+   "longitudinal-outcomes-repeated-measures",
+   "adaptive-platform-basket-trial-methods",
+   "real-world-evidence-comparative-effectiveness",
+   "medical-imaging-reader-study-evaluation",
+   "other"
+  ],
+  "epidemiology-public-health": [
+   "observational-study-design-cohort-case-control",
+   "disease-surveillance-outbreak-anomaly-detection",
+   "risk-factor-causal-effect-estimation",
+   "screening-diagnostic-policy-evaluation",
+   "health-burden-impact-modeling",
+   "infectious-disease-transmission-modeling",
+   "cluster-stepped-wedge-community-trials",
+   "health-equity-disparity-decomposition",
+   "other"
+  ],
+  "pharmacology-pharmacoepidemiology-safety": [
+   "population-pharmacokinetics-exposure-response",
+   "drug-utilization-comparative-safety",
+   "safety-signal-detection",
+   "benefit-risk-assessment",
+   "medication-adherence-persistence",
+   "other"
+  ],
+  "healthcare-delivery-health-economics": [
+   "cost-effectiveness-decision-modeling",
+   "utilization-access-demand-forecasting",
+   "provider-quality-risk-adjustment",
+   "patient-flow-beds-workforce-optimization",
+   "payment-claims-health-plan-analytics",
+   "other"
+  ],
+  "economics-econometrics": [
+   "causal-identification-did-iv-rd-synthetic-control",
+   "structural-equilibrium-modeling",
+   "time-series-macro-econometrics",
+   "panel-data-estimation",
+   "elasticity-welfare-policy-impact-estimation",
+   "forecasting-forecast-evaluation",
+   "discrete-choice-limited-dependent-variable-modeling",
+   "spatial-econometrics-spillover-estimation",
+   "other"
+  ],
+  "political-science-public-policy": [
+   "election-polling-forecasting",
+   "policy-evaluation-administrative-data-inference",
+   "legislative-behavior-ideal-point-estimation",
+   "conflict-protest-event-data-analysis",
+   "public-opinion-survey-experimentation",
+   "small-area-public-opinion-estimation-mrp",
+   "other"
+  ],
+  "sociology-demography": [
+   "population-estimation-demographic-projection",
+   "social-mobility-inequality-measurement",
+   "social-network-peer-effect-analysis",
+   "event-history-life-course-analysis",
+   "neighborhood-segregation-contextual-effects",
+   "fertility-mortality-life-table-estimation",
+   "other"
+  ],
+  "psychology-behavioral-science": [
+   "experimental-design-power-analysis",
+   "psychometric-measurement-scale-validation",
+   "statistical-inference-hypothesis-testing",
+   "mediation-moderation-process-modeling",
+   "meta-analysis-evidence-synthesis",
+   "longitudinal-growth-curve-modeling",
+   "decision-making-computational-behavioral-modeling",
+   "experience-sampling-intensive-longitudinal-analysis",
+   "other"
+  ],
+  "criminology-justice": [
+   "crime-incidence-hotspot-analysis",
+   "recidivism-risk-assessment",
+   "sentencing-bail-disparity-analysis",
+   "intervention-policing-policy-evaluation",
+   "other"
+  ],
+  "physical-environmental-sciences": [
+   "environmental-monitoring-exceedance",
+   "climate-weather-extremes",
+   "pollution-source-attribution",
+   "sensor-calibration-measurement",
+   "hydrology-flood-frequency",
+   "emissions-inventory",
+   "geostatistical-spatial-estimation",
+   "inverse-problems-data-assimilation",
+   "design-of-experiments",
+   "process-control-measurement-systems",
+   "reliability-life-data",
+   "geophysical-retrieval-remote-sensing",
+   "other"
+  ],
+  "energy-systems-utilities": [
+   "load-forecasting",
+   "generation-capacity-planning",
+   "grid-reliability-outage-analysis",
+   "tariff-demand-response-evaluation",
+   "asset-condition-maintenance",
+   "efficiency-savings-verification",
+   "distribution-losses-energy-balance",
+   "other"
+  ],
+  "human-factors-ergonomics": [
+   "usability-task-performance-studies",
+   "workload-fatigue-shift-analysis",
+   "safety-incident-error-analysis",
+   "human-reliability-assessment",
+   "anthropometric-design-fit",
+   "alarm-interface-evaluation",
+   "other"
+  ],
+  "survey-research-official-statistics": [
+   "sample-design-allocation-weighting",
+   "nonresponse-calibration-measurement-error-adjustment",
+   "questionnaire-mode-effects-research",
+   "small-area-estimation",
+   "census-register-administrative-data-quality",
+   "seasonal-adjustment-official-time-series-production",
+   "complex-survey-estimation-variance",
+   "anomaly-detection",
+   "other"
+  ],
+  "urban-regional-science": [
+   "land-use-spatial-development-modeling",
+   "accessibility-agglomeration-location-analysis",
+   "municipal-service-demand-resource-allocation",
+   "regional-input-output-economic-impact",
+   "optimization",
+   "forecasting",
+   "network-analysis",
+   "other"
+  ],
+  "education-learning-sciences": [
+   "student-growth-value-added-modeling",
+   "randomized-quasi-experimental-program-evaluation",
+   "item-response-theory-test-equating",
+   "learning-analytics-early-warning-models",
+   "multilevel-classroom-school-research",
+   "psychometrics",
+   "text-analysis",
+   "other"
+  ]
+ },
+ "objectives": {
+  "descriptive-distribution": "Descriptive & Distribution Analysis: where a total really sits, once immature periods or design weights are handled",
+  "comparative-explanation": "Comparative Analysis & Explanation: why two groups or two periods differ, with the gap decomposed",
+  "anomaly-detection": "Anomaly Detection & Diagnostics: which units are genuinely unusual once real variance beyond noise is modelled, with a stated rule and false-alarm rate",
+  "root-cause": "Root-Cause Analysis: the chain from a symptom back to its cause, with rival explanations ruled out by the data",
+  "experiment-causal": "Experiment & Causal Analysis: what a change did, against a comparison the design supports (over-represented; give the others a turn)",
+  "forecasting": "Forecasting & Predictive Modeling: a path with a band, chosen because it wins out of sample",
+  "opportunity-sizing-decision": "Opportunity Sizing & Decision Support: how large an opportunity is and where a dial should be set",
+  "etl": "Data Extraction & Conformation (ETL / Pipeline Build): messy sources linked and conformed to one schema, with a computed, checkable result",
+  "data-quality-monitoring": "Data Quality, Monitoring & Alerting: a monitoring rule tuned on history, with the alert load it will produce",
+  "legacy-retired": "A tag that is no longer valid (legacy cards only)"
+ },
+ "shapes": {
+  "01": "ranked-list-under-a-cap",
+  "02": "forecast-across-many-periods",
+  "03": "bridge-between-two-totals",
+  "04": "setting-one-dial",
+  "05": "allocation-to-a-fixed-total",
+  "06": "sequenced-schedule-under-capacity",
+  "07": "grid-of-cells",
+  "08": "rule-replayed-on-history",
+  "09": "funnel-or-chain-of-stages",
+  "10": "scorecard-against-thresholds",
+  "11": "before-and-after-with-a-control",
+  "12": "drill-down-to-one-leaf",
+  "13": "scenarios-and-the-flip-point",
+  "14": "cuts-of-a-distribution",
+  "15": "fields-conformed-to-one-schema",
+  "16": "indicators-into-one-score",
+  "17": "periods-around-a-change-point",
+  "18": "hypotheses-versus-evidence",
+  "single-figure": "one committed figure with no repeated structural unit (predates the shape library, or the build never had one)",
+  "other": "a structure outside the eighteen, with its criteria arithmetic in the design note"
+ },
+ "gaps": {
+  "time": "Gap 1, the measurement is backward and the decision is forward",
+  "population": "Gap 2, the file is not the thing",
+  "objective": "Gap 3, the reported metric is correct and is not what the decision is scored on",
+  "rule": "Gap 4, nothing in the pack states the decisive rule"
+ },
+ "patterns": {
+  "A": "past exceedance against forward yield",
+  "B": "the rule recovered from a closed corpus",
+  "C": "serviceable share behind a join",
+  "D": "two grains, both flawless",
+  "E": "conditioned yield",
+  "none": "no A to E pattern carries the decisive rung (name the G-code instead)"
+ },
+ "generators": {
+  "G1": "unit-of-value swap",
+  "G2": "grain mismatch",
+  "G3": "record versus operation",
+  "G4": "attribution at transition",
+  "G5": "provision elsewhere",
+  "G6": "composition shift",
+  "G7": "operating window",
+  "G8": "reachability versus magnitude",
+  "G9": "downstream survival versus upstream acquisition",
+  "G10": "cross-dimensional duplication",
+  "G11": "eligibility precondition",
+  "G12": "absence of record versus record of absence",
+  "G13": "horizon mismatch",
+  "G14": "conditioned yield",
+  "G15": "evidence-standard exclusion",
+  "G16": "method selection",
+  "G17": "statistical rigor",
+  "G18": "correct number, resisted over-correction",
+  "G19": "contract conformance"
+ },
+ "gate_g": {
+  "forecasting": "a forecast the correctly read past does not pin",
+  "method_or_model_selection": "two defensible methods, the right one pinned by validation or a standard",
+  "binding_constraint": "a budget, capacity or eligibility limit changes the naive pick",
+  "decomposition_attribution": "a correctly reported movement assigned to the right driver",
+  "signal_vs_noise_or_hold": "every candidate fails or the data cannot support a call",
+  "confirm_surface_read": "the reported number is correct and over-correction is the trap",
+  "etl_conformance": "a conformed dataset judged against a contract",
+  "statistical_rigor": "supporting only, never the sole defence",
+  "legacy_surface_read": "a pre-v3 build whose stump was a surface-read rejection (legacy cards only, banned to draw)"
+ },
+ "decision_types": {
+  "pick_one_of_n": "exactly one of a filed candidate list",
+  "ranked_slate_under_cap": "which candidates make a capped list, in order",
+  "quantity_figure": "one committed quantity (an amount, a count, a rate)",
+  "allocation_to_total": "split a fixed total across buckets",
+  "schedule_or_sequence": "an order or finish period under capacity",
+  "dial_setting": "one threshold or parameter value from an allowed set",
+  "date_or_period": "the period or date something first happens",
+  "go_hold_or_stop": "act, hold or stop, with the hold licensed",
+  "renew_replace_lapse": "a disposition on an existing commitment",
+  "structural_verdict": "a characterisation with no candidate list",
+  "designation_set": "which members get flagged or designated",
+  "root_cause_named": "which driver or cause, named",
+  "conformed_dataset": "a dataset or filing conformed to a contract"
+ },
+ "answer_units": [
+  "currency",
+  "count",
+  "rate_or_share",
+  "date_or_period",
+  "named_option",
+  "set_of_items",
+  "index_or_score",
+  "dataset"
+ ],
+ "calibration_forms": {
+  "settled_transaction_ledger": "settled or paid transactions",
+  "counterparty_acknowledgement": "the other side's acknowledgement, dispute or settlement advice",
+  "pilot_log": "a pilot or trial log with outcomes",
+  "existing_book_actuals": "actuals from the existing book of business",
+  "prior_period_close_out": "a prior period's close-out or sunset ledger",
+  "retry_or_revision_log": "a retry, resubmission or revision history",
+  "parallel_run_overlap": "two sources observed over the same window",
+  "gold_standard_subsample": "a verified subsample or audit drill",
+  "closed_decision_corpus": "closed determinations, reviews or cases whose rule can be recovered",
+  "realised_outcome_roster": "realised outcomes such as attendance, enrolment or completion rosters",
+  "certified_matrix": "a certified back-year matrix or table",
+  "physical_verification": "scans, surveys, inspections or lot traces",
+  "censored_or_lagged_release": "a release that arrives censored or on a lag",
+  "other": "none of the above, named in the card's notes (never counts as a collision)",
+  "none": "no calibration organ"
+ },
+ "context_artifacts": {
+  "monitoring_export": "a dashboard or monitoring export",
+  "operations_log": "an operations or event log",
+  "register": "a register or master list",
+  "published_series": "a published statistical series",
+  "capacity_report": "a capacity or utilisation report",
+  "close_out_summary": "a close-out or period-end summary",
+  "filed_standard": "a filed standard, rule book, policy or contract",
+  "planning_thread": "meeting notes, a planning thread or a memo from a colleague",
+  "filed_model": "a filed consultancy, vendor or planning model the stakeholder works from",
+  "other": "none of the above, named in the card's notes (never counts as a collision)",
+  "none": "none by design (Gate G v3)"
+ },
+ "role_families": {
+  "operations_director": "runs an operation",
+  "capacity_planner": "plans capacity, staffing or schedules",
+  "portfolio_manager": "manages a portfolio of awards, accounts or products",
+  "research_desk": "an economist, analyst or research desk",
+  "statistical_office_head": "heads a statistical or data office",
+  "field_unit_lead": "leads a field, regional or site unit",
+  "programme_officer": "a programme or grants officer",
+  "finance_controller": "finance, controllership, treasury or budget",
+  "product_manager": "product, growth or experimentation lead",
+  "compliance_or_audit": "compliance, audit, integrity or risk",
+  "procurement_lead": "procurement, sourcing or supply management",
+  "policy_adviser": "policy, legislative or board adviser",
+  "other": "anything else, named in stakeholder_role"
+ },
+ "scoring_units": [
+  "per active unit per period",
+  "per accepted item",
+  "per settled transaction",
+  "per boarded entity",
+  "per episode",
+  "per certified output",
+  "per covered member",
+  "per resolved case",
+  "index points",
+  "units served",
+  "flat per seat",
+  "take-rate on flow",
+  "other"
+ ],
+ "opening_moves": [
+  "role-first",
+  "deliverable-first",
+  "question-first",
+  "options-first",
+  "number-first",
+  "rule-first",
+  "constraint-first",
+  "evidence-first",
+  "stakes-first",
+  "calendar-first",
+  "other"
+ ],
+ "question_forms": [
+  "how-many",
+  "how-much",
+  "which",
+  "whether",
+  "what",
+  "when",
+  "who",
+  "where",
+  "other"
+ ],
+ "deliverable_formats": [
+  "csv",
+  "tsv",
+  "json",
+  "xlsx",
+  "parquet",
+  "pptx",
+  "png",
+  "svg",
+  "html",
+  "jpg",
+  "pdf",
+  "docx",
+  "md",
+  "txt",
+  "py",
+  "ipynb",
+  "sql",
+  "r"
+ ],
+ "forums": {
+  "board_of_directors": "a board of directors decides",
+  "trustees_or_governors": "trustees or governors decide",
+  "council_or_assembly": "an elected council, assembly or legislature decides",
+  "committee_or_panel": "a committee, panel or steering group decides",
+  "regulator_or_inspector": "a regulator, inspector or ombudsman receives it",
+  "minister_or_cabinet": "a minister or cabinet decides",
+  "executive_team": "an executive or leadership team decides",
+  "funder_or_donor": "a funder or donor receives it",
+  "auditor": "an auditor receives it",
+  "customer_or_counterparty": "a customer, supplier, carrier, insurer or other counterparty receives it",
+  "line_manager_or_team": "the requester's own manager or team acts on it, no formal forum",
+  "operations_desk": "an operations floor or dispatch desk acts on it directly",
+  "other": "none of the above, named in the card's notes"
+ },
+ "forcing_events": {
+  "vote_or_meeting": "a vote or a scheduled meeting",
+  "statutory_or_regulatory_filing": "a statutory or regulatory filing, return or certification",
+  "purchase_order_or_contract": "a purchase order, contract, renewal or tender",
+  "budget_or_appropriation": "a budget, appropriation or allocation round",
+  "period_close": "a month, quarter or year close",
+  "audit_or_inspection": "an audit or inspection",
+  "cutover_or_migration": "a system cutover, migration or go-live",
+  "launch_or_rollout": "a launch or rollout",
+  "season_or_peak": "a season or a peak",
+  "incident_or_complaint": "an incident, complaint, outage or recall",
+  "shift_or_daily_cycle": "the next shift, roster or daily run",
+  "other": "none of the above, named in the card's notes"
+ },
+ "org_families": {
+  "foundation_or_funder": "foundation or funder",
+  "local_government": "local government",
+  "government_agency": "government agency",
+  "university_or_school": "university or school",
+  "hospital_or_health_provider": "hospital or health provider",
+  "financial_institution": "financial institution",
+  "utility_or_infrastructure": "utility or infrastructure",
+  "logistics_or_3pl": "logistics or 3pl",
+  "manufacturer": "manufacturer",
+  "retailer_or_ecommerce": "retailer or ecommerce",
+  "software_or_platform": "software or platform",
+  "nonprofit_or_charity": "nonprofit or charity",
+  "research_or_statistics_office": "research or statistics office",
+  "cooperative_or_member_body": "cooperative or member body",
+  "agriculture_or_food_producer": "agriculture or food producer",
+  "hospitality_or_tourism": "hospitality or tourism",
+  "media_or_publishing": "media or publishing",
+  "professional_services": "professional services",
+  "other": "other"
+ },
+ "stump_strategies": {
+  "withheld_rule_official_decoy": "RETIRED for new draws (client two-layer standard, 2026-10-11): the decisive rule is in no shipped sentence and is recovered from settled cases, while a filed, official-looking rule or basis gives the wrong answer; kept so older cards validate",
+  "withheld_rule_corpus_fit": "the decisive rule is in no shipped sentence and is recovered by fitting settled cases, with no official-looking rival rule filed",
+  "stated_rule_hard_construction": "the rule is filed in full and the difficulty is building the quantity it defines across files and grains",
+  "forecast_method_backtest": "forecast or model selection on honest history: structural break, seasonality, regime or horizon makes the natural fit wrong out of sample",
+  "maturity_censoring": "open periods are not fully developed: right-censoring, lag triangles, run-off or late arrival",
+  "binding_constraint": "a capacity, budget, eligibility or service limit binds and removes the natural pick",
+  "grain_or_unit": "the file's row grain or unit is not the decision's unit: episodes, members, households, per-unit normalisation, conversion",
+  "population_selection": "who is in the denominator: survivorship, selection, attrition, exposure, scope",
+  "composition_mix": "mix shift, Simpson's reversal, standardisation or reweighting changes the comparison",
+  "time_semantics": "point-in-time, as-of, fiscal or service calendars, time zones, effective dating, supersession",
+  "identity_resolution": "entity matching: reused, merged or split identifiers, many-to-many crosswalks, hierarchy roll-up",
+  "decomposition_attribution": "an outcome split across causes, components or periods, where overlap or interaction decides the split",
+  "causal_design": "confounding, spillover or interference, regression to the mean, control or comparison choice, pre-trends",
+  "uncertainty_hold": "signal against noise, multiple comparisons, power or sample size; holding can be the answer",
+  "classification_error": "a category is only ever observed through a classification that is right at different rates for different categories, so the observed composition is a biased image of the true one and inverting the per-category hit rates recovers it",
+  "other": "none of the above, named in the card's notes (never counts as a collision)",
+  "informative_censoring": "each record observes its own position only within a window whose placement is set by an observer's routine rather than by the event, so the window carries information about the position inside it and a likelihood treating it as uninformative is misspecified; distinct from maturity_censoring, which is about an outcome not yet developed at the extract"
+ },
+ "client_domains": {
+  "product-analytics": {
+   "name": "Product Analytics",
+   "group": "Product analytics",
+   "task_types": {
+    "online-experimentation-a-b-test-design-readout": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "observational-causal-inference": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "metric-definition-measurement-science": [
+     "descriptive-distribution",
+     "data-quality-monitoring",
+     "comparative-explanation"
+    ],
+    "retention-cohort-lifetime-value-modeling": [
+     "forecasting"
+    ],
+    "churn-propensity-uplift-modeling": [
+     "forecasting",
+     "opportunity-sizing-decision"
+    ],
+    "funnel-journey-analysis": [
+     "descriptive-distribution",
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "network-effect-marketplace-experimentation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "feature-adoption-diffusion-modeling": [
+     "forecasting",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "marketing-consumer-research": {
+   "name": "Marketing & Consumer Research",
+   "group": "Product analytics",
+   "task_types": {
+    "segmentation-market-structure": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "conjoint-choice-willingness-to-pay-analysis": [
+     "opportunity-sizing-decision",
+     "forecasting"
+    ],
+    "brand-campaign-ad-effectiveness-measurement": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "customer-satisfaction-driver-analysis": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "media-reach-frequency-audience-measurement": [
+     "descriptive-distribution",
+     "forecasting",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "general-statistics-data-science": {
+   "name": "General Statistics & Data Science",
+   "group": "Machine learning research",
+   "task_types": {
+    "exploratory-data-analysis-distribution-assessment": [
+     "descriptive-distribution",
+     "anomaly-detection",
+     "comparative-explanation"
+    ],
+    "regression-classification-model-diagnostics": [
+     "forecasting"
+    ],
+    "resampling-simulation-monte-carlo-methods": [
+     "forecasting",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "bayesian-modeling-posterior-inference": [
+     "forecasting"
+    ],
+    "missing-data-censoring-measurement-error": [
+     "descriptive-distribution",
+     "data-quality-monitoring",
+     "comparative-explanation"
+    ],
+    "multiple-testing-selective-inference": [
+     "anomaly-detection",
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "data-integration-record-linkage-entity-resolution": [
+     "etl"
+    ],
+    "benchmarking-and-ablations": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "scaling-laws": [
+     "forecasting"
+    ],
+    "robustness-analysis": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "interpretability": [
+     "root-cause",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "biomedical-clinical-research": {
+   "name": "Biomedical & Clinical Research",
+   "group": "Biomedical and health sciences",
+   "task_types": {
+    "clinical-trial-design-analysis": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "survival-time-to-event-analysis": [
+     "forecasting",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "diagnostic-biomarker-accuracy": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "dose-response-pk-pd-modeling": [
+     "forecasting"
+    ],
+    "genomics-gwas-high-dimensional-association": [
+     "anomaly-detection",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "statistical-genomics": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "longitudinal-outcomes-repeated-measures": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "adaptive-platform-basket-trial-methods": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "real-world-evidence-comparative-effectiveness": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "medical-imaging-reader-study-evaluation": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "epidemiology-public-health": {
+   "name": "Epidemiology & Public Health",
+   "group": "Biomedical and health sciences",
+   "task_types": {
+    "observational-study-design-cohort-case-control": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "disease-surveillance-outbreak-anomaly-detection": [
+     "anomaly-detection",
+     "data-quality-monitoring"
+    ],
+    "risk-factor-causal-effect-estimation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "screening-diagnostic-policy-evaluation": [
+     "opportunity-sizing-decision"
+    ],
+    "health-burden-impact-modeling": [
+     "opportunity-sizing-decision",
+     "forecasting"
+    ],
+    "infectious-disease-transmission-modeling": [
+     "forecasting"
+    ],
+    "cluster-stepped-wedge-community-trials": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "health-equity-disparity-decomposition": [
+     "root-cause",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "pharmacology-pharmacoepidemiology-safety": {
+   "name": "Pharmacology, Pharmacoepidemiology & Safety",
+   "group": "Biomedical and health sciences",
+   "task_types": {
+    "population-pharmacokinetics-exposure-response": [
+     "forecasting"
+    ],
+    "drug-utilization-comparative-safety": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "safety-signal-detection": [
+     "anomaly-detection"
+    ],
+    "benefit-risk-assessment": [
+     "opportunity-sizing-decision"
+    ],
+    "medication-adherence-persistence": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "healthcare-delivery-health-economics": {
+   "name": "Healthcare Delivery & Health Economics",
+   "group": "Biomedical and health sciences",
+   "task_types": {
+    "cost-effectiveness-decision-modeling": [
+     "opportunity-sizing-decision"
+    ],
+    "utilization-access-demand-forecasting": [
+     "forecasting"
+    ],
+    "provider-quality-risk-adjustment": [
+     "descriptive-distribution",
+     "anomaly-detection",
+     "comparative-explanation"
+    ],
+    "patient-flow-beds-workforce-optimization": [
+     "opportunity-sizing-decision",
+     "forecasting"
+    ],
+    "payment-claims-health-plan-analytics": [
+     "etl",
+     "anomaly-detection"
+    ]
+   }
+  },
+  "economics-econometrics": {
+   "name": "Economics & Econometrics",
+   "group": "Economics and quantitative social science",
+   "task_types": {
+    "causal-identification-did-iv-rd-synthetic-control": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "structural-equilibrium-modeling": [
+     "opportunity-sizing-decision"
+    ],
+    "time-series-macro-econometrics": [
+     "forecasting"
+    ],
+    "panel-data-estimation": [
+     "experiment-causal",
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "elasticity-welfare-policy-impact-estimation": [
+     "opportunity-sizing-decision"
+    ],
+    "forecasting-forecast-evaluation": [
+     "forecasting"
+    ],
+    "discrete-choice-limited-dependent-variable-modeling": [
+     "forecasting"
+    ],
+    "spatial-econometrics-spillover-estimation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "political-science-public-policy": {
+   "name": "Political Science & Public Policy",
+   "group": "Economics and quantitative social science",
+   "task_types": {
+    "election-polling-forecasting": [
+     "forecasting"
+    ],
+    "policy-evaluation-administrative-data-inference": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "legislative-behavior-ideal-point-estimation": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "conflict-protest-event-data-analysis": [
+     "anomaly-detection",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "public-opinion-survey-experimentation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "small-area-public-opinion-estimation-mrp": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "sociology-demography": {
+   "name": "Sociology & Demography",
+   "group": "Economics and quantitative social science",
+   "task_types": {
+    "population-estimation-demographic-projection": [
+     "forecasting"
+    ],
+    "social-mobility-inequality-measurement": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "social-network-peer-effect-analysis": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "event-history-life-course-analysis": [
+     "descriptive-distribution",
+     "forecasting",
+     "comparative-explanation"
+    ],
+    "neighborhood-segregation-contextual-effects": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "fertility-mortality-life-table-estimation": [
+     "forecasting",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "psychology-behavioral-science": {
+   "name": "Psychology & Behavioral Science",
+   "group": "Economics and quantitative social science",
+   "task_types": {
+    "experimental-design-power-analysis": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "psychometric-measurement-scale-validation": [
+     "descriptive-distribution",
+     "data-quality-monitoring",
+     "comparative-explanation"
+    ],
+    "statistical-inference-hypothesis-testing": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "mediation-moderation-process-modeling": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "meta-analysis-evidence-synthesis": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "longitudinal-growth-curve-modeling": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "decision-making-computational-behavioral-modeling": [
+     "forecasting"
+    ],
+    "experience-sampling-intensive-longitudinal-analysis": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "criminology-justice": {
+   "name": "Criminology & Justice",
+   "group": "Economics and quantitative social science",
+   "task_types": {
+    "crime-incidence-hotspot-analysis": [
+     "anomaly-detection"
+    ],
+    "recidivism-risk-assessment": [
+     "forecasting"
+    ],
+    "sentencing-bail-disparity-analysis": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "intervention-policing-policy-evaluation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "survey-research-official-statistics": {
+   "name": "Survey Research & Official Statistics",
+   "group": "Other",
+   "task_types": {
+    "sample-design-allocation-weighting": [
+     "descriptive-distribution",
+     "opportunity-sizing-decision",
+     "comparative-explanation"
+    ],
+    "nonresponse-calibration-measurement-error-adjustment": [
+     "descriptive-distribution",
+     "data-quality-monitoring",
+     "comparative-explanation"
+    ],
+    "questionnaire-mode-effects-research": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "small-area-estimation": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "census-register-administrative-data-quality": [
+     "data-quality-monitoring",
+     "etl"
+    ],
+    "seasonal-adjustment-official-time-series-production": [
+     "forecasting",
+     "etl"
+    ],
+    "complex-survey-estimation-variance": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "anomaly-detection": [
+     "anomaly-detection"
+    ]
+   }
+  },
+  "urban-regional-science": {
+   "name": "Urban & Regional Science",
+   "group": "Other",
+   "task_types": {
+    "land-use-spatial-development-modeling": [
+     "forecasting"
+    ],
+    "accessibility-agglomeration-location-analysis": [
+     "opportunity-sizing-decision"
+    ],
+    "municipal-service-demand-resource-allocation": [
+     "opportunity-sizing-decision",
+     "forecasting"
+    ],
+    "regional-input-output-economic-impact": [
+     "opportunity-sizing-decision"
+    ],
+    "optimization": [
+     "opportunity-sizing-decision"
+    ],
+    "forecasting": [
+     "forecasting"
+    ],
+    "network-analysis": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "education-learning-sciences": {
+   "name": "Education & Learning Sciences",
+   "group": "Other",
+   "task_types": {
+    "student-growth-value-added-modeling": [
+     "descriptive-distribution",
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "randomized-quasi-experimental-program-evaluation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "item-response-theory-test-equating": [
+     "etl",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "learning-analytics-early-warning-models": [
+     "forecasting"
+    ],
+    "multilevel-classroom-school-research": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "psychometrics": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "text-analysis": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "quantitative-finance": {
+   "name": "Quantitative Finance",
+   "group": "Quantitative finance and trading",
+   "task_types": {
+    "portfolio-construction-risk": [
+     "opportunity-sizing-decision"
+    ],
+    "factor-return-attribution": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "strategy-backtesting-evaluation": [
+     "forecasting"
+    ],
+    "market-microstructure-execution-cost": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "volatility-derivatives-pricing": [
+     "forecasting"
+    ],
+    "event-study": [
+     "experiment-causal",
+     "comparative-explanation"
+    ]
+   }
+  },
+  "banking-credit-financial-risk": {
+   "name": "Banking, Credit & Financial Risk",
+   "group": "Quantitative finance and trading",
+   "task_types": {
+    "credit-scoring-pd-modeling": [
+     "forecasting"
+    ],
+    "expected-credit-loss-provisioning": [
+     "forecasting",
+     "opportunity-sizing-decision"
+    ],
+    "stress-testing-capital": [
+     "forecasting"
+    ],
+    "fraud-aml-detection": [
+     "anomaly-detection"
+    ],
+    "deposit-liquidity-behaviour": [
+     "forecasting"
+    ],
+    "collections-recovery": [
+     "opportunity-sizing-decision"
+    ]
+   }
+  },
+  "actuarial-science-insurance": {
+   "name": "Actuarial Science & Insurance",
+   "group": "Quantitative finance and trading",
+   "task_types": {
+    "reserving-development-triangles": [
+     "forecasting"
+    ],
+    "pricing-ratemaking-credibility": [
+     "opportunity-sizing-decision",
+     "forecasting"
+    ],
+    "mortality-longevity": [
+     "forecasting"
+    ],
+    "catastrophe-exposure-accumulation": [
+     "opportunity-sizing-decision"
+    ],
+    "claims-frequency-severity": [
+     "descriptive-distribution",
+     "forecasting",
+     "comparative-explanation"
+    ],
+    "reinsurance-capital": [
+     "opportunity-sizing-decision"
+    ]
+   }
+  },
+  "physical-environmental-sciences": {
+   "name": "Physical & Environmental Sciences",
+   "group": "Engineering and physical sciences",
+   "task_types": {
+    "environmental-monitoring-exceedance": [
+     "anomaly-detection",
+     "data-quality-monitoring"
+    ],
+    "climate-weather-extremes": [
+     "forecasting"
+    ],
+    "pollution-source-attribution": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "sensor-calibration-measurement": [
+     "data-quality-monitoring"
+    ],
+    "hydrology-flood-frequency": [
+     "forecasting"
+    ],
+    "emissions-inventory": [
+     "etl",
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "geostatistical-spatial-estimation": [
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ],
+    "inverse-problems-data-assimilation": [
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ],
+    "design-of-experiments": [
+     "experiment-causal",
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ],
+    "process-control-measurement-systems": [
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ],
+    "reliability-life-data": [
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ],
+    "geophysical-retrieval-remote-sensing": [
+     "descriptive-distribution",
+     "comparative-explanation",
+     "anomaly-detection",
+     "root-cause",
+     "forecasting",
+     "opportunity-sizing-decision",
+     "etl",
+     "data-quality-monitoring"
+    ]
+   }
+  },
+  "energy-systems-utilities": {
+   "name": "Energy Systems & Utilities",
+   "group": "Engineering and physical sciences",
+   "task_types": {
+    "load-forecasting": [
+     "forecasting"
+    ],
+    "generation-capacity-planning": [
+     "opportunity-sizing-decision"
+    ],
+    "grid-reliability-outage-analysis": [
+     "root-cause",
+     "anomaly-detection",
+     "comparative-explanation",
+     "etl"
+    ],
+    "tariff-demand-response-evaluation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "asset-condition-maintenance": [
+     "forecasting",
+     "opportunity-sizing-decision"
+    ],
+    "efficiency-savings-verification": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "distribution-losses-energy-balance": [
+     "etl",
+     "anomaly-detection",
+     "data-quality-monitoring"
+    ]
+   }
+  },
+  "human-factors-ergonomics": {
+   "name": "Human Factors & Ergonomics",
+   "group": "Engineering and physical sciences",
+   "task_types": {
+    "usability-task-performance-studies": [
+     "experiment-causal",
+     "comparative-explanation"
+    ],
+    "workload-fatigue-shift-analysis": [
+     "root-cause",
+     "comparative-explanation"
+    ],
+    "safety-incident-error-analysis": [
+     "root-cause",
+     "anomaly-detection",
+     "comparative-explanation"
+    ],
+    "human-reliability-assessment": [
+     "forecasting"
+    ],
+    "anthropometric-design-fit": [
+     "descriptive-distribution",
+     "comparative-explanation"
+    ],
+    "alarm-interface-evaluation": [
+     "experiment-causal",
+     "comparative-explanation"
+    ]
+   }
+  }
+ },
+ "client_domains_batch5": {
+  "_about": "The six Business Operations and Finance domains the client added on 2026-12-07 (Batch 5, guidelines/client/batch-5-announcement-2026-12-07.md), names only: their task types, what makes each deep and their domain fit are on the client's domains page, which is not filed yet. They move into client_domains with their task types once it is; until then the guard does not read this key, and a draw in one names the nearest house domain as `domain` and the client domain in the note's Task type line. Starter kits (one per task, each used once) sit beside these domains on the Tasking Hub.",
+  "supply-chain-logistics": {
+   "name": "Supply Chain & Logistics",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "supply-chain-logistics",
+   "task_types": "pending"
+  },
+  "accounting-audit-compliance": {
+   "name": "Accounting, Audit & Compliance",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "accounting-audit-forensic",
+   "task_types": "pending"
+  },
+  "property-real-estate-management": {
+   "name": "Property & Real Estate Management",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "business-operations-analytics",
+   "task_types": "pending"
+  },
+  "purchasing-procurement": {
+   "name": "Purchasing & Procurement",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "supply-chain-logistics",
+   "task_types": "pending"
+  },
+  "project-administrative-operations": {
+   "name": "Project & Administrative Operations",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "business-operations-analytics",
+   "task_types": "pending"
+  },
+  "retail-store-operations": {
+   "name": "Retail Store Operations",
+   "group": "Business Operations and Finance",
+   "nearest_house_domain": "business-operations-analytics",
+   "task_types": "pending"
+  }
+ },
+ "house_domains": {
+  "product-analytics": {
+   "name": "Product Analytics",
+   "maps_to": [
+    "product-analytics"
+   ]
+  },
+  "supply-chain-logistics": {
+   "name": "Supply Chain & Logistics",
+   "maps_to": [
+    "urban-regional-science",
+    "general-statistics-data-science"
+   ]
+  },
+  "economics": {
+   "name": "Economics",
+   "maps_to": [
+    "economics-econometrics"
+   ]
+  },
+  "policy-education": {
+   "name": "Policy & Education",
+   "maps_to": [
+    "political-science-public-policy",
+    "education-learning-sciences"
+   ]
+  },
+  "demographic-social-science": {
+   "name": "Demographic & Social Science",
+   "maps_to": [
+    "sociology-demography",
+    "survey-research-official-statistics"
+   ]
+  },
+  "nonprofit-grant-making": {
+   "name": "Nonprofit & Grant-making",
+   "maps_to": [
+    "political-science-public-policy",
+    "general-statistics-data-science"
+   ]
+  },
+  "marketing-consumer-research": {
+   "name": "Marketing & Consumer Research (author-declared new domain, 2026-10-08)",
+   "maps_to": [
+    "marketing-consumer-research"
+   ]
+  },
+  "business-operations-analytics": {
+   "name": "Business & Operations Analytics (author-declared new domain, 2026-10-06)",
+   "maps_to": [
+    "general-statistics-data-science",
+    "human-factors-ergonomics",
+    "healthcare-delivery-health-economics"
+   ]
+  },
+  "accounting-audit-forensic": {
+   "name": "Accounting, Audit & Forensic Analytics (author-declared new domain, 2026-10-06)",
+   "maps_to": [
+    "banking-credit-financial-risk",
+    "actuarial-science-insurance",
+    "general-statistics-data-science"
+   ]
+  }
+ },
+ "layer2_families": {
+  "estimand_identification": "the right counterfactual: staggered adoption, contamination and spillover, regression to the mean, selection on the outcome, Simpson's paradox across strata",
+  "estimation_fit": "estimation that fits the data: censoring and truncation, interval-censored or rounded values, survivorship, small-sample bias, clustered errors, weighting and post-stratification, ratio of totals against mean of ratios, chain-linked aggregation, decomposition",
+  "forecast_uncertainty": "forecasting and uncertainty: backtests without leakage, conformal or bootstrap intervals, simultaneous against pointwise bounds, model choice on out-of-sample error",
+  "allocation_constraints": "allocation under real constraints: fixed-point allocations, max-min choices, capacity and queueing, the order a rule applies caps and tests",
+  "field_method": "the field's own method done right: credibility weighting, development triangles, exposure windows, survey construction from microdata, market definition, intention to treat"
+ },
+ "stump_classes": {
+  "analytical": "the answer turns on doing the analysis correctly: a strong analyst who cleaned the data and read every field and rule correctly still gets it wrong by taking the easy route (the estimand, the comparison group, the data's real structure, how the evidence is judged, how a forecast is validated). Choosing the right estimand or unit of analysis counts as analysis.",
+  "planted": "a defect, decoy or hidden rule inserted only so that catching it flips the answer (a copied block, a staff memo arguing for the wrong answer, a rule recovered from settled cases). Banned as the decisive stump.",
+  "data_semantics": "the answer flips only on reading a field, code, unit or definition correctly (a capacity column that also counts preschool seats, a rainfall column of multi-day totals). Banned as the decisive stump.",
+  "rule_application": "the answer comes from applying stated rules correctly, however many steps there are (checking listed eligibility criteria and a stated score, following transfer records to a date). Banned as the decisive stump."
+ },
+ "areas": {
+  "framing": "Framing: a loose question turned into precise quantities, populations, units, windows and success criteria",
+  "data-discovery": "Data discovery: which of many files, tables, metrics or logs matter, how they relate, what each field records",
+  "assembly-reconciliation": "Assembly and reconciliation: join keys, duplicates, linkage, schema drift, unit and calendar changes, vintages, control totals",
+  "missingness-measurement": "Missingness and measurement: censoring, truncation, immature cohorts, nonresponse, designs and weights, measurement error, instrument changes",
+  "exploration-triage": "Exploration and triage at breadth: hundreds or thousands of series, signal from noise, many comparisons at once",
+  "investigation-loops": "Investigation loops: hypothesis, test, rule out rivals, follow the next lead, revise; cause against symptom",
+  "modeling": "Modeling: specification, diagnostics, heterogeneity, nonlinearity, dependence, pooling, choosing between models",
+  "validation": "Validation: out-of-sample tests, backtests, holdouts, cross-checks against independent data, constraint checks",
+  "causal-reasoning": "Causal reasoning: identification, confounding, selection, interference, transport to a new population",
+  "forecasting": "Forecasting: seasonality, regime changes, leading indicators, honest bands, scenarios, evaluating the forecast",
+  "decomposition-attribution": "Decomposition and attribution: contributions, mix against rate, bridges that reconcile, interactions, method sensitivity",
+  "uncertainty": "Uncertainty: quantified at each step, carried to the answer, robustness, how sure",
+  "synthesis": "Synthesis: many intermediate results combined into one account, ranked, conflicts reconciled, limits stated",
+  "self-verification": "Self-verification: numbers that add up, a figure reproduced two ways, own errors caught"
+ },
+ "answer_shapes": {
+  "ranked-causes": "Ranked causes with their contributions",
+  "timeline": "A timeline of what went wrong and when",
+  "forecast-bands-drivers": "A forecast path with bands, plus its drivers",
+  "bridge": "A bridge that reconciles two totals",
+  "flagged-set": "A flagged set with the evidence and the false-alarm rate",
+  "reconciled-table": "A reconciled table plus findings",
+  "allocation-sensitivity": "An allocation plus its sensitivity",
+  "ranked-list-cap": "A ranked list under a cap",
+  "schedule-capacity": "A schedule under capacity",
+  "monitoring-rule": "A monitoring rule with its expected alert count",
+  "scenarios-flip": "Scenarios with the point where the call flips",
+  "distribution-cut": "A distribution and where it is cut",
+  "composite-score": "A composite score",
+  "defined-metric": "A defined metric with its properties"
+ },
+ "weights": {
+  "assembly": "Assembly: building one dataset you can trust (linkage under uncertainty, reconciliation to a control total)",
+  "measurement": "Measurement: a design, a wording or instrument change, top codes, censoring",
+  "triage": "Triage: separating real change from noise across many series or units at once",
+  "investigation": "Investigation: hypotheses formed, tested and discarded until one account survives",
+  "modeling": "Modeling: specification and diagnostics carry the result",
+  "validation": "Validation: proving a model or forecast holds on data it has not seen",
+  "attribution": "Attribution: a bridge or decomposition that reconciles, with its method sensitivity",
+  "synthesis": "Synthesis: many intermediate results pulled into one ranked, reconciled account",
+  "allocation": "Allocation under constraints",
+  "hard-to-measure": "An estimate of a quantity that is hard to measure",
+  "metric-or-rule-design": "A metric or rule to design, with its properties on history"
+ },
+ "run_classes": {
+  "method-shortcut": "deep: right data, simpler method, and the simpler method moves a result",
+  "unfinished-chain": "deep: early steps right, the inference not carried through",
+  "first-story": "deep: stopped at the first story; the first explanation that fits, a symptom taken for the cause, the rival never tested",
+  "narrow-look": "deep: a narrow look at broad data; a handful of series, runs or units inspected where the question needed all of them",
+  "dismissed-evidence": "deep: the run's own output shows the signal and it sets the signal aside",
+  "self-confirming": "deep: robustness tested only by nearby choices, so the check can never overturn the first answer",
+  "one-step": "partly: lost most points at one legitimate step; genuine but thinner",
+  "planted-defect": "surface: missed a planted defect",
+  "hidden-factor": "surface: missed a shallow hidden factor one sentence would have rescued",
+  "misread": "surface: misread a rule, definition, field, clause, window or population",
+  "procedure": "rule application: misapplied a written procedure",
+  "near-miss": "not evidence: near miss or formatting slip",
+  "defensible-alternative": "not deterministic: a sound method the prompt allows gives a different answer"
+ }
+}

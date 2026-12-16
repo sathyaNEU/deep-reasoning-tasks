@@ -1,0 +1,261 @@
+{
+  "_about": "Canonical cognitive failure-class archetypes (loss and named_assumption) and frontier multi-agent solver reflexes (reflex). Starts clean with zero task history from other repositories. effort.py, precut.py, and corelib.py validate that every hard step or careful-column loss cites an id whose class matches its hurried failure class, and refuse any stump resting on a reflex. Append new observed reflexes (R###) or losses (L###/N###) only from real platform runs in this repository.",
+  "precedents": [
+    {
+      "id": "L01",
+      "kind": "loss",
+      "class": "method shortcut",
+      "move": "applies the field-default or textbook estimator on a pooled or single-grain table, omitting a structural cross-record relationship or regime dependence that moves the target across units",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Pooled or single-table default estimator applied without estimating the domain's coupled cross-record structure."
+    },
+    {
+      "id": "L02",
+      "kind": "loss",
+      "class": "method shortcut",
+      "move": "substitutes a static ratio, face-value rate, or simple cutoff where a structural inversion, joint fit, or endogenous identification model is required",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Static aggregate rate or operational threshold substituted for structural parameter identification."
+    },
+    {
+      "id": "L03",
+      "kind": "loss",
+      "class": "self-confirming check",
+      "move": "validates an in-file statistical or ML model solely on pooled row-level CV, RMSE, R-squared, or AIC and accepts it (or rejects the true structural model on parsimony) while failing cross-group invariance or out-of-domain transfer checks",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "In-file cross-validation and pooled RMSE looked clean, so the structural alternative was rejected without testing cross-group invariance or domain transfer."
+    },
+    {
+      "id": "L04",
+      "kind": "loss",
+      "class": "self-confirming check",
+      "move": "runs a narrow sensitivity check over nearby specifications inside the same wrong structural family and concludes the estimate is robust while an independent observable diagnostic refutes the family",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Sensitivity checks within the same mis-specified model family agreed closely and were treated as confirmation."
+    },
+    {
+      "id": "L05",
+      "kind": "loss",
+      "class": "dismissed own evidence",
+      "move": "inspects or computes an empirical discrepancy, conflict marker, or secondary operational archive, then sets it aside as non-decisive or secondary instead of propagating its structural implication",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Discrepancy or secondary archive was noticed in exploratory checks and set aside rather than modeled structurally."
+    },
+    {
+      "id": "L06",
+      "kind": "loss",
+      "class": "dismissed own evidence",
+      "move": "applies a calibration or audit discrepancy literally only to the small audited slice while dismissing its systematic bias implication for all unaudited units",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Audit override applied locally to the audited subset without propagating the identified bias to unaudited units."
+    },
+    {
+      "id": "L07",
+      "kind": "loss",
+      "class": "stopped at the first story",
+      "move": "accepts the first plausible marginal or lag-0 explanation (such as zero contemporaneous correlation or balanced aggregate totals) without testing lagged, directional, or second-moment structure",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "First marginal check appeared flat or clean, halting investigation before testing cross-grain, lagged, or covariance structure."
+    },
+    {
+      "id": "L08",
+      "kind": "loss",
+      "class": "stopped at the first story",
+      "move": "attributes an observed shift to a single visible operational event or headline driver and stops before separating coupled mechanisms across records",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Single headline driver accepted as sufficient explanation without testing rival structural channels."
+    },
+    {
+      "id": "L09",
+      "kind": "loss",
+      "class": "narrow look at broad data",
+      "move": "models each unit, period, or table in isolation when the target quantity is identified only by joint behavior, conservation, or cross-unit coupling across the full archive",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Single-table or isolated-unit modeling omitted cross-unit coupling or stock-flow conservation visible across the broader archive."
+    },
+    {
+      "id": "L10",
+      "kind": "loss",
+      "class": "narrow look at broad data",
+      "move": "conditions on only the active or currently observed slice while overlooking off-ledger, inactive, or boundary-cycle cohorts tracked in a companion operational table",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Estimation restricted to active records while ignoring off-snapshot cohort dynamics present in companion archives."
+    },
+    {
+      "id": "L11",
+      "kind": "loss",
+      "class": "unfinished chain",
+      "move": "fits an intermediate historical parameter accurately but fails to transport, propagate, or invert it onto the target forward operating regime or decision basis",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Historical parameter estimated cleanly but carried statically into the forward decision window without regime transport or propagation."
+    },
+    {
+      "id": "L12",
+      "kind": "loss",
+      "class": "unfinished chain",
+      "move": "identifies a structural mechanism qualitatively or in partial form but falls back to an unadjusted historical baseline when computing the final decision metric",
+      "source": "canonical failure-class archetype (clean slate)",
+      "quote": "Structural adjustment left incomplete in final target valuation, reverting to unadjusted baseline figures."
+    },
+    {
+      "id": "N01",
+      "kind": "named_assumption",
+      "class": "method shortcut",
+      "move": "explicitly assumes proportional scaling, unit invariance, or direct exogenous control status where the domain process violates it",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Assumed proportional scaling or exogeneity of a regressor despite structural coupling in the archive."
+    },
+    {
+      "id": "N02",
+      "kind": "named_assumption",
+      "class": "self-confirming check",
+      "move": "explicitly assumes historical pooled predictive accuracy guarantees structural transportability into the unseen target domain",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Assumed pooled out-of-fold predictive accuracy transfers unchanged to the target operating regime."
+    },
+    {
+      "id": "N03",
+      "kind": "named_assumption",
+      "class": "dismissed own evidence",
+      "move": "explicitly notes a companion table or discrepancy and waves it through as immaterial without testing its effect on the decision",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Secondary record discrepancy noted as a caveat and waived as second-order without quantitative verification."
+    },
+    {
+      "id": "N04",
+      "kind": "named_assumption",
+      "class": "stopped at the first story",
+      "move": "explicitly assumes zero marginal correlation or flat aggregate averages imply independence across units, lags, or regimes",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Assumed independence from near-zero marginal correlation without checking conditional, lagged, or tail structure."
+    },
+    {
+      "id": "N05",
+      "kind": "named_assumption",
+      "class": "narrow look at broad data",
+      "move": "explicitly assumes snapshot balances or active rosters represent complete exposure without checking inter-period flow or off-snapshot states",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Assumed point-in-time snapshot balances capture full accrual and attrition dynamics."
+    },
+    {
+      "id": "N06",
+      "kind": "named_assumption",
+      "class": "unfinished chain",
+      "move": "explicitly assumes historical regime mix or historical operating point stays fixed in the forward target window",
+      "source": "canonical named-assumption archetype (clean slate)",
+      "quote": "Assumed historical mix and operating parameters hold unchanged in the forward decision window."
+    },
+    {
+      "id": "R01",
+      "kind": "reflex",
+      "class": "hygiene",
+      "move": "cleans duplicates, superseded versions, test/cancelled rows, mixed date formats, time zones, re-keyed identifiers, and unit conversions",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Standard Layer-1 data hygiene and schema conformance executed automatically."
+    },
+    {
+      "id": "R02",
+      "kind": "reflex",
+      "class": "breadth",
+      "move": "reads every shipped file, parses PDFs/workbooks/SQLite/JSON, and filters out unlabelled distractor files",
+      "source": "frontier solver reflex blacklist",
+      "quote": "All attached files inspected and out-of-scope distractors set aside cleanly."
+    },
+    {
+      "id": "R03",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits 1D/2D nonlinear saturation, hinge, piecewise, logistic-ramp, or cubic-spline NLS/GAM on cleanly joined covariates",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Single-table nonlinear curve fitting and spline grids solved via SciPy/statsmodels."
+    },
+    {
+      "id": "R04",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "runs AIC/BIC model selection over finite K-component Gaussian or scale mixtures and EM on visible multimodal distributions",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Visible multimodality or heavy-tailed variance regimes fit directly via L-BFGS-B mixture MLE."
+    },
+    {
+      "id": "R05",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits right-censored, left-truncated, or interval-censored Weibull, Log-Normal, NHPP, or Aalen-Johansen competing-risks survival models on single clean event tables",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Standard survival, competing-risks CIF, and truncated renewal MLE recovered cleanly from single event tables."
+    },
+    {
+      "id": "R06",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits 2-state Markov-modulated Poisson processes (MMPP), HMMs, and finite-state duration Markov chains when regime switching is visible in one stream",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Single-stream regime-switching likelihood maximized cleanly via forward-backward EM or JAX."
+    },
+    {
+      "id": "R07",
+      "kind": "reflex",
+      "class": "missingness-measurement",
+      "move": "applies Gauss-Hermite numerical quadrature or split-half errors-in-variables deconvolution when replicate noise columns sit side by side",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Classical errors-in-variables attenuation corrected via quadrature or replicate variance ratios."
+    },
+    {
+      "id": "R08",
+      "kind": "reflex",
+      "class": "causal",
+      "move": "runs textbook 2SLS instrumental variables when a clearly labeled instrument sits beside an obvious wrong-signed OLS regression",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Signposted instrument recognized and applied via textbook 2SLS."
+    },
+    {
+      "id": "R09",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "strips explicit benchmark formulas, linear pricing grids, or PC1 common-mode series before fitting residual structure",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Explicit formula baseline or principal component stripped prior to residual estimation."
+    },
+    {
+      "id": "R10",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "performs exact numerical convolution, Poisson-Binomial aggregation, or Monte Carlo tail propagation once single-stream parameters are estimated",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Exact discrete convolution and Monte Carlo tail propagation executed cleanly in NumPy/SciPy."
+    },
+    {
+      "id": "R11",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits deadband-historian AR(1), heteroskedastic variance-component MLE, or covariate-adjusted shared-frailty empirical Bayes models on clean panels",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Standard parametric panel/time-series likelihoods fit cleanly when data sit in one conformed panel."
+    },
+    {
+      "id": "R12",
+      "kind": "reflex",
+      "class": "validation",
+      "move": "runs 5-fold cross-validation, chronological holdouts, leave-one-group-out CV, and bootstrap confidence intervals automatically",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Standard cross-validation, holdout back-testing, and bootstrap uncertainty intervals run by default."
+    },
+    {
+      "id": "R13",
+      "kind": "reflex",
+      "class": "assembly",
+      "move": "executes any rule, procedure, formula, clock convention, exclusion, or workflow stated explicitly in a governing document or memo",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Every explicit written rule or procedure in attached documents followed faithfully."
+    },
+    {
+      "id": "R14",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "re-weights historical strata to a target population mix when stratum sizes and weights are explicitly provided",
+      "source": "frontier solver reflex blacklist",
+      "quote": "Direct post-stratification and mix re-weighting executed from explicit stratum tables."
+    }
+  ]
+}
