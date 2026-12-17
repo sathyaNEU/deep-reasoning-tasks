@@ -1,0 +1,39 @@
+{
+  "task": "task3",
+  "status": "DESIGN",
+  "stage": 2,
+  "doctrine": "throughout",
+  "domain": "general-statistics-data-science",
+  "subdomain": "regression-classification-model-diagnostics",
+  "objective": "forecasting",
+  "architecture": 1,
+  "loops": 0,
+  "call": "Pulse-Nowcast Tier 2 (Buffered), Strata-Batch Tier 3 (Dedicated-Failover), Sentinel-Stream Tier 1 (Standard)",
+  "chain": "modeling -> forecasting -> uncertainty -> validation -> synthesis",
+  "resume": "/build task3 from 3",
+  "precut": {
+    "status": "PASS",
+    "date": "2026-12-17",
+    "summary": "PASS task3: 122 checks, 0 FAIL, 2 WARN (corelib: level 5)"
+  },
+  "template_check": {
+    "status": "PASS",
+    "date": "2026-12-17",
+    "summary": "PASS template_check (task3 v1): 0 BLOCK, 0 WARN; 0/6 axes matched against task1 and task2"
+  },
+  "leak": null,
+  "duplicate_check": {
+    "status": "PASS",
+    "date": "2026-12-17",
+    "summary": "guard.py check PASS (0 BLOCK, 0 WARN; nearest driver 0.02); skeleton.py check PASS"
+  },
+  "judge": null,
+  "holistic": null,
+  "effort": null,
+  "runs": {},
+  "returned": [],
+  "prompt_rewritten": false,
+  "approved": false,
+  "submitted": false,
+  "portal": null
+}

@@ -1,0 +1,138 @@
+{
+  "task": "task3",
+  "project": "sulfur",
+  "architecture": "v1",
+  "drawn": "2026-12-17",
+  "slot_note": "General Statistics & Data Science forecasting release certification on noncausal MAR(1,1) multi-step surge probability, 4D multi-basin MBAR Bayesian posterior severity, and anticausal BCTS-MLLS label-shift volume.",
+  "domain": "general-statistics-data-science",
+  "subdomain": "regression-classification-model-diagnostics",
+  "niche": "probabilistic inference platform SLA tier forecasting via noncausal time series, multi-basin MCMC integration, and anticausal label shift",
+  "objective": "forecasting",
+  "shape": "04",
+  "decision_type": "dial_setting",
+  "answer_unit": "named_option",
+  "answer": "Assign Pulse-Nowcast to Tier 2 (Buffered), Strata-Batch to Tier 3 (Dedicated-Failover), and Sentinel-Stream to Tier 1 (Standard) for Q3 2027",
+  "answer_source": "task3/generator/core.py multiplicative Combine E_m^Q3 = P_m^surge * L_m^post * N_m^shift against USD 180k and USD 420k tier cutoffs",
+  "gap": [
+    "population",
+    "time"
+  ],
+  "pattern": [
+    "none"
+  ],
+  "generators": [
+    "G16",
+    "G17"
+  ],
+  "gate_g": "forecasting",
+  "calibration_form": "none",
+  "stump_strategy": "forecast_method_backtest",
+  "decisive_rule_filed": true,
+  "official_decoy": false,
+  "validated_decoy": false,
+  "context_artifact": "filed_standard",
+  "stump_class": "analytical",
+  "analyst_test": "A careful but hurried analyst fits causal AR(2) or AR(2)-t to queue telemetry, pools production HMC chains or applies local Laplace Hessian weighting on disconnected posterior basins, and applies a source-calibrated classifier or covariate-shift importance weighting to the unlabeled Q3 2027 shadow stream, landing on Tier 1 for Pulse-Nowcast, Tier 1 or Tier 2 for Strata-Batch, and Tier 2 or Tier 3 for Sentinel-Stream (earning 10/100).",
+  "domain_test": "Every deciding step is a mathematical-statistics judgment on estimators themselves (noncausal MAR(1,1) Blaschke-root identification, multi-state MBAR normalizing-constant integration across disconnected non-Gaussian MCMC basins, and anticausal BCTS-MLLS label-shift inversion), so swapping domain nouns breaks the task because the data objects are literally time-series likelihoods, posterior log-densities, and classifier logits.",
+  "layer2_family": "forecast_uncertainty",
+  "layer2_pattern": "own:noncausal_mar_mbar_anticausal_shift",
+  "layer1": [
+    "v1-to-v2 JSONL telemetry schema migration nesting feature and logit payloads",
+    "MCMC SQLite archive interleaving warmup adaptation draws with post-warmup sample iterations",
+    "UTC epoch timestamp alignment to Pacific Time daily observation windows and provisional vs ratified registry tags"
+  ],
+  "stakeholder_role": "Head of Statistical Computing",
+  "role_family": "statistical_office_head",
+  "scoring_unit": "per active unit per period",
+  "spine": {
+    "file": "queue_pressure_telemetry_2023_2027.csv",
+    "rows": 24000,
+    "entity": "one row is one pipeline daily normalized queue-pressure telemetry reading",
+    "grain": "pipeline x day",
+    "source": "synthetic"
+  },
+  "forum": "committee_or_panel",
+  "forcing_event": "launch_or_rollout",
+  "org_family": "research_or_statistics_office",
+  "world": {
+    "geography": "United States (Seattle, Washington)",
+    "currency": "USD",
+    "org_type": "statistical computing research lab",
+    "invented_names": [
+      "Alderbrook Statistical Computing Lab",
+      "Pulse-Nowcast",
+      "Strata-Batch",
+      "Sentinel-Stream"
+    ],
+    "people": [
+      "Dana Turner",
+      "Jared Reed",
+      "Julie Poole",
+      "Renee Fletcher"
+    ]
+  },
+  "deliverables": [
+    "q3_2027_sla_tier_schedule.csv",
+    "alderbrook_q3_2027_forecast_certification.xlsx"
+  ],
+  "opening_move": "question-first",
+  "question_form": "what",
+  "driver": "Three multiplicative forward risk factors are each mis-estimated by standard in-file methods: causal autoregressive fits miss heavy-tailed noncausal surge paths despite identical autocorrelation, chain pooling and local Hessian approximations miss relative normalizing constants of disconnected curved posterior basins bridged by power-scaled chains, and source classifiers plus covariate-shift weights miss unobserved prior shifts in an anticausal unlabeled stream.",
+  "driver_concrete": "Each production inference pipeline's Q3 2027 SLA tier is governed by the multiplicative product of MAR(1,1) five-day surge exceedance probability, 7-state MBAR posterior unit recovery cost across disconnected 4D basins, and BCTS-MLLS anticausal shifted severe-workload volume against USD 180k and USD 420k cutoffs.",
+  "stump": "Standard causal AR(2)/AR(2)-t forecasting, production HMC chain pooling or local Laplace Hessian mode weighting, and source-calibrated classification or covariate-shift importance weighting assign Pulse-Nowcast to Tier 1, Strata-Batch to Tier 1 or Tier 2, and Sentinel-Stream to Tier 2 or Tier 3 instead of (Tier 2, Tier 3, Tier 1).",
+  "answer_shape": "scenarios-flip",
+  "weight": "modeling",
+  "chain_signature": [
+    "modeling",
+    "forecasting",
+    "uncertainty",
+    "validation",
+    "synthesis"
+  ],
+  "results": "R1 MAR(1,1) 5-day surge exceedance probabilities; R2 7-state MBAR posterior recovery cost per severe incident; R3 BCTS-MLLS projected Q3 2027 severe-workload incident equivalents; R4 orthogonal cross-stream statistical diagnostics; R5 multiplicative Q3 2027 SLA tier assignment.",
+  "one_fact_test": "Explaining any single statistical mechanism (noncausal MAR(1,1), multi-state MBAR bridging, or anticausal BCTS-MLLS) rescues at most 3 of 9 graded single-step figures (+25 points, leaving the solver at 35/100 on the wrong call).",
+  "strategy_label": "UNTESTED",
+  "mechanism_source": "design_note",
+  "differentiation": {},
+  "lineage": [],
+  "notes": "Level 5 three all-hard mathematical-statistics steps (25/25/25 + 15 REC + 10 IF); multiplicative non-additive composition; 18-variant battery with >=2.43x nearest margin-to-spread on every pipeline.",
+  "skeleton": {
+    "decision_form": "dial_or_cap_setting",
+    "combination_structure": "policy_dial_or_rule_optimization",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+      "noncausal_mar_predictive_density",
+      "multibasin_mbar_posterior_integration",
+      "anticausal_label_shift_bcts_mlls"
+    ],
+    "mechanisms": [
+      "blaschke_allpass_noncausal_mar11_surge_path",
+      "disconnected_4d_crescent_basin_mbar_ladder",
+      "anticausal_unlabeled_prior_shift_bcts_mlls"
+    ],
+    "detection": [
+      "naive_ignores_what_it_should_depend_on",
+      "second_source_at_other_grain",
+      "residual_by_subgroup"
+    ],
+    "moves": [
+      "noncausal_mar_fft_markov_integration",
+      "multistate_mbar_power_ladder_bridge",
+      "bcts_calibrated_mlls_label_shift",
+      "variant_sweep_holds_call"
+    ],
+    "file_roles": [
+      "primary_record",
+      "second_grain_source",
+      "schedule_or_plan",
+      "governing_standard",
+      "unused_distractor"
+    ]
+  },
+  "registered": "2026-12-17T23:05:47Z",
+  "shell": {
+    "question form": "what",
+    "second-sentence opener": "a",
+    "deliverable set": "csv+xlsx"
+  }
+}
