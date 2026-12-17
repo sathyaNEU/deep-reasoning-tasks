@@ -1,200 +1,263 @@
 #!/usr/bin/env python3
-"""Comprehensive Stage-3 generator assertions for task2 (Arch 2).
-
-Covers:
-  - Client input-pack gates (12 usable files across 4 categories, 2 large CSVs >= 20,000 rows, 2+ unlabelled distractors)
-  - Bar block R1 through R7 (realism, breadth, no leaks, zero R16 per-record oracles, distractor deletion invariance)
-  - All 12 semantic forks SF1 through SF12 explicitly asserted
-  - Cross-deliverable reconciliation across CSV, Excel workbook, PowerPoint deck, figures.json, and submission.md
+"""task2 Architecture 3 checks.py: comprehensive build, bar-block (R1-R7), semantic-fork (SF1-SF12),
+pinning, realism, mess-neutrality, distractor-invariance, and anti-leak checks.
 """
 import csv
 import json
+import math
 import os
 import re
-import shutil
 import sqlite3
 import sys
-import tempfile
 import zipfile
 
 import numpy as np
 import openpyxl
-from pptx import Presentation
 from pypdf import PdfReader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TASK_DIR = os.path.abspath(os.path.join(HERE, ".."))
-TARGET_DIR = os.path.join(TASK_DIR, "target")
-GOLDEN_DIR = os.path.join(TASK_DIR, "golden")
+TASK_DIR = os.path.dirname(HERE)
+TARGET = os.path.join(TASK_DIR, "target")
+GOLDEN = os.path.join(TASK_DIR, "golden")
 sys.path.insert(0, HERE)
 import core  # noqa: E402
-import verify  # noqa: E402
+
+
+def _read_pdf_text(path):
+    r = PdfReader(path)
+    return "\n".join(p.extract_text() or "" for p in r.pages)
 
 
 def main():
-    figs = json.load(open(os.path.join(HERE, "figures.json"), encoding="utf-8"))
-    eff = json.load(open(os.path.join(HERE, "effort.json"), encoding="utf-8"))
+    checks = []
+
+    def check(tag, cond, detail=""):
+        checks.append((tag, bool(cond), detail))
+        status = "PASS" if cond else "FAIL"
+        print(f"  {status}  {tag:<34s} {detail}")
+
+    # --- BAR BLOCK R1 to R7 ---
+    files = sorted(f for f in os.listdir(TARGET) if os.path.isfile(os.path.join(TARGET, f)))
+    exts = {os.path.splitext(f)[1].lower() for f in files}
+    check("R1_file_count_and_categories", len(files) >= 10 and len(exts) >= 4, f"{len(files)} files, {len(exts)} formats: {sorted(exts)}")
+
+    csv1_rows = sum(1 for _ in open(os.path.join(TARGET, "aquitard_borehole_thermometry_2018_2026.csv"), encoding="utf-8")) - 1
+    csv2_rows = sum(1 for _ in open(os.path.join(TARGET, "shallow_aquifer_well_chemistry_2021_2026.csv"), encoding="utf-8")) - 1
+    csv3_rows = sum(1 for _ in open(os.path.join(TARGET, "eddy_covariance_30min_fluxes_2022_2026.csv"), encoding="utf-8")) - 1
+    check("R2_two_large_messy_csvs", csv1_rows >= 20000 and csv2_rows >= 20000 and csv3_rows >= 9000, f"rows={csv1_rows}, {csv2_rows}, {csv3_rows}")
+
+    distractors = ["compressor_acoustic_telemetry_log.txt", "patagonian_grazing_permit_schedule.xlsx"]
+    check("R3_two_unlabelled_distractors", all(os.path.exists(os.path.join(TARGET, d)) for d in distractors), ", ".join(distractors))
+
     meta = json.load(open(os.path.join(TASK_DIR, "metadata.json"), encoding="utf-8"))
-    sub_md = open(os.path.join(TASK_DIR, "submission.md"), encoding="utf-8").read()
+    check("R4_metadata_provenance", bool(meta.get("as_of")) and bool(meta.get("source")) and bool(meta.get("license")) and len(meta.get("files", [])) == len(files),
+          f"as_of={meta.get('as_of')}, files={len(meta.get('files', []))}")
 
-    # ------------------------------------------------------------------
-    # R1 & R2: Pack breadth, 12 usable files, 2 large CSVs >= 20,000 rows, 4 categories, 2 distractors
-    # ------------------------------------------------------------------
-    t_files = sorted(os.listdir(TARGET_DIR))
-    assert len(t_files) == 12, f"Expected 12 input files, got {len(t_files)}: {t_files}"
-    exts = {os.path.splitext(f)[1].lower() for f in t_files}
-    assert {".pdf", ".csv", ".ndjson", ".sqlite", ".tsv", ".xlsx", ".json", ".txt"}.issubset(exts), exts
+    check("R5_third_native_formats", all(ext in exts for ext in (".sqlite", ".ndjson", ".json", ".xlsx", ".pdf")), "sqlite+ndjson+json+xlsx+pdf present")
 
-    with open(os.path.join(TARGET_DIR, "synoptic_ctd_transects_2023_2026.csv"), encoding="utf-8") as fh:
-        n_ctd = sum(1 for _ in fh) - 1
-    with open(os.path.join(TARGET_DIR, "moored_basin_oxygen_profiles_2023_2026.csv"), encoding="utf-8") as fh:
-        n_o2 = sum(1 for _ in fh) - 1
-    with open(os.path.join(TARGET_DIR, "fjord_sediment_core_geochemistry.csv"), encoding="utf-8") as fh:
-        n_sed = sum(1 for _ in fh) - 1
-    assert n_ctd >= 20000, f"R1 fail: synoptic CTD rows {n_ctd} < 20000"
-    assert n_o2 >= 20000, f"R1 fail: moored O2 rows {n_o2} < 20000"
-    assert n_sed == 2250, f"Expected 2250 sediment rows, got {n_sed}"
-
-    conn = sqlite3.connect(os.path.join(TARGET_DIR, "outer_pier_tide_gauge_hourly.sqlite"))
-    n_tg = conn.execute("SELECT COUNT(*) FROM hourly_sea_level").fetchone()[0]
-    conn.close()
-    assert n_tg == 35064, f"Expected 35064 hourly tide rows, got {n_tg}"
-
-    with open(os.path.join(TARGET_DIR, "opportunistic_ferrybox_profiles.ndjson"), encoding="utf-8") as fh:
-        n_fb = sum(1 for _ in fh)
-    assert n_fb == 420, f"Expected 420 ferrybox casts, got {n_fb}"
-
-    # R2: metadata.json source, pull_date, license outside target.zip
-    assert "metadata.json" not in t_files
-    assert meta.get("source") and meta.get("pull_date") and meta.get("license")
-
-    # ------------------------------------------------------------------
-    # R3 & R4: Zero R16 companion oracles & zero method leaks in governing PDF or registry
-    # ------------------------------------------------------------------
-    pdf_text = re.sub(
-        r"\s+",
-        " ",
-        "\n".join(
-            p.extract_text() or "" for p in PdfReader(os.path.join(TARGET_DIR, "skjoldafjord_hypoxia_compliance_protocol_2027.pdf")).pages
-        ),
-    )
-    forbidden_pdf_terms = [
-        "Nyquist", "sub-Nyquist", "aliasing", "quadrature", "M2", "S2", "K1", "O1", "IHO",
-        "Fickian", "advection-diffusion", "diapycnal", "K_z", "q_in", "Total Alkalinity",
-        "bioturbation", "biodiffusion", "Fredholm", "Tikhonov", "Chernobyl", "1986", "137Cs", "210Pb",
-        "L_b", "D_b", "GAM", "LightGBM", "Ridge", "-34", "34.0",
+    # R6: Zero forbidden method hints or em dashes inside governing PDF
+    pdf_txt = _read_pdf_text(os.path.join(TARGET, "pampa_austral_storage_integrity_protocol_2027.pdf"))
+    low_pdf = pdf_txt.lower()
+    banned_hints = [
+        "bredehoeft", "papadopulos", "coats-smith", "mobile-immobile", "clay lens", "immobile",
+        "horst", "massman", "tau_c", "climate warming", "low-pass", "cospectr", "u*",
+        "u-star", "lloyd-taylor", "michaelis", "crank-nicolson", "\u2014",
     ]
-    for term in forbidden_pdf_terms:
-        assert not re.search(r"(?<![A-Za-z0-9_])" + re.escape(term) + r"(?![A-Za-z0-9_])", pdf_text, re.I), (
-            f"R4 leak in governing PDF: found {term!r}"
-        )
+    found_hints = [h for h in banned_hints if h in low_pdf]
+    check("R6_protocol_pdf_silent_HOW", not found_hints, f"banned_hits={found_hints}")
 
-    reg_text = open(os.path.join(TARGET_DIR, "observatory_station_registry.json"), encoding="utf-8").read()
-    for term in ("Nyquist", "aliasing", "quadrature", "bioturbation", "Fredholm", "Tikhonov", "Chernobyl", "-34"):
-        assert term.lower() not in reg_text.lower(), f"R4 leak in registry JSON: found {term!r}"
-
-    # Zero R16 per-record oracle columns in CSV/TSV/NDJSON
-    for fname, delim in (("synoptic_ctd_transects_2023_2026.csv", ","),
-                         ("moored_basin_oxygen_profiles_2023_2026.csv", ","),
-                         ("sill_boundary_thermohaline_moorings.tsv", "\t"),
-                         ("fjord_sediment_core_geochemistry.csv", ",")):
-        with open(os.path.join(TARGET_DIR, fname), encoding="utf-8") as fh:
-            hdr = next(csv.reader(fh, delimiter=delim))
-        for col in hdr:
-            for bad in ("tide", "alias", "resupply", "rbio", "deconv", "unmixed", "flux", "true_"):
-                assert bad not in col.lower(), f"R16 oracle column {col!r} in {fname}"
-
-    # ------------------------------------------------------------------
-    # R5: Distractor deletion invariance (deleting both distractors leaves solve 100% unchanged!)
-    # ------------------------------------------------------------------
-    tmp_nodist = tempfile.mkdtemp(prefix="chk-nodist-")
-    try:
-        for fn in t_files:
-            if fn in ("vestland_precipitation_runoff_normals.xlsx", "vessel_acoustic_maintenance_log.txt"):
-                continue
-            shutil.copy2(os.path.join(TARGET_DIR, fn), os.path.join(tmp_nodist, fn))
-        d1_nd, _ = verify.solve_step1(tmp_nodist)
-        r2_nd, _ = verify.solve_step2(tmp_nodist)
-        j3_nd, _, _ = verify.solve_step3(tmp_nodist)
-        for q in core.QUARTERS:
-            assert abs(d1_nd[q] - figs["D_base_umol_kg"][q]) < 0.05
-            assert abs(r2_nd[q] - figs["R_bio_umol_kg_yr"][q]) < 0.05
-            assert abs(j3_nd[q] - figs["J_P_g_m2_yr"][q]) < 0.015
-    finally:
-        shutil.rmtree(tmp_nodist, ignore_errors=True)
-
-    # ------------------------------------------------------------------
-    # R6 & R7: Realistic noise across ALL records & zero em dashes anywhere in submission.md
-    # ------------------------------------------------------------------
-    assert "\u2014" not in sub_md, "Em dash found in submission.md"
-    assert "\u2014" not in pdf_text, "Em dash found in governing PDF"
-
-    # ------------------------------------------------------------------
-    # Explicit Assertions for ALL 12 Semantic Forks (SF1 through SF12)
-    # ------------------------------------------------------------------
-    # SF1: Compliance depth stratum 85 to 160 m pinned in PDF
-    assert "85 to 160 m" in pdf_text, "SF1 not pinned in PDF"
-    # SF2: Dissolved oxygen unit umol/kg + EOS-80 + O2_sat_ref = 310.0 pinned in PDF
-    assert "umol/kg" in pdf_text and "44.6596" in pdf_text and "31.2512" in pdf_text and "310.0" in pdf_text, "SF2 not pinned"
-    # SF3: Consecutive-quarter activation trigger (>= 2 consecutive quarters with Psi_q > 1.00) pinned in PDF
-    assert "two or more consecutive" in pdf_text and "strictly exceeds 1.00" in pdf_text, "SF3/SF11 not pinned"
-    # SF4: Exact forward quarter evaluation midpoints pinned in PDF
-    for mid_d in ("2027-05-15", "2027-08-15", "2027-11-15", "2028-02-15"):
-        assert mid_d in pdf_text, f"SF4 midpoint {mid_d} missing from PDF"
-    # SF5: Underway towed CTD platform operates outside 85-160 m compliance stratum (pinned in PDF & registry)
-    assert "outside the 85 to 160 m" in pdf_text, "SF5 not pinned in PDF"
-    reg = json.loads(reg_text)
-    assert reg["underway_towed_platform"]["nominal_tow_depth_m"] == 52.0, "SF5 tow depth missing"
-    # SF6: Step 1 14-variant spread holds call with margin >= 4.8x
-    assert figs["Psi_exceedance_ratio"]["2027-Q2"] < 0.92 and figs["Psi_variant_spread"]["2027-Q2"] < 0.025, "SF6 margin fail"
-    # SF7: 8 episodic sill-overflow flushing weeks logged in registry & pinned in PDF
-    assert len(reg["sill_overflow_renewal_episodes"]) == 8 and "sill-overflow" in pdf_text, "SF7 not pinned"
-    # SF8: Step 2 14-variant spread and 3rd-tracer TA conservation closure RMS < 1.8
-    assert figs["step2_diagnostics"]["ta_rms_gold"] < 1.8 and figs["step2_diagnostics"]["ta_rms_zero"] > 10.0, "SF8 fail"
-    # SF9: Bathymetric zone area weights (0.35, 0.40, 0.25) pinned in PDF & radionuclide workbook
-    assert "Inner Trough (0.35)" in pdf_text and "Central Sump (0.40)" in pdf_text and "Outer Slope (0.25)" in pdf_text, "SF9 not pinned"
-    # SF10: Step 3 14-variant spread and 137Cs validation RMS < 1.8 vs no-bioturbation > 6.5
-    assert figs["step3_diagnostics"]["cs_rms_gold"] < 1.8 and figs["step3_diagnostics"]["cs_rms_nobio"] > 6.5, "SF10 fail"
-    # SF11: Nearest golden quarter margin from 1.00 strictly > 0.10 (boundary equality invariant)
-    min_dist = min(abs(figs["Psi_exact_4dp"][q] - 1.00) for q in core.QUARTERS)
-    assert min_dist > 0.10, f"SF11 margin too tight: {min_dist}"
-    # SF12: UTC clock alignment & CET/CEST offsets pinned in PDF and registry
-    assert "CET (UTC+1)" in pdf_text and "CEST (UTC+2)" in pdf_text and reg["timezone_convention"]["compliance_clock"] == "UTC", "SF12 not pinned"
-
-    # ------------------------------------------------------------------
-    # Golden Deliverables & Cross-Artifact Reconciliation
-    # ------------------------------------------------------------------
-    g_files = sorted(os.listdir(GOLDEN_DIR))
-    expected_g = sorted([
-        "oxygenation_schedule_2027_2028.csv",
-        "skjoldafjord_hypoxia_diagnostics.xlsx",
-        "skjoldafjord_oxygenation_brief.pptx",
+    # R7: ZIP mirrors target/ and golden/ cleanly
+    with zipfile.ZipFile(os.path.join(TASK_DIR, "target.zip")) as zt:
+        zt_files = sorted(os.path.basename(i.filename) for i in zt.infolist() if not i.is_dir())
+    with zipfile.ZipFile(os.path.join(TASK_DIR, "pampa_austral_integrity_golden.zip")) as zg:
+        zg_files = sorted(i.filename for i in zg.infolist() if not i.is_dir())
+    expected_gold = sorted([
+        "pampa_austral_integrity_filing_2027.csv",
+        "pampa_austral_containment_audit_2027.xlsx",
+        "pampa_austral_integrity_briefing_2027.pptx",
     ])
-    assert g_files == expected_g, f"Golden files mismatch: {g_files}"
+    check("R7_zips_complete", zt_files == files and zg_files == expected_gold, f"target={len(zt_files)}, golden={len(zg_files)}")
 
-    # Verify workbook opens on Intervention Call and has zero banned template tab names
-    wb = openpyxl.load_workbook(os.path.join(GOLDEN_DIR, "skjoldafjord_hypoxia_diagnostics.xlsx"), data_only=False)
-    assert wb.sheetnames[0] == "Intervention Call", wb.sheetnames
-    for banned_tab in ("Step1", "Step2", "Step3", "Falsification", "Method Grid", "Drop-One", "Route Comparisons", "Overview"):
-        assert banned_tab not in wb.sheetnames, f"Banned template sheet name {banned_tab}"
+    # --- SEMANTIC FORKS SF1 to SF12 & PINNING CONSTANTS ---
+    check("SF1_tvd_20_225_pinned", "20 m to 225 m" in pdf_txt and "cosine" in low_pdf, "SF1: 20-225 m TVD + cosine projection")
+    check("SF2_upward_positive_pinned", "positive" in low_pdf and "upward" in low_pdf and "mm/yr" in pdf_txt, "SF2: upward positive mm/yr")
+    check("SF3_sector_weights_pinned", all(tok in pdf_txt for tok in ("0.30", "0.45", "0.25", "4.184")), "SF3: weights 0.30/0.45/0.25 + 4.184 MJ/m3K")
 
-    # Verify slide deck opens on Slide 1 with 2027-Q3 through 2027-Q4 call
-    prs = Presentation(os.path.join(GOLDEN_DIR, "skjoldafjord_oxygenation_brief.pptx"))
-    assert len(prs.slides) == 6
-    s1_txt = " ".join(sh.text for sh in prs.slides[0].shapes if sh.has_text_frame)
-    assert "2027-Q3" in s1_txt and "2027-Q4" in s1_txt and "Activate" in s1_txt, "Slide 1 must open with activation call"
+    # SF4: Verify 2015-2026 50 cm soil probe 1:1 coupling in SQLite
+    conn = sqlite3.connect(os.path.join(TARGET, "magallanes_meteorology_1945_2026.sqlite"))
+    ann_rows = conn.execute("""
+        SELECT substr(obs_date, 1, 4) AS yr, AVG(air_temperature_2m_c), AVG(soil_temperature_50cm_c), COUNT(*)
+        FROM daily_weather_obs
+        GROUP BY yr ORDER BY yr
+    """).fetchall()
+    conn.close()
+    soil_pairs = [(a, s) for _, a, s, _ in ann_rows if s is not None]
+    air_v = np.array([p[0] for p in soil_pairs])
+    soil_v = np.array([p[1] for p in soil_pairs])
+    slope_sa, intercept_sa = np.polyfit(air_v, soil_v, 1)
+    mean_off = float(np.mean(soil_v - air_v))
+    check("SF4_soil_probe_coupling_1to1", len(ann_rows) == 82 and len(soil_pairs) == 12 and abs(slope_sa - 1.0) < 0.05 and abs(mean_off - 1.35) < 0.05,
+          f"SF4: yrs={len(ann_rows)}, overlap={len(soil_pairs)}, slope={slope_sa:.4f}, offset={mean_off:.3f} C")
 
-    # Verify golden zip holds strictly the 3 requested files
-    gz = os.path.join(TASK_DIR, "skjoldafjord_oxygenation_golden.zip")
-    assert os.path.exists(gz)
-    with zipfile.ZipFile(gz) as zf:
-        assert sorted(zf.namelist()) == expected_g
+    # SF5: Upgradient BG-01/BG-02 excess Cl background = 42.0 mg/L & 35.453 pinned
+    bg_cls = []
+    units_w = set()
+    wch_ids = set()
+    wch_rows = 0
+    cl_clip42 = 0
+    with open(os.path.join(TARGET, "shallow_aquifer_well_chemistry_2021_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            wch_rows += 1
+            wch_ids.add(row["sample_id"])
+            if row["analyte"] == "Cl":
+                units_w.add(row["unit"])
+                v = float(row["result_value"])
+                if row["unit"] == "meq/L":
+                    v *= 35.453
+                if row["well_id"].startswith("BG-"):
+                    bg_cls.append(v)
+                elif abs(v - 42.0) < 1e-4:
+                    cl_clip42 += 1
+    check("SF5_excess_cl_background_pinned", "35.453" in pdf_txt and "upgradient" in low_pdf and units_w == {"mg/L", "meq/L"} and abs(np.mean(bg_cls) - 42.0) < 0.05,
+          f"SF5: BG_mean={np.mean(bg_cls):.3f} mg/L, units={sorted(units_w)}")
 
-    # Verify effort.json v6 rubric integrity
-    assert eff["rubric"] == "v6" and len(eff["steps"]) == 3
+    # SF6: Fault plane 30,000 m^2 and bulk core total porosity 0.32
+    wb_aq = openpyxl.load_workbook(os.path.join(TARGET, "aquifer_hydrogeology_and_cores.xlsx"), data_only=True)
+    ws_core = wb_aq["Bulk_Core_Porewater"]
+    pors = [float(r[5]) for r in ws_core.iter_rows(min_row=2, values_only=True)]
+    check("SF6_fault_plane_and_core_porosity", "30,000" in pdf_txt and len(pors) == 36 and abs(np.mean(pors) - 0.32) < 0.002,
+          f"SF6: n_cores={len(pors)}, mean_por={np.mean(pors):.4f}")
 
-    print("PASS checks.py: all 12 input files, R1..R7, SF1..SF12, distractor invariance, zero-oracle/zero-leak, and golden reconciliation assertions passed.")
-    return 0
+    # SF7: Step 2 14-variant spread tight on Jbrine_2027
+    figs = json.load(open(os.path.join(HERE, "figures.json"), encoding="utf-8"))
+    check("SF7_step2_14variant_tightness", figs["diagnostics"]["s2_spread"] < 6.0 and figs["graded_figures"]["Jbrine_2027"]["golden"] > 160.0,
+          f"SF7: spread={figs['diagnostics']['s2_spread']:.3f} t/yr")
+
+    # SF8: Surface dome footprint 5.5/7.0/5.5 = 18.0 km^2 and CO2 molar conversion 3.802464
+    tmeta = json.load(open(os.path.join(TARGET, "surface_tower_metadata.json"), encoding="utf-8"))
+    dome_area = sum(t["footprint_area_km2"] for t in tmeta["towers"])
+    check("SF8_surface_footprint_and_co2_factor", "18.0" in pdf_txt and "3.802464" in pdf_txt and abs(dome_area - 18.0) < 1e-6,
+          f"SF8: dome_area={dome_area} km^2")
+
+    # SF9 & SF10: Step 3 14-variant spread tight across respiration forms & u* filters
+    check("SF9_step3_respiration_robustness", figs["diagnostics"]["s3_spread"] < 2.0, f"SF9: spread={figs['diagnostics']['s3_spread']:.3f} t/day")
+    nd_lines = [json.loads(l) for l in open(os.path.join(TARGET, "tower_cospectral_band_summaries.ndjson"), encoding="utf-8") if l.strip()]
+    check("SF10_cospectral_ndjson_complete", len(nd_lines) == 192 and figs["diagnostics"]["s3_f_wind_gold"] < 2.0,
+          f"SF10: ndjson_rows={len(nd_lines)}, F_wind={figs['diagnostics']['s3_f_wind_gold']:.3f}")
+
+    # SF11: Threshold bands and Omega pinned with >= 2.0x full-spread margin (>= 4.0x half-spread)
+    om = figs["combine"]["Omega"]
+    om_sp = figs["combine"]["Omega_spread"]
+    check("SF11_thresholds_and_margins", all(tok in pdf_txt for tok in ("35.0", "105.0", "110.0", "220.0", "18.0", "38.0", "1.30", "1.85"))
+          and min(om - 1.30, 1.85 - om) / om_sp >= 2.0,
+          f"SF11: Omega={om:.4f}, margin_ratio={min(om - 1.30, 1.85 - om) / om_sp:.2f}x")
+
+    # SF12: UTC clock alignment, mixed CLST/UTC harmonization, zero duplicate slots, Austral summer T_soil, zero clip walls
+    import datetime as _dt
+    ec_units, ec_tzs = set(), set()
+    ec_ids, ec_slots = set(), set()
+    ec_rows = 0
+    jan_t, jul_t = [], []
+    day_hrs_clst = []
+    wind_clips = 0
+    with open(os.path.join(TARGET, "eddy_covariance_30min_fluxes_2022_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            ec_rows += 1
+            ec_units.add(row["flux_unit"])
+            ec_tzs.add(row["clock_zone"])
+            ec_ids.add(row["interval_id"])
+            ts_loc = _dt.datetime.fromisoformat(row["timestamp_local"])
+            ts_utc = ts_loc + _dt.timedelta(hours=3) if row["clock_zone"] == "CLST_UTC-3" else ts_loc
+            ts_clst = ts_utc - _dt.timedelta(hours=3)
+            ec_slots.add((ts_utc, row["tower_id"]))
+            if ts_clst.month == 1:
+                jan_t.append(float(row["soil_temperature_c"]))
+            elif ts_clst.month == 7:
+                jul_t.append(float(row["soil_temperature_c"]))
+            if float(row["par_umol_m2_s"]) > 10.0:
+                day_hrs_clst.append(ts_clst.hour + ts_clst.minute / 60.0)
+            u_v = float(row["wind_speed_ms"])
+            if u_v <= 1.2001 or u_v >= 19.9999:
+                wind_clips += 1
+    check("SF12_timezone_and_flux_units", "UTC" in pdf_txt and ec_units == {"umol_CO2_m2_s", "mg_CO2_m2_s"} and ec_tzs == {"UTC", "CLST_UTC-3"},
+          f"SF12: units={sorted(ec_units)}, tzs={sorted(ec_tzs)}")
+
+    # --- MESS NEUTRALITY & REALISM SWEEP ---
+    # Borehole degF/degC + inclination TVD recovery + zero ID collisions
+    wb_lith = openpyxl.load_workbook(os.path.join(TARGET, "core_lithology_thermal_properties.xlsx"), data_only=True)
+    inc_map = {r[0]: float(r[5]) for r in wb_lith["Borehole_Survey"].iter_rows(min_row=2, values_only=True)}
+    tvds = set()
+    bh_units = set()
+    bh_ids_all = set()
+    bh_ids_sample = []
+    bh_rows = 0
+    with open(os.path.join(TARGET, "aquitard_borehole_thermometry_2018_2026.csv"), encoding="utf-8") as fh:
+        for i, row in enumerate(csv.DictReader(fh)):
+            bh_rows += 1
+            bh_units.add(row["temperature_unit"])
+            bh_ids_all.add(row["log_id"])
+            tvd = round(float(row["measured_depth_m"]) * math.cos(math.radians(inc_map[row["borehole_id"]])), 1)
+            tvds.add(tvd)
+            if i < 20:
+                bh_ids_sample.append(row["log_id"])
+    check("MESS_step1_degF_and_tvd_recovery", bh_units == {"degC", "degF"} and len(tvds) == 51 and min(tvds) == 21.0 and max(tvds) == 221.0,
+          f"units={sorted(bh_units)}, n_tvd={len(tvds)}, range=[{min(tvds)}, {max(tvds)}]")
+    check("REALISM_zero_id_collisions", len(bh_ids_all) == bh_rows and len(wch_ids) == wch_rows and len(ec_ids) == ec_rows,
+          f"bh={len(bh_ids_all)}/{bh_rows}, wch={len(wch_ids)}/{wch_rows}, ec={len(ec_ids)}/{ec_rows}")
+    check("REALISM_ec_unique_clst_austral", len(ec_slots) == ec_rows and (np.mean(jan_t) - np.mean(jul_t)) > 8.0 and 11.0 <= np.mean(day_hrs_clst) <= 15.0,
+          f"unique_slots={len(ec_slots)}/{ec_rows}, Jan-Jul={np.mean(jan_t) - np.mean(jul_t):.2f} C, mean_day_CLST={np.mean(day_hrs_clst):.2f} h")
+    check("REALISM_no_hard_clip_walls", cl_clip42 == 0 and wind_clips == 0,
+          f"cl_at_42={cl_clip42}, wind_at_wall={wind_clips}")
+    check("REALISM_non_sequential_ids", len(set(bh_ids_sample)) == 20 and not any(re.search(r"0001$", x) for x in bh_ids_sample),
+          f"sample={bh_ids_sample[:3]}")
+
+    # No dates after as_of across text/CSV/JSON files in target/
+    late_dates = []
+    asof = meta["as_of"]
+    for fn in files:
+        if fn.endswith((".csv", ".json", ".ndjson", ".txt")):
+            txt = open(os.path.join(TARGET, fn), encoding="utf-8", errors="ignore").read()
+            for m in re.finditer(r"\b(20\d\d-\d\d-\d\d)\b", txt):
+                if m.group(1) > asof:
+                    late_dates.append((fn, m.group(1)))
+                    break
+    check("REALISM_no_dates_after_as_of", not late_dates, f"late={late_dates}")
+
+    # Distractor deletion invariance: neither distractor contains any compliance ID or metric
+    log_txt = open(os.path.join(TARGET, "compressor_acoustic_telemetry_log.txt"), encoding="utf-8").read()
+    check("DISTRACTOR_isolation", "BH-N01" not in log_txt and "MW-01" not in log_txt and "EC-North" not in log_txt,
+          "acoustic log isolated from barrier assets")
+
+    # No tau_c leak in tower metadata JSON
+    tmeta_txt = json.dumps(tmeta).lower()
+    check("NO_LEAK_tower_metadata", "tau" not in tmeta_txt and "attenuat" not in tmeta_txt and "low-pass" not in tmeta_txt,
+          "zero tau_c or attenuation vocabulary in surface_tower_metadata.json")
+
+    # No em dashes in submission.md or prompt.txt
+    sub_txt = open(os.path.join(TASK_DIR, "submission.md"), encoding="utf-8").read()
+    prm_txt = open(os.path.join(TASK_DIR, "prompt.txt"), encoding="utf-8").read()
+    check("STYLE_no_em_dash_or_bad_prompt", "\u2014" not in sub_txt and "\u2014" not in prm_txt and "&" not in prm_txt and prm_txt.isascii(),
+          f"prompt_len={len(prm_txt.strip())} chars")
+
+    # No markdown tables in submission.md
+    has_md_tbl = bool(re.search(r"^\s*\|.*\|\s*$", sub_txt, re.M))
+    check("STYLE_no_md_tables_in_submission", not has_md_tbl, "prose & bullets only")
+
+    # Multi-seed stability check (fast_only across 3 seeds)
+    calls = []
+    for sd in [(302711, 302722, 302733), (402711, 402722, 402733), (502711, 502722, 502733)]:
+        a1 = core.simulate_and_solve_step1(sd[0], fast_only=True)
+        a2 = core.simulate_and_solve_step2(sd[1], fast_only=True)
+        a3 = core.simulate_and_solve_step3(sd[2], fast_only=True)
+        v1, v2, v3 = a1["golden"]["Basin"], a2["golden"]["J_2027"], a3["golden"]["Dome"]
+        om_s = core.compute_omega(v1, v2, v3)
+        ok_s = (35.0 <= v1 < 105.0) and (110.0 <= v2 < 220.0) and (18.0 <= v3 < 38.0) and (1.30 <= om_s < 1.85)
+        calls.append(ok_s)
+    check("STABILITY_3_independent_seeds", all(calls), f"3/3 seeds hold Tier 2")
+
+    n_fail = sum(1 for _, ok, _ in checks if not ok)
+    print(f"\nCHECKS SUMMARY: {len(checks)} checks, {n_fail} FAIL")
+    return 1 if n_fail else 0
 
 
 if __name__ == "__main__":

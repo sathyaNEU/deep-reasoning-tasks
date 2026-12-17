@@ -296,6 +296,22 @@
       "move": "recognizes finite-T Nickell bias in dynamic-panel AR(1) persistence regressions and applies Anderson-Hsiao 2SLS, two-step Arellano-Bond GMM, Nickell-corrected within, or stationary ML unprompted",
       "source": "task1 arch 1 platform Run 1",
       "quote": "Estimated closing-spread quarterly AR persistence by Anderson-Hsiao first differencing with differenced quarter effects and the twice-lagged spread level as instrument for the differenced lagged spread... rho = 0.820735... Ordinary within OLS gave rho = 0.481701 (se 0.019236), documented in 02 Alpha model/08 AR estimation as the Nickell-bias reference, not used. Alternatives Arellano-Bond two-step (0.800339), Nickell-corrected within (0.778041) and stationary ML (0.779476) are reported in 12 Sensitivity."
+    },
+    {
+      "id": "R20",
+      "kind": "reflex",
+      "class": "missingness-measurement",
+      "move": "identifies principal astronomical tidal frequencies (M2, S2, K1, O1) from an hourly tide gauge via spectral analysis, recognizes sub-Nyquist aliasing on fixed-hour fortnightly transects, and fits a joint multi-platform harmonic OLS with platform offset across synoptic and irregular-hour casts when residual RMS collapses cleanly",
+      "source": "task2 arch 2 platform Run 1 (399 resources)",
+      "quote": "Tide baseline: gauge frequencies were identified as M2 12.420600 h, S2 11.999994 h, K1 23.934481 h, O1 25.819329 h. CTD's roughly 15-day spacing aliases S2 and makes K1/annual confounding severe, so CTD alone was rejected; ferrybox random phases were used with CTD in a joint shared-tide fit with station effects, linear trend, and annual+semiannual baseline. It yielded residual RMS 4.117785 CTD and 4.608134 ferry versus 24.70591/46.10566 without tide"
+    },
+    {
+      "id": "R21",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "inverts linear physical exchange or advection-diffusion transport coefficients directly from multi-depth conservative tracers (salinity, temperature) when depths align cleanly, verifies mass-balance closure on a third conservative tracer (alkalinity), and subtracts physical transport to recover non-conservative uptake",
+      "source": "task2 arch 2 platform Run 1 (399 resources)",
+      "quote": "splitting by calendar quarter produced separately fitted upper and deep-lower fractions within 0.0008 of each other, so the filed equal-fraction constraint f_upper=f_lower=f and f_sill=1-2f was used... In-fit interval RMS: Q1 S .000935 psu/T .001570 C... Independent tracer closure: propagated alkalinity through the identical interval law... Filed quarter residuals... .016-.028 umol/kg... Oxygen uptake was not measured directly. For constant interval uptake, O_1 = O_transport - (R/k)(1-q), rearranged/superposed to recover positive R after subtracting exchange."
     }
   ]
 }

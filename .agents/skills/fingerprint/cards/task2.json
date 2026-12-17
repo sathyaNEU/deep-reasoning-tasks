@@ -1,102 +1,103 @@
 {
   "task": "task2",
   "project": "sulfur",
-  "architecture": "v2",
+  "architecture": "v3",
   "architecture_spent": false,
   "drawn": "2026-12-17",
-  "slot_note": "Skjoldafjord deep-basin hypoxia compliance timing (2027-Q2 to 2028-Q1): nonlinear forward trajectory combining super-Nyquist de-aliased baseline oxygen deficit (umol/kg), conservative-tracer PDE-inverted biological oxygen consumption (umol/kg/yr), and bioturbation-deconvolved benthic phosphorus deposition flux (g P/m^2/yr) against the 1.00 consecutive-quarter activation rule.",
+  "slot_note": "Pampa Austral deep saline CO2 storage containment certification (Magallanes, Chile): three-barrier non-additive multiplicative Containment Integrity Index combining transient advection-conduction borehole thermometry (mm/yr), coupled non-equilibrium dual-domain aquifer solute transport (t Cl/yr), and closed-path eddy-covariance cospectral deconvolution (t CO2/day) into a four-tier banded operational disposition.",
   "domain": "physical-environmental-sciences",
-  "subdomain": "environmental-monitoring-exceedance",
-  "niche": "stratified fjord deep-basin hypoxia exceedance timing across sub-Nyquist tidal aliasing, conservative-tracer PDE oxygen budgets, and radionuclide-constrained sediment bioturbation deconvolution",
+  "subdomain": "inverse-problems-data-assimilation",
+  "niche": "deep geological CO2 storage multi-barrier containment certification across transient aquitard thermometry, non-equilibrium dual-domain aquifer solute sequestration, and closed-path eddy-covariance spectral flux attenuation",
   "objective": "anomaly-detection",
-  "shape": "17",
-  "decision_type": "date_or_period",
-  "answer_unit": "date_or_period",
-  "answer": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4 (two consecutive breaching quarters: Psi_2027Q3 = 1.354 and Psi_2027Q4 = 1.107 > 1.00; 2027-Q2 = 0.899 and 2028-Q1 = 0.716 remain below threshold).",
-  "answer_source": "generator/core.py (CORE PASS level 5; nonlinear quarterly Hypoxic-Stress Exceedance Ratio Psi_q = (D_base_q + tau_res_q * R_bio_q * (J_P(t_q) / J_ref)^0.65) / O_crit across 2027-Q2 to 2028-Q1)",
+  "shape": "16",
+  "decision_type": "go_hold_or_stop",
+  "answer_unit": "named_option",
+  "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation (G1_Caprock = 62.04 mm/yr Amber, G2_Aquifer = 168.70 t Cl/yr Amber, G3_Surface = 27.76 t CO2/day Amber, and Omega = 1.575 in [1.30, 1.85); rejects Phase-2 Expansion, Tier-1 Targeted Mitigation, and Mandatory Depressurization).",
+  "answer_source": "generator/core.py (CORE PASS level 5; multiplicative Containment Integrity Index Omega = (v_z / 38.0)^0.40 * (J_brine_2027 / 110.0)^0.35 * (E_geo / 18.0)^0.25 plus two-sided banded barrier gates)",
   "gap": [
-    "time",
-    "objective"
+    "population",
+    "time"
   ],
   "pattern": [
     "none"
   ],
   "generators": [
-    "G13",
     "G3",
+    "G2",
     "G17"
   ],
-  "gate_g": "forecasting",
-  "calibration_form": "parallel_run_overlap",
+  "gate_g": "signal_vs_noise_or_hold",
+  "calibration_form": "physical_verification",
   "stump_strategy": "other",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "operations_log",
+  "context_artifact": "monitoring_export",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst who cleans every cast timestamp, oxygen unit conversion, and sediment slice dry-density record still fits nonparametric splines or gradient-boosted trees on fixed-hour synoptic transects, regresses apparent oxygen drawdown on moored oxygen gradients, and maps buried phosphorus cores directly from deep 210Pb sedimentation rates, concluding 2027-Q2 is an isolated breach (1, 0, 0, 0) and recommending no mandatory oxygenation activation instead of 2027-Q3 through 2027-Q4.",
-  "domain_test": "Only physical-oceanographic and radiogeochemical inverse modeling across super-Nyquist lunar internal-tide harmonic separation, finite-volume conservative-tracer (S, T, TA) advection-diffusion oxygen budgets, and 210Pb/137Cs-constrained sediment bioturbation Fredholm deconvolution recovers the true consecutive breach window; swapping fjord oceanography nouns for business or finance breaks baroclinic tidal phase quadrature, diapycnal Fickian transport closure, and radionuclide impulse broadening.",
-  "layer2_family": "estimation_fit",
-  "layer2_pattern": "own:fjord_aliasing_pde_bioturbation_inversion",
+  "analyst_test": "A careful but hurried analyst who cleans every Fahrenheit-to-Celsius borehole log, borehole inclination TVD correction, meq/L chloride conversion, and half-hourly CO2 flux unit conversion still fits truncated steady-state Bredehoeft-Papadopulos profiles to 2026 borehole logs, fits 1-domain equilibrium ADE or control-plane integration to biweekly monitoring wells, and runs standard FLUXNET u*-filtering with Lloyd-Taylor partitioning or HistGBT on raw closed-path CO2 fluxes, landing on wrong barrier statuses (False Green on caprock and surface; False Red on free-porosity equilibrium ADE or False Green on control-plane/GBT) and missing the Tier 2 Hold with Full Three-Barrier Remediation disposition.",
+  "domain_test": "Only coupled geophysical and micrometeorological inverse modeling across 1D transient advection-conduction borehole heat transport, 2-domain mobile-immobile solute mass-transfer PDEs, and Kaimal-Horst closed-path cospectral transfer-function deconvolution recovers the true three-barrier containment state; swapping geological storage physics nouns for business or finance breaks Peclet thermal curvature, immobile clay porewater diffusion, and Monin-Obukhov turbulent cospectra.",
+  "layer2_family": "field_method",
+  "layer2_pattern": "own:geostorage_thermometry_mim_cospectral_inversion",
   "layer1": [
-    "dissolved-oxygen unit harmonization converting mL/L (STP) and mg/L readings from Winkler titrations and autonomous optodes into umol/kg using seawater potential density from UNESCO EOS-80",
-    "mixed Norwegian local CET/CEST timestamps with daylight-saving transitions reconciled to UTC across SQLite hourly tide gauges, NDJSON ferrybox casts, and synoptic CTD transects",
-    "salinity practical-scale (PSU) sensor drift re-zeroing against bottle-calibrated moorings and depth-compaction dry-bulk-density reconciliation across seabed core slices",
-    "domain-native unlabelled distractors in non-CSV formats (vestland_precipitation_runoff_normals.xlsx and vessel_acoustic_maintenance_log.txt)"
+    "borehole thermistor contractor Fahrenheit-to-Celsius conversion and measured-depth-to-true-vertical-depth cosine inclination correction",
+    "groundwater laboratory meq/L-to-mg/L chloride unit conversion and upgradient background chloride baseline subtraction",
+    "eddy-covariance mg/m^2/s-to-umol/m^2/s CO2 flux harmonization and Magallanes CLST-to-UTC timestamp alignment",
+    "domain-native unlabelled non-CSV distractors (compressor_acoustic_telemetry_log.txt and patagonian_grazing_permit_schedule.xlsx)"
   ],
-  "stakeholder_role": "Director of Coastal Hydrography Operations",
-  "role_family": "operations_director",
-  "scoring_unit": "other",
+  "stakeholder_role": "Chief Subsurface Integrity Officer",
+  "role_family": "compliance_or_audit",
+  "scoring_unit": "index points",
   "spine": {
-    "file": "synoptic_ctd_transects_2023_2026.csv",
-    "rows": 24832,
-    "entity": "one row is one depth-resolved CTD sensor observation from a fixed-hour 15-day synoptic transect cast across Skjoldafjord",
-    "grain": "transect_station x depth_bin x campaign_date",
+    "file": "aquitard_borehole_thermometry_2018_2026.csv",
+    "rows": 24480,
+    "entity": "one row is one depth-resolved borehole thermistor temperature observation from a multi-year aquitard logging campaign at Pampa Austral",
+    "grain": "borehole_id x depth_m x logging_campaign",
     "source": "synthetic"
   },
-  "forum": "executive_team",
-  "forcing_event": "season_or_peak",
-  "org_family": "research_or_statistics_office",
+  "forum": "regulator_or_inspector",
+  "forcing_event": "statutory_or_regulatory_filing",
+  "org_family": "utility_or_infrastructure",
   "world": {
-    "geography": "Norway",
-    "currency": "NOK",
-    "org_type": "coastal marine hydrography and environmental observatory",
+    "geography": "Chile",
+    "currency": "CLP",
+    "org_type": "geological carbon storage operator and environmental regulator",
     "invented_names": [
-      "Vestland Fjord Environmental Directorate",
-      "Skjoldafjord Marine Observatory",
-      "Inner Trough",
-      "Central Sump",
-      "Outer Slope"
+      "Consorcio Geologico Austral",
+      "Pampa Austral Storage Complex",
+      "Superintendencia del Medio Ambiente de Magallanes",
+      "North Dome",
+      "Central Crest",
+      "South Flank"
     ],
     "people": [
-      "Harald Kristoffersen",
-      "Martine Helland",
-      "Kjetil Johansen",
-      "Laila Danielsen"
+      "Manuel Parada",
+      "Alfredo Rivas",
+      "Pablo Romero",
+      "Camila Albornoz"
     ]
   },
   "deliverables": [
-    "oxygenation_schedule_2027_2028.csv",
-    "skjoldafjord_hypoxia_diagnostics.xlsx",
-    "skjoldafjord_oxygenation_brief.pptx"
+    "pampa_austral_integrity_filing_2027.csv",
+    "pampa_austral_containment_audit_2027.xlsx",
+    "pampa_austral_integrity_briefing_2027.pptx"
   ],
   "opening_move": "question-first",
-  "question_form": "when",
-  "driver": "Three orthogonal physical-oceanographic inverse problems on disjoint measurement systems (sub-Nyquist internal-tide aliasing in fixed-hour synoptic transects masked at lag-0 by 90-degree baroclinic quadrature, continuous vertical diapycnal diffusion and lateral sill entrainment masking biological oxygen consumption under oxycline simultaneity, and seabed bioturbation smoothing diluting contemporary phosphorus deposition fluxes) combine nonlinearly into a four-quarter hypoxia exceedance trajectory, causing primary-table CV-winning splines, Ridge, and gradient-boosted trees to shift the peak falsely to 2027-Q2 and miss the mandatory 2027-Q3 through 2027-Q4 activation window.",
-  "driver_concrete": "Each forward quarter's Hypoxic-Stress Exceedance Ratio combines de-aliased deep-basin baseline oxygen deficit (umol/kg), conservative-tracer PDE-inverted seasonal biological oxygen consumption (umol/kg/yr), and bioturbation-deconvolved benthic phosphorus flux (g P/m^2/yr) against the 1.00 consecutive-quarter trigger; standard splines, Ridge, and HistGBT flag only 2027-Q2 (1, 0, 0, 0) and miss the consecutive 2027-Q3 and 2027-Q4 compliance breach (0, 1, 1, 0).",
-  "stump": "Every standard and frontier ML route (OLS, pooled+tide, Cubic-Spline GAM, Ridge, and HistGBT) lands on breach vector (1, 0, 0, 0) instead of golden (0, 1, 1, 0) because aliased M2/S2/K1 internal tides inflate 2027-Q2 baseline deficit from 153.5 to 208-243 umol/kg while remaining orthogonal to lag-0 outer-pier sea level, apparent oxygen drawdown and direct O2-gradient regressions understate Q3-Q4 respiration by 56% while beating PDE transport on 5-fold CV, and depth-age splines understate surface phosphorus loading by 41% while matching PDE core-CV.",
-  "answer_shape": "timeline",
-  "weight": "validation",
+  "question_form": "whether",
+  "driver": "Three orthogonal subsurface-to-surface inverse physics problems on disjoint monitoring networks (82-year downward-diffusing surface climate warming masking concave-downward upward brine seepage in aquitard borehole thermometry, finite-rate immobile clay-lens chloride sequestration causing control-plane integration and boosted trees to understate source loading while free-porosity 1-domain equilibrium ADE overshoots effective porosity, and frequency-dependent closed-path analyzer tube attenuation causing FLUXNET u*-filtering and boosted trees to erase windy nighttime geogenic CO2 emissions) combine multiplicatively into a two-sided banded four-tier containment verdict, causing standard geophysical, hydrogeological, and ML models to misclassify every barrier and miss Tier 2 Hold with Full Three-Barrier Remediation.",
+  "driver_concrete": "Each barrier gate (caprock upward seepage v_z in mm/yr, aquifer deep-brine chloride loading J_brine_2027 in t Cl/yr, and surface geogenic CO2 emission E_geo in t CO2/day) is evaluated against two-sided Green/Amber/Red bands and combined via the multiplicative index Omega; standard truncated Bredehoeft-Papadopulos, equilibrium ADE or control-plane flux, and u*-filtered raw eddy covariance fail all three barriers on distinct sides (False Green on caprock and surface; False Red on free-porosity equilibrium ADE or False Green on control-plane/GBT) and miss the Tier 2 Hold disposition.",
+  "stump": "Every standard geophysical, hydrogeological, and frontier ML route misses all three independent barriers and scores 10/100: steady-state and truncated Bredehoeft-Papadopulos fits achieve R^2 = 0.998 on 2026 borehole logs while filing -28.4 to 24.2 mm/yr (False Green vs golden 62.04 mm/yr), free-porosity 1-domain equilibrium ADE achieves R^2 = 0.995 on biweekly wells while overshooting to 252.2 t Cl/yr (False Red) and control-plane/HistGBT understate to 100.3-100.9 t Cl/yr (False Green vs golden 168.70 t Cl/yr), and FLUXNET u*-filtering and HistGBT pass 5-fold CV while filing 9.95-13.96 t CO2/day (False Green vs golden 27.76 t CO2/day).",
+  "answer_shape": "composite-score",
+  "weight": "hard-to-measure",
   "chain_signature": [
-    "missingness-measurement",
+    "assembly-reconciliation",
     "modeling",
     "validation",
+    "missingness-measurement",
     "forecasting",
-    "uncertainty",
     "synthesis"
   ],
-  "results": "R1 de-aliased sub-sill baseline oxygen deficit across 2027-Q2 to 2028-Q1 (umol/kg) verified by cross-platform lunar-phase invariance, R2 conservative-tracer PDE-inverted seasonal biological oxygen consumption (umol/kg/yr) verified by independent Total Alkalinity conservation closure, R3 bioturbation-deconvolved benthic phosphorus deposition flux by zone and forward quarter (g P/m^2/yr) verified by 1986 137Cs impulse broadening, Combine quarterly Hypoxic-Stress Exceedance Ratio Psi_q and mandatory Tier-2 Oxygenation activation window.",
-  "one_fact_test": "Naming any single physical mechanism (internal-tide aliasing, physical oxygen resupply, or seabed bioturbation) rescues 0% of its own step under a one-step fix (single lagged tide-gauge control, salinity-only diffusivity, or top-6 cm truncation) and leaves 4 dependent multi-record PDE/harmonic inversion steps.",
+  "results": "R1 transient advection-conduction aquitard Darcy seepage velocity by sector and basin (mm/yr) verified by 2018-2026 subsurface warming, R2 dual-domain mobile-immobile deep-brine chloride source loading, cumulative entered mass, and reach-mean bulk porewater excess chloride (t Cl/yr, t Cl, mg/L) verified by 2023/2025 bulk-core porewater closure, R3 cospectrally deconvolved geogenic surface CO2 emission by tower and dome (t CO2/day) verified by nighttime wind-speed invariance, Combine multiplicative Containment Integrity Index Omega and Tier 2 operational disposition.",
+  "one_fact_test": "Naming any single physical mechanism (82-year climate warming diffusion, immobile clay-lens chloride sequestration, or closed-path IRGA tube attenuation) rescues 0% of its own step under the obvious one-step fix (deep 85 m steady-state truncation, static core-ratio rescaling, or uniform mean cospectral multiplier) and leaves 4 dependent multi-record PDE or spectral-integration steps.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
   "differentiation": {},
@@ -151,6 +152,56 @@
           "unused_distractor"
         ]
       }
+    },
+    {
+      "architecture": "v2",
+      "fate": "RETIRED after Platform Run 1 (399 resources) landed golden call (2027-Q3 through 2027-Q4, ~75/100): cracked Step 1 via multi-platform harmonic OLS using tide-gauge FFT (R20) and Step 2 via linear S/T box-exchange inversion verified on TA (R21), while missing Step 3 (+65%, piecewise CIC instead of bioturbation) without flipping one-sided threshold",
+      "domain": "physical-environmental-sciences",
+      "objective": "anomaly-detection",
+      "gate_g": "forecasting",
+      "decision_type": "date_or_period",
+      "gap": [
+        "time",
+        "objective"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "driver": "Three orthogonal physical-oceanographic inverse problems on disjoint measurement systems (sub-Nyquist internal-tide aliasing in fixed-hour synoptic transects masked at lag-0 by 90-degree baroclinic quadrature, continuous vertical diapycnal diffusion and lateral sill entrainment masking biological oxygen consumption under oxycline simultaneity, and seabed bioturbation smoothing diluting contemporary phosphorus deposition fluxes) combine nonlinearly into a four-quarter hypoxia exceedance trajectory, causing primary-table CV-winning splines, Ridge, and gradient-boosted trees to shift the peak falsely to 2027-Q2 and miss the mandatory 2027-Q3 through 2027-Q4 activation window.",
+      "stump": "Every standard and frontier ML route (OLS, pooled+tide, Cubic-Spline GAM, Ridge, and HistGBT) lands on breach vector (1, 0, 0, 0) instead of golden (0, 1, 1, 0) because aliased M2/S2/K1 internal tides inflate 2027-Q2 baseline deficit from 153.5 to 208-243 umol/kg while remaining orthogonal to lag-0 outer-pier sea level, apparent oxygen drawdown and direct O2-gradient regressions understate Q3-Q4 respiration by 56% while beating PDE transport on 5-fold CV, and depth-age splines understate surface phosphorus loading by 41% while matching PDE core-CV.",
+      "skeleton": {
+        "decision_form": "timing_or_schedule_choice",
+        "combination_structure": "multi_period_trajectory_or_timing",
+        "answer_pattern": "naive_choice_wrong_window",
+        "lessons": [
+          "sub_nyquist_tidal_aliasing_bias",
+          "conservative_tracer_pde_budget_inversion",
+          "sediment_bioturbation_pde_deconvolution"
+        ],
+        "mechanisms": [
+          "super_nyquist_internal_tide_quadrature_aliasing",
+          "conservative_st_ta_pde_oxygen_resupply_budget",
+          "radionuclide_210pb_137cs_bioturbation_fredholm_deconvolution"
+        ],
+        "detection": [
+          "naive_depends_on_what_it_should_not",
+          "conservation_residual_sign",
+          "measurement_at_another_network_point"
+        ],
+        "moves": [
+          "super_nyquist_harmonic_quadrature_inversion",
+          "multi_tracer_advection_diffusion_budget_inversion",
+          "radionuclide_constrained_bioturbation_deconvolution"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "reference_register",
+          "exogenous_long_record",
+          "unused_distractor"
+        ]
+      }
     }
   ],
   "lineage_shells": [
@@ -158,32 +209,37 @@
       "question form": "which",
       "second-sentence opener": "dispatch",
       "deliverable set": "csv+pptx+xlsx"
+    },
+    {
+      "question form": "when",
+      "second-sentence opener": "we",
+      "deliverable set": "csv+pptx+xlsx"
     }
   ],
-  "notes": "Architecture 2 full re-root for task2 after v1 failed Platform Run 1. Enforces all three Iron Laws: strict 5-fold CV/marginal inversion on all 3 independent ALL-HARD steps, zero R16 per-record companion oracles, zero R15 telegraphed linear formulas, zero OS-55 closed strategies, full 2^3 anti-cancellation, zero free partial-credit figures (0/15 on reflex/direct/rigorous), stump_strategy=other (physical-oceanographic inverse PDE and harmonic deconvolution), and scoring_unit is dimensionless quarterly Hypoxic-Stress Exceedance Ratio Psi_q.",
+  "notes": "Architecture 3 full re-root for task2 after v2 failed Platform Run 1 (cracked Steps 1-2 via R20/R21 with protocol-hinted diagnostics; missed Step 3 upward without flipping one-sided call). Uses silent-HOW protocol PDF, two-sided Green/Amber/Red banded anti-cancellation call geometry so both under-estimation and wrong-family over-estimation flip the disposition, three brand-new non-linear/non-local geophysical and micrometeorological inverse problems, zero OS-55 closed strategies, zero R01-R21 reflexes, and 7 distinct wrong calls across the 2^3 lattice.",
   "skeleton": {
-    "decision_form": "timing_or_schedule_choice",
-    "combination_structure": "multi_period_trajectory_or_timing",
-    "answer_pattern": "naive_choice_wrong_window",
+    "decision_form": "banded_call_on_figure",
+    "combination_structure": "counterfactual_or_program_verdict",
+    "answer_pattern": "each_correction_alone_flips",
     "lessons": [
-      "sub_nyquist_tidal_aliasing_bias",
-      "conservative_tracer_pde_budget_inversion",
-      "sediment_bioturbation_pde_deconvolution"
+      "transient_advection_conduction_peclet_inversion",
+      "non_equilibrium_dual_domain_solute_inversion",
+      "cospectral_high_frequency_flux_attenuation"
     ],
     "mechanisms": [
-      "super_nyquist_internal_tide_quadrature_aliasing",
-      "conservative_st_ta_pde_oxygen_resupply_budget",
-      "radionuclide_210pb_137cs_bioturbation_fredholm_deconvolution"
+      "multidecadal_climate_diffusion_vs_peclet_seepage",
+      "mobile_immobile_clay_matrix_chloride_sequestration",
+      "closed_path_irga_cospectral_lowpass_attenuation"
     ],
     "detection": [
-      "naive_depends_on_what_it_should_not",
-      "conservation_residual_sign",
-      "measurement_at_another_network_point"
+      "back_test_on_held_out_period",
+      "second_source_at_other_grain",
+      "naive_depends_on_what_it_should_not"
     ],
     "moves": [
-      "super_nyquist_harmonic_quadrature_inversion",
-      "multi_tracer_advection_diffusion_budget_inversion",
-      "radionuclide_constrained_bioturbation_deconvolution"
+      "transient_advection_conduction_pde_inversion",
+      "coupled_mobile_immobile_solute_pde_inversion",
+      "cospectral_transfer_function_flux_deconvolution"
     ],
     "file_roles": [
       "governing_standard",
@@ -194,10 +250,10 @@
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-17T02:20:00Z",
+  "registered": "2026-12-17T15:00:00Z",
   "shell": {
-    "question form": "when",
-    "second-sentence opener": "we",
+    "question form": "whether",
+    "second-sentence opener": "regulatory",
     "deliverable set": "csv+pptx+xlsx"
   }
 }

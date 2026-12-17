@@ -1,18 +1,18 @@
 {
   "rubric": "v6",
   "steps": {
-    "R1": {
-      "title": "De-aliased sub-sill baseline oxygen deficit (2027-Q2 to 2028-Q1)",
+    "S1": {
+      "title": "Transient advection-conduction aquitard Darcy seepage velocity",
       "hard": true,
       "share": 25.0
     },
-    "R2": {
-      "title": "Conservative-tracer PDE-inverted seasonal biological oxygen consumption",
+    "S2": {
+      "title": "Dual-domain mobile-immobile deep-brine chloride source loading",
       "hard": true,
       "share": 25.0
     },
-    "R3": {
-      "title": "Bioturbation-deconvolved benthic phosphorus deposition flux",
+    "S3": {
+      "title": "Spectrally deconvolved net geogenic surface CO2 emission",
       "hard": true,
       "share": 25.0
     }
@@ -20,264 +20,259 @@
   "results": [
     {
       "id": "R1",
-      "name": "Harmonized UTC multi-sensor dataset",
-      "graded_as": "Foundation (ungraded)",
-      "figure": "synoptic_casts",
+      "name": "Harmonized UTC/SI multi-network dataset",
+      "graded_as": "Foundation",
+      "figure": "harmonized_records_count",
       "depends": [],
-      "independent": "raw sensor archives",
-      "golden": 776,
+      "golden": 56060,
       "band": [
-        776,
-        776
+        56060,
+        56060
       ],
       "passes": {
         "quick": 0,
-        "careful": 776,
-        "thorough": 776
+        "careful": 56060,
+        "thorough": 56060
       }
     },
     {
       "id": "R2",
-      "name": "De-aliased sub-sill baseline oxygen deficit",
-      "graded_as": "Ask 1 (Step 1)",
-      "step": "R1",
-      "figure": "D_base_umol_kg",
+      "name": "Transient advection-conduction aquitard seepage velocity",
+      "graded_as": "Ask 1",
+      "step": "S1",
+      "figure": "step1_seepage_dict",
       "depends": [
         "R1"
       ],
-      "independent": "synoptic CTD + ferrybox + tide gauge",
       "golden": {
-        "2027-Q2": 153.45,
-        "2027-Q3": 123.06,
-        "2027-Q4": 113.23,
-        "2028-Q1": 124.91
+        "vz_North": 75.9773,
+        "vz_Central": 62.1038,
+        "vz_South": 45.2006,
+        "vz_Basin": 62.04
       },
       "bands": {
-        "2027-Q2": [
-          148.8483,
-          158.0554
+        "vz_North": [
+          69.1084,
+          82.8463
         ],
-        "2027-Q3": [
-          117.0087,
-          129.1202
+        "vz_Central": [
+          54.0662,
+          70.1413
         ],
-        "2027-Q4": [
-          109.1473,
-          117.3197
+        "vz_South": [
+          35.6862,
+          54.715
         ],
-        "2028-Q1": [
-          117.8852,
-          131.9426
+        "vz_Basin": [
+          53.9838,
+          70.0962
         ]
       },
       "precedent": [
-        "L03",
         "L07",
-        "N02"
+        "L08",
+        "N04"
       ],
       "passes": {
         "quick": {
-          "2027-Q2": 223.43,
-          "2027-Q3": 137.66,
-          "2027-Q4": 101.88,
-          "2028-Q1": 160.43
+          "vz_North": -0.0841,
+          "vz_Central": -28.2177,
+          "vz_South": -62.5848,
+          "vz_Basin": -28.3694
         },
         "careful": {
-          "2027-Q2": 242.99,
-          "2027-Q3": 146.29,
-          "2027-Q4": 104.36,
-          "2028-Q1": 174.12
+          "vz_North": 42.5564,
+          "vz_Central": 23.861,
+          "vz_South": -0.1913,
+          "vz_Basin": 23.4566
         },
         "thorough": {
-          "2027-Q2": 153.45,
-          "2027-Q3": 123.06,
-          "2027-Q4": 113.23,
-          "2028-Q1": 124.91
+          "vz_North": 75.9773,
+          "vz_Central": 62.1038,
+          "vz_South": 45.2006,
+          "vz_Basin": 62.04
         }
       }
     },
     {
       "id": "R3",
-      "name": "Cross-platform lunar-phase residual invariance check",
-      "graded_as": "Step-by-Step verification (ungraded)",
-      "figure": "f_lunar_gold",
+      "name": "Multi-epoch 2018-2026 subsurface warming closure",
+      "graded_as": "Step-by-Step",
+      "figure": "step1_dt8_rms_c",
       "depends": [
         "R2"
       ],
-      "independent": "ferrybox M2 lunar-phase ANOVA",
-      "golden": 0.42,
+      "golden": 0.0205,
       "band": [
         0.0,
-        2.0
+        0.035
       ],
       "precedent": [
         "L05",
         "N03"
       ],
       "passes": {
-        "quick": 17.18,
-        "careful": 11.75,
-        "thorough": 0.42
+        "quick": 0.1246,
+        "careful": 0.1246,
+        "thorough": 0.0205
       }
     },
     {
       "id": "R4",
-      "name": "Conservative-tracer PDE biological O2 consumption",
-      "graded_as": "Ask 2 (Step 2)",
-      "step": "R2",
-      "figure": "R_bio_umol_kg_yr",
+      "name": "Dual-domain mobile-immobile brine chloride loading and mass balance",
+      "graded_as": "Ask 2",
+      "step": "S2",
+      "figure": "step2_aquifer_dict",
       "depends": [
         "R1"
       ],
-      "independent": "moored O2 + sill S/T + TA surveys",
       "golden": {
-        "2027-Q2": 61.86,
-        "2027-Q3": 209.9,
-        "2027-Q4": 178.02,
-        "2028-Q1": 48.25
+        "Jbrine_2026": 150.7059,
+        "Jbrine_2027": 168.6957,
+        "M_cumul_2021_2026": 634.3877,
+        "C_bulk_2026": 55.0656
       },
       "bands": {
-        "2027-Q2": [
-          59.9998,
-          63.7111
+        "Jbrine_2026": [
+          146.1847,
+          155.2271
         ],
-        "2027-Q3": [
-          203.6036,
-          216.1976
+        "Jbrine_2027": [
+          163.6348,
+          173.7566
         ],
-        "2027-Q4": [
-          172.681,
-          183.3623
+        "M_cumul_2021_2026": [
+          615.3561,
+          653.4193
         ],
-        "2028-Q1": [
-          45.2,
-          49.7
+        "C_bulk_2026": [
+          53.4137,
+          56.7176
         ]
       },
       "precedent": [
         "L01",
-        "L09",
+        "L02",
         "N01"
       ],
       "passes": {
         "quick": {
-          "2027-Q2": 27.49,
-          "2027-Q3": 91.23,
-          "2027-Q4": 77.65,
-          "2028-Q1": 16.08
+          "Jbrine_2026": 84.5276,
+          "Jbrine_2027": 100.2716,
+          "M_cumul_2021_2026": 271.1442,
+          "C_bulk_2026": 65.7087
         },
         "careful": {
-          "2027-Q2": 27.74,
-          "2027-Q3": 90.89,
-          "2027-Q4": 77.35,
-          "2028-Q1": 16.48
+          "Jbrine_2026": 236.5045,
+          "Jbrine_2027": 252.2326,
+          "M_cumul_2021_2026": 1183.1057,
+          "C_bulk_2026": 70.9319
         },
         "thorough": {
-          "2027-Q2": 61.86,
-          "2027-Q3": 209.9,
-          "2027-Q4": 178.02,
-          "2028-Q1": 48.25
+          "Jbrine_2026": 150.7059,
+          "Jbrine_2027": 168.6957,
+          "M_cumul_2021_2026": 634.3877,
+          "C_bulk_2026": 55.0656
         }
       }
     },
     {
       "id": "R5",
-      "name": "Bioturbation-deconvolved benthic phosphorus flux",
-      "graded_as": "Ask 3 (Step 3)",
-      "step": "R3",
-      "figure": "J_P_g_m2_yr",
+      "name": "Cospectrally deconvolved geogenic surface CO2 emission",
+      "graded_as": "Ask 3",
+      "step": "S3",
+      "figure": "step3_surface_dict",
       "depends": [
         "R1"
       ],
-      "independent": "sediment P cores + 210Pb/137Cs radiometry",
       "golden": {
-        "2027-Q2": 4.225,
-        "2027-Q3": 4.289,
-        "2027-Q4": 4.353,
-        "2028-Q1": 4.417
+        "Egeo_North": 8.3526,
+        "Egeo_Central": 11.5925,
+        "Egeo_South": 7.8157,
+        "Egeo_Dome": 27.7608
       },
       "bands": {
-        "2027-Q2": [
-          3.94,
-          4.487
+        "Egeo_North": [
+          7.9505,
+          8.7547
         ],
-        "2027-Q3": [
-          4.0,
-          4.564
+        "Egeo_Central": [
+          10.7571,
+          12.4278
         ],
-        "2027-Q4": [
-          4.06,
-          4.642
+        "Egeo_South": [
+          7.4606,
+          8.1709
         ],
-        "2028-Q1": [
-          4.11,
-          4.719
+        "Egeo_Dome": [
+          26.1681,
+          29.3534
         ]
       },
       "precedent": [
-        "L11",
-        "L05",
-        "N03"
+        "L03",
+        "L04",
+        "N02"
       ],
       "passes": {
         "quick": {
-          "2027-Q2": 2.753,
-          "2027-Q3": 2.77,
-          "2027-Q4": 2.786,
-          "2028-Q1": 2.803
+          "Egeo_North": 4.5347,
+          "Egeo_Central": 5.6713,
+          "Egeo_South": 3.6707,
+          "Egeo_Dome": 13.8767
         },
         "careful": {
-          "2027-Q2": 2.558,
-          "2027-Q3": 2.58,
-          "2027-Q4": 2.602,
-          "2028-Q1": 2.624
+          "Egeo_North": 3.7408,
+          "Egeo_Central": 4.5232,
+          "Egeo_South": 2.6712,
+          "Egeo_Dome": 10.9352
         },
         "thorough": {
-          "2027-Q2": 4.225,
-          "2027-Q3": 4.289,
-          "2027-Q4": 4.353,
-          "2028-Q1": 4.417
+          "Egeo_North": 8.3526,
+          "Egeo_Central": 11.5925,
+          "Egeo_South": 7.8157,
+          "Egeo_Dome": 27.7608
         }
       }
     },
     {
       "id": "R6",
-      "name": "Exceedance trajectory and activation window call",
+      "name": "Three-barrier integrity profile and Tier 2 disposition call",
       "graded_as": "Recommendation",
-      "figure": "call",
+      "figure": "governing_disposition",
       "depends": [
         "R2",
         "R4",
         "R5"
       ],
-      "golden": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
+      "golden": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation",
       "precedent": [
-        "L07",
-        "N04"
+        "L01",
+        "L02"
       ],
       "passes": {
-        "quick": "No Mandatory Tier-2 Activation (isolated 2027-Q2 breach)",
-        "careful": "Activate NONE (breaches: 2027-Q2)",
-        "thorough": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4"
+        "quick": "Tier 0: Approve Phase-2 Full-Scale Expansion [G1 Green, G2 Green, G3 Green]",
+        "careful": "Tier 3: Mandatory Reservoir Depressurization [G1 Green, G2 Red, G3 Green]",
+        "thorough": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       }
     }
   ],
   "hints": [
     {
-      "sentence": "The 15-day fixed-hour synoptic CTD transects alias internal tides in 90-degree quadrature with outer-pier sea level.",
+      "sentence": "82 years of regional surface climate warming has diffused down to 120 m in the confining aquitard, masking upward warm-brine seepage across the 20-225 m borehole profiles.",
       "rescues": [
         "R2",
         "R3"
       ]
     },
     {
-      "sentence": "Continuous diapycnal diffusion and lateral sill entrainment mask biological oxygen uptake during stagnant weeks.",
+      "sentence": "Immobile clay lenses in the shallow alluvial aquifer sequester chloride out of mobile well porewater at a finite mass-transfer rate.",
       "rescues": [
         "R4"
       ]
     },
     {
-      "sentence": "Active seabed bioturbation mixes recent phosphorus loading downward across the top 5 to 6 cm.",
+      "sentence": "Closed-path IRGA sample tubes attenuate high-frequency CO2 covariance during windy stable nights while leaving calm daytime convective fluxes nearly intact.",
       "rescues": [
         "R5"
       ]
@@ -285,237 +280,141 @@
   ],
   "routes": [
     {
-      "name": "Golden super-Nyquist + conservative PDE + bioturbation deconvolution",
-      "answer": [
-        "2027-Q3",
-        "2027-Q4"
-      ],
+      "name": "Golden three-barrier PDE and spectral inversion",
+      "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation",
       "golden": true
     },
     {
-      "name": "Frontier GAM + Ridge + Deep-210Pb GAM (all three stumps lost)",
-      "answer": [
-        "NONE"
-      ]
+      "name": "Direct steady BP + control plane + raw flux",
+      "answer": "Tier 0: Approve Phase-2 Full-Scale Expansion [G1 Green, G2 Green, G3 Green]"
     },
     {
-      "name": "Synoptic GAM baseline without harmonic dealiasing (Step 1 lost)",
-      "answer": [
-        "2027-Q2",
-        "2027-Q3",
-        "2027-Q4"
-      ]
+      "name": "Reflex truncated BP + equilibrium ADE + FLUXNET u*-filter",
+      "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Green, G2 Red, G3 Green]"
     },
     {
-      "name": "Hedge partial-adjustment route (2027-Q2 to 2027-Q3)",
-      "answer": [
-        "2027-Q2",
-        "2027-Q3"
-      ]
+      "name": "Frontier HistGBT across all three barriers",
+      "answer": "Tier 0: Approve Phase-2 Full-Scale Expansion [G1 Green, G2 Green, G3 Green]"
     },
     {
-      "name": "Generous over-resupply route (all four quarters)",
-      "answer": [
-        "2027-Q2",
-        "2027-Q3",
-        "2027-Q4",
-        "2028-Q1"
-      ]
+      "name": "Over-corrected upper-bound stress route",
+      "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Red, G2 Red, G3 Red]"
     }
   ],
   "forcing": {
     "kind": "set",
+    "golden_answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation",
     "golden_family": [
       {
-        "name": "Variant V01",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_01",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V02",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_02",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V03",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_03",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V04",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_04",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V05",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_05",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V06",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_06",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V07",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_07",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V08",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_08",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V09",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_09",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V10",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_10",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V11",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_11",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V12",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_12",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V13",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "name": "Variant_13",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "name": "Variant V14",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
-      }
-    ],
-    "shortcuts": [
-      {
-        "name": "Frontier GAM/Ridge/GAM",
-        "answer": [
-          "NONE"
-        ]
-      },
-      {
-        "name": "Frontier HistGBT",
-        "answer": [
-          "NONE"
-        ]
-      },
-      {
-        "name": "Direct OLS",
-        "answer": [
-          "NONE"
-        ]
+        "name": "Variant_14",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       }
     ],
     "perturbations": [
       {
-        "input": "D_base_q + family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "caprock thermal conductivity -8%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "input": "D_base_q - family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "caprock thermal conductivity +8%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "input": "R_bio_q + family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "aquifer hydraulic conductivity -10%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "input": "R_bio_q - family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "aquifer hydraulic conductivity +10%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "input": "J_P_q + family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "tower cutoff time constant -8%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       },
       {
-        "input": "J_P_q - family spread",
-        "answer": [
-          "2027-Q3",
-          "2027-Q4"
-        ]
+        "input": "tower cutoff time constant +8%",
+        "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation"
       }
     ]
   },
   "factorial": {
     "profile": "each",
-    "golden_answer": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
+    "golden_answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation",
     "reflex_route": {
-      "answer": "Activate NONE (breaches: 2027-Q2)"
+      "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Green, G2 Red, G3 Green]"
     },
     "judgments": [
       {
-        "id": "S1",
-        "name": "Super-Nyquist internal-tide harmonic separation",
+        "id": "J1",
+        "name": "Transient 1D advection-conduction borehole inversion removing 82-year climate diffusion",
         "kind": "stump",
-        "step": "R1",
+        "step": "S1",
         "precedent": [
-          "L03",
           "L07",
-          "N02"
+          "L08",
+          "N04"
         ],
         "dropped": {
-          "answer": "Activate 2027-Q2 to 2027-Q4 (breaches: 2027-Q2,2027-Q3,2027-Q4)",
+          "answer": "Tier 1: Conditional Expansion with Targeted Mitigation [G1 Green, G2 Amber, G3 Amber]",
           "results_moved": [
             "R2",
             "R3"
           ]
         },
         "alone": {
-          "answer": "Activate NONE (breaches: none)",
+          "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Amber, G2 Red, G3 Green]",
           "results_rescued": [
             "R2",
             "R3"
@@ -523,46 +422,46 @@
         }
       },
       {
-        "id": "S2",
-        "name": "Conservative-tracer (S, T) PDE oxygen-budget inversion",
+        "id": "J2",
+        "name": "Coupled 2-domain mobile-immobile aquifer solute PDE inversion against bulk cores",
         "kind": "stump",
-        "step": "R2",
+        "step": "S2",
         "precedent": [
           "L01",
-          "L09",
+          "L02",
           "N01"
         ],
         "dropped": {
-          "answer": "Activate NONE (breaches: none)",
+          "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Amber, G2 Red, G3 Amber]",
           "results_moved": [
             "R4"
           ]
         },
         "alone": {
-          "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)",
+          "answer": "Tier 1: Conditional Expansion with Targeted Mitigation [G1 Green, G2 Amber, G3 Green]",
           "results_rescued": [
             "R4"
           ]
         }
       },
       {
-        "id": "S3",
-        "name": "Radionuclide-constrained seabed bioturbation PDE deconvolution",
+        "id": "J3",
+        "name": "Stability-dependent closed-path IRGA cospectral transfer-function deconvolution",
         "kind": "stump",
-        "step": "R3",
+        "step": "S3",
         "precedent": [
-          "L05",
-          "L11",
-          "N03"
+          "L03",
+          "L04",
+          "N02"
         ],
         "dropped": {
-          "answer": "Activate NONE (breaches: 2027-Q3)",
+          "answer": "Tier 1: Conditional Expansion with Targeted Mitigation [G1 Amber, G2 Amber, G3 Green]",
           "results_moved": [
             "R5"
           ]
         },
         "alone": {
-          "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)",
+          "answer": "Tier 3: Mandatory Reservoir Depressurization [G1 Green, G2 Red, G3 Amber]",
           "results_rescued": [
             "R5"
           ]
@@ -570,34 +469,12 @@
       },
       {
         "id": "J4",
-        "name": "EOS-80 oxygen unit harmonization, CET/CEST UTC alignment, and optode drift removal",
+        "name": "Layer-1 unit/clock/inclination harmonization and distractor exclusion",
         "kind": "reflex",
         "precedent": [
-          "R01"
+          "R01",
+          "R02"
         ]
-      }
-    ],
-    "pairs": [
-      {
-        "steps": [
-          "R1",
-          "R2"
-        ],
-        "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)"
-      },
-      {
-        "steps": [
-          "R1",
-          "R3"
-        ],
-        "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)"
-      },
-      {
-        "steps": [
-          "R2",
-          "R3"
-        ],
-        "answer": "Activate NONE (breaches: none)"
       }
     ]
   }

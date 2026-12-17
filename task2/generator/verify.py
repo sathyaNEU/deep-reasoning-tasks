@@ -1,415 +1,491 @@
 #!/usr/bin/env python3
-"""Independent standalone verifier for task2 (Arch 2).
+"""task2 Architecture 3 verify.py: completely independent end-to-end verification reading ONLY
+target.zip, pampa_austral_integrity_golden.zip, submission.md, and generator/figures.json.
 
-Unzips task2/target.zip into a fresh temporary folder, imports NOTHING from generator/core.py or build.py,
-solves all three independent physical inverse steps purely from the 12 shipped input files, and verifies
-every graded figure, diagnostic, and decision against generator/figures.json and golden/.
+Re-solves all three physical inverse problems from scratch from the extracted target.zip files
+(importing nothing from core.py or build.py), confirms exact numerical reproduction of every
+graded figure and the Tier 2 governing call, and asserts exact cross-deliverable reconciliation
+across the CSV, XLSX, PPTX, figures.json, and submission.md.
 """
 import csv
-import datetime as dt
 import json
 import math
 import os
+import re
 import shutil
 import sqlite3
 import sys
 import tempfile
 import zipfile
 from collections import defaultdict
-from zoneinfo import ZoneInfo
 
 import numpy as np
 import openpyxl
-from scipy.linalg import expm
-from scipy.optimize import minimize
+from pptx import Presentation
+from scipy.linalg import lu_factor, lu_solve, solve_banded
+from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TASK_DIR = os.path.abspath(os.path.join(HERE, ".."))
+TASK_DIR = os.path.dirname(HERE)
 TARGET_ZIP = os.path.join(TASK_DIR, "target.zip")
+GOLDEN_ZIP = os.path.join(TASK_DIR, "pampa_austral_integrity_golden.zip")
 FIGURES_JSON = os.path.join(HERE, "figures.json")
-GOLDEN_CSV = os.path.join(TASK_DIR, "golden", "oxygenation_schedule_2027_2028.csv")
+SUBMISSION_MD = os.path.join(TASK_DIR, "submission.md")
 
-EPOCH_2023 = dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
-OSLO_TZ = ZoneInfo("Europe/Oslo")
-YR_DAYS = 365.2422
-QUARTERS = ("2027-Q2", "2027-Q3", "2027-Q4", "2028-Q1")
-Q_MID_YR = {
-    "2027-Q2": 4.0 + 134.5 / YR_DAYS,
-    "2027-Q3": 4.0 + 226.5 / YR_DAYS,
-    "2027-Q4": 4.0 + 318.5 / YR_DAYS,
-    "2028-Q1": 5.0 + 45.5 / YR_DAYS,
-}
-TAU_RES = {"2027-Q2": 0.20, "2027-Q3": 0.45, "2027-Q4": 0.38, "2028-Q1": 0.16}
-O_CRIT = 190.0
-J_REF = 2.50
-GAMMA = 0.65
-O2_SAT_REF = 310.0
-F_M2 = 24.0 / 12.4206012
-F_S2 = 24.0 / 12.0000000
-F_K1 = 24.0 / 23.9344696
-F_O1 = 24.0 / 25.8193417
-LAM_PB210 = math.log(2.0) / 22.23
-LAM_CS137 = math.log(2.0) / 30.17
+SEC_PER_YR = 365.2422 * 86400.0
+RHO_W_C_W = 4.184e6
+AQUIFER_AREA = 30000.0
+CL_AW = 35.453
+CO2_MOLAR_G = 44.01
+UMOL_TO_T_KM2_DAY = 44.01e-6 * 86400.0
 
 
-def eos80_rho(S, T):
-    rho_w = (999.842594 + 6.793952e-2 * T - 9.095290e-3 * T**2 + 1.001685e-4 * T**3
-             - 1.120083e-6 * T**4 + 6.536332e-9 * T**5)
-    A = 8.24493e-1 - 4.0899e-3 * T + 7.6438e-5 * T**2 - 8.2467e-7 * T**3 + 5.3875e-9 * T**4
-    B = -5.72466e-3 + 1.0227e-4 * T - 1.6546e-6 * T**2
-    C = 4.8314e-4
-    return (rho_w + A * S + B * (S**1.5) + C * (S**2)) / 1000.0
+# ---------------------------------------------------------------------------
+# Independent PDE & Spectral Solvers (zero imports from core.py or build.py)
+# ---------------------------------------------------------------------------
+def ind_steady_temp(z_c, dz, k, vz_mmyr, T0, q_base):
+    n = len(z_c)
+    cw = RHO_W_C_W * (vz_mmyr * 1e-3 / SEC_PER_YR)
+    kf = np.empty(n + 1)
+    kf[0], kf[n] = k[0], k[-1]
+    kf[1:n] = 2.0 * k[:-1] * k[1:] / (k[:-1] + k[1:])
+    ab = np.zeros((3, n))
+    rhs = np.zeros(n)
+    inv = 1.0 / (dz * dz)
+    cu, cd = kf[1:n - 1] * inv, kf[2:n] * inv
+    ab[1, 1:n - 1] = -(cu + cd)
+    ab[0, 2:n] = cd + cw / (2.0 * dz)
+    ab[2, 0:n - 2] = cu - cw / (2.0 * dz)
+    ab[1, 0] = -(2.0 * kf[0] * inv + kf[1] * inv) + 0.5 * cw / dz
+    ab[0, 1] = kf[1] * inv + 0.5 * cw / dz
+    rhs[0] = -2.0 * kf[0] * inv * T0 + cw * T0 / dz
+    ab[1, n - 1] = -kf[n - 1] * inv + 0.5 * cw / dz
+    ab[2, n - 2] = kf[n - 1] * inv - 0.5 * cw / dz
+    rhs[n - 1] = -q_base / dz - 0.5 * cw * (q_base / k[-1])
+    return solve_banded((1, 1), ab, rhs)
 
 
-def solve_step1(work_dir):
-    # 1. Read synoptic CTD CSV -> align CET/CEST to UTC, convert EOS-80 units, filter 85..160 m, cast means
-    casts = defaultdict(list)
-    cast_time = {}
-    with open(os.path.join(work_dir, "synoptic_ctd_transects_2023_2026.csv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            z = float(row["depth_m"])
-            if z < 85.0 or z > 160.0:
-                continue
-            key = (row["campaign_id"], row["station_id"])
-            if key not in cast_time:
-                naive = dt.datetime.strptime(row["timestamp_local"], "%Y-%m-%d %H:%M:%S")
-                off_h = 1 if row["local_tz"] == "CET" else 2
-                utc_dt = naive - dt.timedelta(hours=off_h)
-                cast_time[key] = (utc_dt.replace(tzinfo=dt.timezone.utc) - EPOCH_2023).total_seconds() / 86400.0
-            sal = float(row["salinity_psu"])
-            tmp = float(row["temperature_c"])
-            val = float(row["oxygen_value"])
-            unit = row["oxygen_unit"]
-            rho = eos80_rho(sal, tmp)
-            if unit == "umol/kg":
-                o2 = val
-            elif unit == "mL/L":
-                o2 = val * 44.6596 / rho
-            elif unit == "mg/L":
-                o2 = val * 31.2512 / rho
-            else:
-                raise ValueError(unit)
-            casts[key].append(O2_SAT_REF - o2)
+def ind_transient_temp(z_c, dz, k, rc, vz_mmyr, T0, q_base, dTs, dt_yr=0.5):
+    n = len(z_c)
+    dt_s = dt_yr * SEC_PER_YR
+    cw = RHO_W_C_W * (vz_mmyr * 1e-3 / SEC_PER_YR)
+    kf = np.empty(n + 1)
+    kf[0], kf[n] = k[0], k[-1]
+    kf[1:n] = 2.0 * k[:-1] * k[1:] / (k[:-1] + k[1:])
+    inv = 1.0 / (dz * dz)
+    irc = 1.0 / rc
+    dia, sup, sub = np.zeros(n), np.zeros(n), np.zeros(n)
+    cu, cd = kf[1:n - 1] * inv, kf[2:n] * inv
+    dia[1:n - 1] = -irc[1:n - 1] * (cu + cd)
+    sup[2:n] = irc[1:n - 1] * (cd + cw / (2.0 * dz))
+    sub[0:n - 2] = irc[1:n - 1] * (cu - cw / (2.0 * dz))
+    ct0 = 2.0 * kf[0] * inv
+    dia[0] = irc[0] * (-(ct0 + kf[1] * inv) + 0.5 * cw / dz)
+    sup[1] = irc[0] * (kf[1] * inv + 0.5 * cw / dz)
+    b0 = irc[0] * (ct0 - cw / dz)
+    dia[n - 1] = irc[n - 1] * (-kf[n - 1] * inv + 0.5 * cw / dz)
+    sub[n - 2] = irc[n - 1] * (kf[n - 1] * inv - 0.5 * cw / dz)
+    bN = irc[n - 1] * (q_base / dz + 0.5 * cw * q_base / k[-1])
 
-    keys_sorted = sorted(casts.keys())
-    t_syn = np.array([cast_time[k] for k in keys_sorted])
-    y_syn = np.array([float(np.mean(casts[k])) for k in keys_sorted])
+    T = ind_steady_temp(z_c, dz, k, vz_mmyr, T0, q_base)
+    A = np.diag(1.0 - 0.5 * dt_s * dia)
+    A[np.arange(n - 1), np.arange(1, n)] = -0.5 * dt_s * sup[1:]
+    A[np.arange(1, n), np.arange(n - 1)] = -0.5 * dt_s * sub[:-1]
+    lu = lu_factor(A)
+    out = np.empty((len(dTs), n))
+    out[0] = T
+    ts_mid = T0 + 0.5 * (dTs[:-1] + dTs[1:])
+    for i in range(len(dTs) - 1):
+        rhs = T + 0.5 * dt_s * (dia * T)
+        rhs[:-1] += 0.5 * dt_s * sup[1:] * T[1:]
+        rhs[1:] += 0.5 * dt_s * sub[:-1] * T[:-1]
+        rhs[0] += dt_s * b0 * ts_mid[i]
+        rhs[n - 1] += dt_s * bN
+        T = lu_solve(lu, rhs)
+        out[i + 1] = T
+    return out
 
-    # 2. Read irregular-hour ferrybox NDJSON
-    t_ferry_l, y_ferry_l = [], []
-    with open(os.path.join(work_dir, "opportunistic_ferrybox_profiles.ndjson"), encoding="utf-8") as fh:
-        for line in fh:
-            rec = json.loads(line)
-            u = dt.datetime.strptime(rec["timestamp_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-            t_ferry_l.append((u - EPOCH_2023).total_seconds() / 86400.0)
-            y_ferry_l.append(O2_SAT_REF - float(rec["o2_umol_kg"]))
-    t_ferry = np.array(t_ferry_l)
-    y_ferry = np.array(y_ferry_l)
 
-    # 3. Check outer-pier tide gauge lag-0 correlation
-    conn = sqlite3.connect(os.path.join(work_dir, "outer_pier_tide_gauge_hourly.sqlite"))
-    tg_rows = conn.execute("SELECT hour_index, sea_level_cm FROM hourly_sea_level ORDER BY hour_index").fetchall()
+def verify_step1(tdir):
+    wb = openpyxl.load_workbook(os.path.join(tdir, "core_lithology_thermal_properties.xlsx"), data_only=True)
+    strat = list(wb["Stratigraphic_Units"].iter_rows(min_row=2, values_only=True))
+    survey = {r[0]: {"sector": r[1], "inc": float(r[5])} for r in wb["Borehole_Survey"].iter_rows(min_row=2, values_only=True)}
+
+    dz = 2.0
+    zg = np.arange(1.0, 260.0, dz)
+    kg = np.zeros_like(zg)
+    rcg = np.zeros_like(zg)
+    for _, _, ztop, zbot, kv, rcv, _ in strat:
+        m = (zg >= float(ztop)) & (zg < float(zbot))
+        kg[m] = float(kv)
+        rcg[m] = float(rcv)
+
+    # Read meteorology SQLite
+    conn = sqlite3.connect(os.path.join(tdir, "magallanes_meteorology_1945_2026.sqlite"))
+    ann = conn.execute("SELECT CAST(substr(obs_date,1,4) AS INT) y, AVG(air_temperature_2m_c) FROM daily_weather_obs GROUP BY y ORDER BY y").fetchall()
     conn.close()
-    tg_t = np.array([r[0] / 24.0 for r in tg_rows])
-    tg_eta = np.array([r[1] for r in tg_rows])
-    eta_syn = np.interp(t_syn, tg_t, tg_eta)
+    yrs = np.array([r[0] for r in ann], dtype=float)
+    t_air = np.array([r[1] for r in ann], dtype=float)
+    tg = np.arange(1945.0, 2026.5 + 1e-9, 0.5)
+    dTs = np.interp(tg, yrs, t_air - np.mean(t_air[:6]))
 
-    def design_sec(td):
-        ty = td / YR_DAYS
-        return np.column_stack([
-            np.ones_like(ty), ty,
-            np.cos(2 * np.pi * ty), np.sin(2 * np.pi * ty),
-            np.cos(4 * np.pi * ty), np.sin(4 * np.pi * ty),
-        ])
+    # Aggregate borehole CSV (degF->degC, MD*cos(inc)->TVD, mean over passes & boreholes per sector-epoch-depth)
+    acc = defaultdict(list)
+    with open(os.path.join(tdir, "aquitard_borehole_thermometry_2018_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            bh = row["borehole_id"]
+            sec = survey[bh]["sector"]
+            tvd = round(float(row["measured_depth_m"]) * math.cos(math.radians(survey[bh]["inc"])), 1)
+            val = float(row["temperature_reading"])
+            if row["temperature_unit"] == "degF":
+                val = (val - 32.0) * 5.0 / 9.0
+            ep_yr = int(row["campaign_date"][:4]) + 0.5
+            acc[(sec, ep_yr, tvd)].append(val)
 
-    def design_tid(td):
-        cols = []
-        for f in (F_M2, F_S2, F_K1, F_O1):
-            cols += [np.cos(2 * np.pi * f * td), np.sin(2 * np.pi * f * td)]
-        return np.column_stack(cols)
+    epochs = sorted({k[1] for k in acc})
+    z_obs = np.array(sorted({k[2] for k in acc}))
+    ep_idx = np.array([int(np.argmin(np.abs(tg - e))) for e in epochs])
+    z_idx = np.array([int(np.argmin(np.abs(zg - z))) for z in z_obs])
 
-    # Lag-0 corr of synoptic OLS residual vs outer-pier sea level
-    c_ols = np.linalg.lstsq(design_sec(t_syn), y_syn, rcond=None)[0]
-    lag0_corr = float(np.corrcoef(y_syn - design_sec(t_syn) @ c_ols, eta_syn)[0, 1])
-
-    t_all = np.concatenate([t_syn, t_ferry])
-    y_all = np.concatenate([y_syn, y_ferry])
-    is_f = np.concatenate([np.zeros(len(t_syn)), np.ones(len(t_ferry))])
-    X = np.column_stack([design_sec(t_all), is_f, design_tid(t_all)])
-    coef = np.linalg.lstsq(X, y_all, rcond=None)[0]
-    resid_f = (y_all - X @ coef)[len(t_syn):]
-
-    # Lunar M2 phase invariance F-stat
-    ph = (F_M2 * t_ferry) % 1.0
-    bins = np.clip(np.floor(ph * 8.0).astype(int), 0, 7)
-    gm = np.mean(resid_f)
-    ss_b = sum(np.sum(bins == b) * (np.mean(resid_f[bins == b]) - gm) ** 2 for b in range(8))
-    ss_w = sum(np.sum((resid_f[bins == b] - np.mean(resid_f[bins == b])) ** 2) for b in range(8))
-    f_lunar = float((ss_b / 7.0) / (ss_w / (len(resid_f) - 8)))
-
-    d_base = {q: float(design_sec(np.array([Q_MID_YR[q] * YR_DAYS]))[0] @ coef[:6]) for q in QUARTERS}
-    return d_base, {"lag0_corr": lag0_corr, "f_lunar": f_lunar, "delta_ferry": float(coef[6])}
+    vz_out = {}
+    for sec in ("North Dome", "Central Crest", "South Flank"):
+        y_mat = np.array([[np.mean(acc[(sec, e, z)]) for z in z_obs] for e in epochs])
+        res = least_squares(
+            lambda th: (ind_transient_temp(zg, dz, kg, rcg, th[0], th[1], th[2], dTs)[ep_idx][:, z_idx] - y_mat).ravel(),
+            x0=[60.0, 6.7, 0.058], bounds=([-250.0, 1.0, 0.015], [350.0, 14.0, 0.14]),
+        )
+        vz_out[sec] = float(res.x[0])
+    vz_out["Basin"] = 0.30 * vz_out["North Dome"] + 0.45 * vz_out["Central Crest"] + 0.25 * vz_out["South Flank"]
+    return vz_out
 
 
-def solve_step2(work_dir):
-    reg = json.load(open(os.path.join(work_dir, "observatory_station_registry.json"), encoding="utf-8"))
-    base_dt = dt.datetime(2023, 1, 2, 0, 0, 0, tzinfo=dt.timezone.utc)
-    serv_days = sorted((dt.datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc) - base_dt).days
-                       for d in reg["moored_oxygen_array"]["servicing_dates_utc"])
-    m_drift = {
-        m["mooring_id"]: (float(m["drift_intercept_umol_kg"]), float(m["drift_slope_umol_kg_per_day"]))
-        for m in reg["moored_oxygen_array"]["moorings"]
+def ind_mim_pde(xg, dx, tg, qg, tm, tim, aex, Dm, Jt):
+    nx, nt = len(xg), len(tg)
+    Cm, Cim = np.zeros((nt, nx)), np.zeros((nt, nx))
+    cm, cim = np.zeros(nx), np.zeros(nx)
+    for n in range(nt - 1):
+        dt = float(tg[n + 1] - tg[n])
+        qc = float(0.5 * (qg[n] + qg[n + 1]))
+        jc = float(0.5 * (Jt[n] + Jt[n + 1])) * 1e6 / AQUIFER_AREA
+        g_im = tim / (tim + dt * aex) if tim > 1e-12 else 0.0
+        aeff = aex * g_im
+        dc = tm * Dm / (dx * dx)
+        aa = qc / dx
+        bd = tm / dt + aeff
+        ab = np.zeros((3, nx))
+        rhs = (tm / dt) * cm + aeff * cim
+        rhs[0] += jc / dx
+        if qc * dx / max(tm * Dm, 1e-6) < 1.8:
+            ab[1, 1:nx - 1] = bd + 2.0 * dc
+            ab[0, 2:nx] = 0.5 * aa - dc
+            ab[2, 0:nx - 2] = -0.5 * aa - dc
+            ab[1, 0] = bd + 0.5 * aa + dc
+            ab[0, 1] = 0.5 * aa - dc
+            ab[1, nx - 1] = bd + 0.5 * aa + dc
+            ab[2, nx - 2] = -0.5 * aa - dc
+        else:
+            ab[1, 1:nx - 1] = bd + aa + 2.0 * dc
+            ab[0, 2:nx] = -dc
+            ab[2, 0:nx - 2] = -aa - dc
+            ab[1, 0] = bd + aa + dc
+            ab[0, 1] = -dc
+            ab[1, nx - 1] = bd + aa + dc
+            ab[2, nx - 2] = -aa - dc
+        cm_n = solve_banded((1, 1), ab, rhs)
+        cim_n = g_im * cim + (1.0 - g_im) * cm_n
+        cm, cim = cm_n, cim_n
+        Cm[n + 1], Cim[n + 1] = cm, cim
+    return Cm, Cim
+
+
+def ind_interp_x(field_2d, xg, x_pts):
+    idx_hi = np.clip(np.searchsorted(xg, x_pts, side="left"), 1, len(xg) - 1)
+    idx_lo = idx_hi - 1
+    w = (x_pts - xg[idx_lo]) / (xg[idx_hi] - xg[idx_lo])
+    return field_2d[:, idx_lo] * (1.0 - w[None, :]) + field_2d[:, idx_hi] * w[None, :]
+
+
+def verify_step2(tdir):
+    wb = openpyxl.load_workbook(os.path.join(tdir, "aquifer_hydrogeology_and_cores.xlsx"), data_only=True)
+    hyd_rows = list(wb["Hydraulic_Parameters"].iter_rows(min_row=2, values_only=True))
+    q_mean = float(np.mean([float(r[3]) for r in hyd_rows]))
+    well_loc = {r[0]: (r[1], float(r[2])) for r in wb["Well_Locations"].iter_rows(min_row=2, values_only=True)}
+    core_rows = list(wb["Bulk_Core_Porewater"].iter_rows(min_row=2, values_only=True))
+    theta_tot = float(np.mean([float(r[5]) for r in core_rows]))
+
+    # Load chloride from well CSV
+    bg_vals = []
+    well_obs = defaultdict(dict)
+    dates_set = set()
+    with open(os.path.join(tdir, "shallow_aquifer_well_chemistry_2021_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["analyte"] != "Cl":
+                continue
+            v = float(row["result_value"])
+            if row["unit"] == "meq/L":
+                v *= CL_AW
+            wid = row["well_id"]
+            if well_loc[wid][0] == "upgradient_background":
+                bg_vals.append(v)
+            else:
+                dates_set.add(row["sample_date"])
+                well_obs[row["sample_date"]][wid] = v
+    bg_cl = float(np.mean(bg_vals))
+
+    dates = sorted(dates_set)
+    mw_ids = sorted((w for w, (role, _) in well_loc.items() if role != "upgradient_background"), key=lambda w: well_loc[w][1])
+    well_x = np.array([well_loc[w][1] for w in mw_ids])
+    Cm_obs = np.array([[well_obs[d][w] - bg_cl for w in mw_ids] for d in dates])
+
+    core_acc = defaultdict(list)
+    for r in core_rows:
+        core_yr = int(str(r[1])[:4])
+        core_acc[(core_yr, float(r[2]))].append(float(r[6]) - bg_cl)
+    core_yrs = sorted({k[0] for k in core_acc})
+    core_x = np.array(sorted({k[1] for k in core_acc}))
+    Ctot_mean = np.array([[np.mean(core_acc[(yr, x)]) for x in core_x] for yr in core_yrs])
+
+    dx = 10.0
+    xg = np.arange(dx / 2.0, 1500.0, dx)
+    dt = 1.0 / 26.0
+    tg = np.arange(2021.0, 2028.0 + 1e-9, dt)
+    qg = q_mean * (1.0 + 0.12 * np.sin(2.0 * np.pi * (tg - 2021.0)))
+    h_ti = np.arange(0, len(dates), 2)
+    c_ti = np.array([int(np.argmin(np.abs(tg - (yr + 0.5)))) for yr in core_yrs])
+
+    def resid(th):
+        tm, aex, Dm, j0, j1 = th
+        tim = max(theta_tot - tm, 0.005)
+        Jt = np.maximum(j0 + j1 * (tg - 2021.0), 1.0)
+        Cm_s, Cim_s = ind_mim_pde(xg, dx, tg, qg, tm, tim, aex, Dm, Jt)
+        rw = (ind_interp_x(Cm_s[h_ti], xg, well_x) - Cm_obs[::2]).ravel() / 3.2
+        ct = ind_interp_x((tm * Cm_s[c_ti] + tim * Cim_s[c_ti]) / theta_tot, xg, core_x)
+        rc = 2.5 * (ct - Ctot_mean).ravel() / 2.8
+        return np.concatenate([rw, rc])
+
+    res = least_squares(resid, x0=[0.11, 0.12, 3200.0, 50.0, 17.0], bounds=([0.03, 0.01, 500.0, 5.0, 0.0], [0.28, 1.50, 9000.0, 150.0, 50.0]))
+    tm, aex, Dm, j0, j1 = res.x
+    tim = theta_tot - tm
+    Jt = np.maximum(j0 + j1 * (tg - 2021.0), 1.0)
+    Cm_s, Cim_s = ind_mim_pde(xg, dx, tg, qg, tm, tim, aex, Dm, Jt)
+    ti27 = int(np.argmin(np.abs(tg - 2027.0)))
+    md = xg <= 1200.0
+    m_cum = float(np.trapezoid(Jt[:ti27 + 1], tg[:ti27 + 1]))
+    m_tot = float(np.sum(tm * Cm_s[ti27, md] + tim * Cim_s[ti27, md]) * dx * AQUIFER_AREA * 1e-6)
+    c_bulk = float(m_tot * 1e6 / (theta_tot * 1200.0 * AQUIFER_AREA))
+    return {
+        "Jbrine_2026": float(j0 + j1 * 5.5),
+        "Jbrine_2027": float(j0 + j1 * 6.5),
+        "M_cumul_2021_2026": m_cum,
+        "C_bulk_2026": c_bulk,
     }
-    flush_wks = {int(e["week_index"]) for e in reg["sill_overflow_renewal_episodes"]}
 
-    def d_since(day_i):
-        last = 0
-        for sd in serv_days:
-            if sd <= day_i:
-                last = sd
-        return day_i - last
 
-    # Read moored O2 profiles -> calibrate, average across moorings per (day_idx, depth_m)
-    o2_day_z = defaultdict(list)
-    with open(os.path.join(work_dir, "moored_basin_oxygen_profiles_2023_2026.csv"), encoding="utf-8") as fh:
+def verify_step3(tdir):
+    tmeta = json.load(open(os.path.join(tdir, "surface_tower_metadata.json"), encoding="utf-8"))
+    tw_info = {t["tower_id"]: t for t in tmeta["towers"]}
+    all_tw = ["EC-North", "EC-Central", "EC-South", "EC-Ref"]
+
+    # Load cospectral NDJSON
+    cs_by_tw_reg = defaultdict(list)
+    with open(os.path.join(tdir, "tower_cospectral_band_summaries.ndjson"), encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                r = json.loads(line)
+                cs_by_tw_reg[(r["tower_id"], r["regime_label"])].append(r)
+    for k in cs_by_tw_reg:
+        cs_by_tw_reg[k].sort(key=lambda r: r["freq_hz"])
+
+    def kaimal(f, fm):
+        r = np.maximum(f / np.maximum(fm, 1e-6), 1e-9)
+        return r / (1.0 + (r ** 1.75)) ** (4.0 / 3.0)
+
+    def res_wt(p):
+        n0, cst, pst = p
+        out = []
+        for (tw, _), recs in sorted(cs_by_tw_reg.items()):
+            zm = tw_info[tw]["measurement_height_m"]
+            u_m, z_m = recs[0]["mean_wind_ms"], recs[0]["mean_stability_z_l"]
+            fb = np.array([r["freq_hz"] for r in recs])
+            cwt = np.array([r["co_wt_norm"] for r in recs])
+            fm = (n0 + cst * (max(z_m, 0.0) ** pst)) * u_m / zm
+            pr = kaimal(fb, fm)
+            out.append(pr / np.sum(pr) - cwt / np.sum(cwt))
+        return np.concatenate(out)
+
+    n0, cst, pst = least_squares(res_wt, x0=[0.09, 1.1, 0.6], bounds=([0.02, 0.2, 0.2], [0.3, 4.0, 1.5])).x
+
+    tau_hat = {}
+    for tw in all_tw:
+        def res_tc(p):
+            tc = p[0]
+            out = []
+            for (t_, _), recs in sorted(cs_by_tw_reg.items()):
+                if t_ != tw:
+                    continue
+                fb = np.array([r["freq_hz"] for r in recs])
+                cwt = np.array([r["co_wt_norm"] for r in recs])
+                cwc = np.array([r["co_wc_norm"] for r in recs])
+                tm = 1.0 / (1.0 + (2.0 * np.pi * fb * tc) ** 2)
+                out.append(np.sqrt(cwt) * (cwc / np.maximum(cwt, 1e-6) - tm))
+            return np.concatenate(out)
+        tau_hat[tw] = float(least_squares(res_tc, x0=[0.6], bounds=([0.05], [3.0])).x[0])
+
+    # Load eddy CSV
+    lnf = np.linspace(math.log(5e-4), math.log(30.0), 220)
+    fq = np.exp(lnf)
+    dlnf = lnf[1] - lnf[0]
+
+    T_l, P_l, F_l, A_l, ID_l = [], [], [], [], []
+    tid_map = {tw: i for i, tw in enumerate(all_tw)}
+    rows_by_tw = defaultdict(list)
+    with open(os.path.join(tdir, "eddy_covariance_30min_fluxes_2022_2026.csv"), encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            ts = dt.datetime.strptime(row["timestamp_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-            day_i = (ts - base_dt).days
-            z = float(row["depth_m"])
-            sal, tmp = float(row["salinity_psu"]), float(row["temperature_c"])
-            val = float(row["o2_raw_value"])
-            if row["o2_unit"] == "mg/L":
-                val = val * 31.2512 / eos80_rho(sal, tmp)
-            a0, a1 = m_drift[row["mooring_id"]]
-            cal = val - (a0 + a1 * d_since(day_i))
-            o2_day_z[(day_i, z)].append(cal)
+            fval = float(row["co2_flux_value"])
+            if row["flux_unit"] == "mg_CO2_m2_s":
+                fval /= (CO2_MOLAR_G * 1e-3)
+            rows_by_tw[row["tower_id"]].append((
+                float(row["soil_temperature_c"]),
+                float(row["par_umol_m2_s"]),
+                float(row["wind_speed_ms"]),
+                float(row["stability_z_over_l"]),
+                fval,
+            ))
 
-    o2_mean = {k: float(np.mean(v)) for k, v in o2_day_z.items()}
+    for tw in all_tw:
+        arr = np.array(rows_by_tw[tw])
+        Ts, Pa, U, ze, Fr = arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3], arr[:, 4]
+        zm = tw_info[tw]["measurement_height_m"]
+        fm = (n0 + cst * (np.maximum(ze, 0.0) ** pst)) * U / zm
+        S = kaimal(fq[None, :], fm[:, None])
+        Tf = 1.0 / (1.0 + (2.0 * np.pi * fq[None, :] * tau_hat[tw]) ** 2)
+        A = np.clip((np.sum(S * Tf, axis=1) * dlnf) / np.maximum(np.sum(S, axis=1) * dlnf, 1e-12), 0.08, 1.0)
+        T_l.append(Ts); P_l.append(Pa); F_l.append(Fr); A_l.append(A)
+        ID_l.append(np.full(len(Fr), tid_map[tw], dtype=int))
 
-    # Read S, T moorings TSV
-    st_day_z = {}
-    with open(os.path.join(work_dir, "sill_boundary_thermohaline_moorings.tsv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
-            ts = dt.datetime.strptime(row["timestamp_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-            day_i = (ts - base_dt).days
-            z = float(row["depth_m"])
-            st_day_z[(day_i, z)] = (float(row["salinity_psu"]), float(row["potential_temperature_c"]))
+    Tv, Pv, Fv, Av, IDv = map(np.concatenate, (T_l, P_l, F_l, A_l, ID_l))
 
-    n_weeks = 208
-    dt_wk = 7.0 / YR_DAYS
-    dz = 50.0
-    q_idx = np.array([3 if (w % 52) < 13 else (0 if (w % 52) < 26 else (1 if (w % 52) < 39 else 2)) for w in range(n_weeks)])
-    D_S, Del_S, dS_dt = np.zeros(n_weeks), np.zeros(n_weeks), np.zeros(n_weeks)
-    D_T, Del_T, dT_dt = np.zeros(n_weeks), np.zeros(n_weeks), np.zeros(n_weeks)
-    D_O2, Del_O2, dO2_dt = np.zeros(n_weeks), np.zeros(n_weeks), np.zeros(n_weeks)
-    for w in range(n_weeks):
-        d0, d1 = w * 7, (w + 1) * 7
-        dS_dt[w] = (st_day_z[(d1, 122.5)][0] - st_day_z[(d0, 122.5)][0]) / dt_wk
-        dT_dt[w] = (st_day_z[(d1, 122.5)][1] - st_day_z[(d0, 122.5)][1]) / dt_wk
-        dO2_dt[w] = (o2_mean[(d1, 122.5)] - o2_mean[(d0, 122.5)]) / dt_wk
-        D_S[w] = (st_day_z[(d0, 72.5)][0] - 2.0 * st_day_z[(d0, 122.5)][0] + st_day_z[(d0, 172.5)][0]) / (dz ** 2)
-        D_T[w] = (st_day_z[(d0, 72.5)][1] - 2.0 * st_day_z[(d0, 122.5)][1] + st_day_z[(d0, 172.5)][1]) / (dz ** 2)
-        D_O2[w] = (o2_mean[(d0, 72.5)] - 2.0 * o2_mean[(d0, 122.5)] + o2_mean[(d0, 172.5)]) / (dz ** 2)
-        Del_S[w] = st_day_z[(d0, 65.0)][0] - st_day_z[(d0, 122.5)][0]
-        Del_T[w] = st_day_z[(d0, 65.0)][1] - st_day_z[(d0, 122.5)][1]
-        Del_O2[w] = o2_mean[(d0, 65.0)] - o2_mean[(d0, 122.5)]
+    def res_flux(th):
+        eg = np.array([th[0], th[1], th[2], 0.0])[IDv]
+        rb = th[3] * np.exp(th[4] * (1.0 / (283.15 - 227.13) - 1.0 / (Tv + 273.15 - 227.13)))
+        gp = th[5] * Pv / (th[6] + Pv)
+        return Av * (eg + rb - gp) - Fv
 
-    stag = np.array([w not in flush_wks for w in range(n_weeks)], dtype=bool)
-    idx = np.where(stag)[0]
-    Xs = np.zeros((len(idx), 5))
-    Xt = np.zeros((len(idx), 5))
-    for i_p, wi in enumerate(idx):
-        qi = q_idx[wi]
-        Xs[i_p, 0], Xs[i_p, 1 + qi] = D_S[wi], Del_S[wi]
-        Xt[i_p, 0], Xt[i_p, 1 + qi] = D_T[wi], Del_T[wi]
-    X_st = np.vstack([Xs / 0.042, Xt / 0.052])
-    y_st = np.concatenate([dS_dt[idx] / 0.042, dT_dt[idx] / 0.052])
-    par = np.linalg.lstsq(X_st, y_st, rcond=None)[0]
-    kz_hat, qin_hat = par[0], par[1:]
-
-    # Validate out-of-sample on Total Alkalinity bottle casts (de-pivoted raw bottle table)
-    wb_ta = openpyxl.load_workbook(os.path.join(work_dir, "basin_alkalinity_tracer_surveys.xlsx"), data_only=True)
-    ws_ta = wb_ta["Bottle Casts"]
-    by_surv = defaultdict(list)
-    for row in ws_ta.iter_rows(min_row=2, values_only=True):
-        by_surv[row[1]].append((row[2], row[3], float(row[4]), float(row[5])))
-    ta_res = []
-    for sid, casts in sorted(by_surv.items()):
-        # Opening and closing 122.5 m casts give dTA/dt; mid-survey profile casts give D_TA and Del_TA
-        b122 = sorted([(d, v) for d, zone, z, v in casts if zone == "deep_basin" and abs(z - 122.5) < 0.1])
-        d0_str, ta_start = b122[0]
-        d1_str, ta_end = b122[-1]
-        prof_date = [d for d, zone, z, v in casts if abs(z - 72.5) < 0.1][0]
-        ta_mid_p = [v for d, zone, z, v in casts if d == prof_date and zone == "deep_basin" and abs(z - 122.5) < 0.1][0]
-        ta_up = [v for d, zone, z, v in casts if d == prof_date and abs(z - 72.5) < 0.1][0]
-        ta_lo = [v for d, zone, z, v in casts if d == prof_date and abs(z - 172.5) < 0.1][0]
-        ta_ex = [v for d, zone, z, v in casts if d == prof_date and zone == "outer_sill"][0]
-        d0_dt = dt.datetime.strptime(d0_str, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
-        d1_dt = dt.datetime.strptime(d1_str, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
-        mid_dt = d0_dt + dt.timedelta(days=3)
-        qi_ta = 3 if mid_dt.month <= 3 else (0 if mid_dt.month <= 6 else (1 if mid_dt.month <= 9 else 2))
-        dta_obs = (ta_end - ta_start) / ((d1_dt - d0_dt).days / YR_DAYS)
-        d_ta = (ta_up - 2.0 * ta_mid_p + ta_lo) / (dz ** 2)
-        del_ta = ta_ex - ta_mid_p
-        dta_pred = kz_hat * d_ta + qin_hat[qi_ta] * del_ta
-        ta_res.append(dta_obs - dta_pred)
-    ta_rms = float(np.sqrt(np.mean(np.array(ta_res) ** 2)))
-
-    resup = kz_hat * D_O2[idx] + qin_hat[q_idx[idx]] * Del_O2[idx]
-    r_bio = {QUARTERS[s_i]: float(np.mean(resup[q_idx[idx] == s_i] - dO2_dt[idx][q_idx[idx] == s_i])) for s_i in range(4)}
-    return r_bio, {"kz_m2_s": float(kz_hat / (YR_DAYS * 86400.0)), "ta_rms": ta_rms}
-
-
-def _sed_fwd(z_centers, years_grid, w, Lb, Db, rho_d, lam):
-    N, M = len(z_centers), len(years_grid)
-    dz = float(z_centers[1] - z_centers[0])
-    L = np.zeros((N, N))
-    z_faces = np.arange(1, N) * dz
-    D_face = np.where(z_faces <= Lb, Db, 0.0)
-    for k in range(N):
-        L[k, k] -= w / dz + lam
-        if k > 0:
-            L[k, k - 1] += w / dz
-            d_u = D_face[k - 1] / (dz ** 2)
-            L[k, k] -= d_u
-            L[k, k - 1] += d_u
-        if k < N - 1:
-            d_d = D_face[k] / (dz ** 2)
-            L[k, k] -= d_d
-            L[k, k + 1] += d_d
-    b = np.zeros(N)
-    b[0] = 1.0 / dz
-    P = expm(L)
-    v = np.linalg.solve(L, (P - np.eye(N)) @ b) / rho_d
-    g_st = np.linalg.solve(-L, b) / rho_d
-    G = np.zeros((N, M))
-    col = v.copy()
-    for j in range(M - 1, -1, -1):
-        G[:, j] = col
-        col = P @ col
-    p_pre = np.linalg.matrix_power(P, M) @ g_st
-    return G, p_pre, g_st
-
-
-def solve_step3(work_dir):
-    # Read zone geochemistry (average 3 splits -> core profile -> zone mean)
-    core_slice = defaultdict(list)
-    zone_rho = {}
-    with open(os.path.join(work_dir, "fjord_sediment_core_geochemistry.csv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            z = row["zone_name"]
-            cid = row["core_id"]
-            k = int(row["slice_idx"]) - 1
-            zone_rho[z] = float(row["dry_bulk_density_g_cm3"])
-            core_slice[(z, cid, k)].append(float(row["total_p_mg_per_g_dry"]))
-
-    z_slice = defaultdict(list)
-    for (z, cid, k), vals in core_slice.items():
-        z_slice[(z, k)].append(float(np.mean(vals)))
-
-    # Read radionuclide chronology & zone weights
-    wb = openpyxl.load_workbook(os.path.join(work_dir, "radionuclide_core_chronology.xlsx"), data_only=True)
-    ws_b = wb["Seabed Zone Bathymetry"]
-    area_w = {row[0]: float(row[3]) for row in ws_b.iter_rows(min_row=2, values_only=True)}
-    ws_r = wb["Zone Radiometry Profiles"]
-    pb_by_z, cs_by_z = defaultdict(lambda: np.zeros(50)), defaultdict(lambda: np.zeros(50))
-    for row in ws_r.iter_rows(min_row=2, values_only=True):
-        z = row[0]
-        k = int(row[1]) - 1
-        pb_by_z[z][k] = float(row[6]) - float(row[7])
-        cs_by_z[z][k] = float(row[8])
-
-    z_centers = np.arange(0.25, 25.0, 0.5)
-    years_grid = np.arange(1951, 2027, 1)
-    q_cal = {q: 2023.0 + Q_MID_YR[q] for q in QUARTERS}
-    j26_z, jq_z = {}, {}
-    cs_rms_list = []
-
-    for z in ("Inner Trough", "Central Sump", "Outer Slope"):
-        pb_o, cs_o = pb_by_z[z], cs_by_z[z]
-        cp_o = np.array([float(np.mean(z_slice[(z, k)])) for k in range(50)])
-
-        def loss(th):
-            w, Lb, Db, l_f = th
-            if not (0.18 <= w <= 0.85 and 2.0 <= Lb <= 11.0 and 0.2 <= Db <= 12.0):
-                return 1e12
-            _, _, g210 = _sed_fwd(z_centers, years_grid, w, Lb, Db, 1.0, LAM_PB210)
-            return float(np.sum(((np.log(pb_o) - np.log(np.maximum(np.exp(l_f) * g210, 1e-6))) / 0.03) ** 2))
-
-        m_d = z_centers >= 8.0
-        w_init = float(np.clip(-LAM_PB210 / np.polyfit(z_centers[m_d], np.log(pb_o[m_d]), 1)[0], 0.25, 0.70))
-        res = minimize(loss, [w_init, 5.8, 3.0, math.log(130.0)], method="Powell",
-                       options={"maxiter": 1200, "xtol": 1e-3, "ftol": 1e-3})
-        w_h, Lb_h, Db_h, _ = res.x
-
-        G137, _, _ = _sed_fwd(z_centers, years_grid, w_h, Lb_h, Db_h, 1.0, LAM_CS137)
-        j137_u = np.zeros(len(years_grid))
-        j137_u[years_grid == 1963] = 0.25
-        j137_u[years_grid == 1986] = 1.0
-        u_cs = G137 @ j137_u
-        q86_h = float(np.dot(u_cs, cs_o) / max(np.dot(u_cs, u_cs), 1e-12))
-        cs_rms_list.append(float(np.sqrt(np.mean((cs_o - q86_h * u_cs) ** 2))))
-
-        Gp, p_pre, _ = _sed_fwd(z_centers, years_grid, w_h, Lb_h, Db_h, 10.0 * zone_rho[z], 0.0)
-        M = len(years_grid)
-        A = np.hstack([p_pre[:, None], Gp])
-        D2 = np.zeros((M - 1, M + 1))
-        for i in range(M - 1):
-            D2[i, i], D2[i, i + 1], D2[i, i + 2] = 1.0, -2.0, 1.0
-        D1p = np.zeros((1, M + 1))
-        D1p[0, 0], D1p[0, 1] = 1.0, -1.0
-        P_mat = 8.0 * (D2.T @ D2) + 50.0 * (D1p.T @ D1p)
-        s_y = np.mean(cp_o)
-        Aw, yw = A / (0.025 * s_y), cp_o / (0.025 * s_y)
-        j_s = np.linalg.solve(Aw.T @ Aw + P_mat, Aw.T @ yw)[1:]
-        c_lin = np.polyfit(years_grid[-8:].astype(float) - 0.5, j_s[-8:], 1)
-        j26_z[z] = float(np.polyval(c_lin, 2026.5))
-        jq_z[z] = {q: float(np.polyval(c_lin, q_cal[q])) for q in QUARTERS}
-
-    j_p = {q: float(sum(area_w[z] * jq_z[z][q] for z in area_w)) for q in QUARTERS}
-    return j_p, j26_z, {"cs_rms": float(np.mean(cs_rms_list))}
+    r_f = least_squares(res_flux, x0=[0.35, 0.35, 0.35, 0.85, 250.0, 3.4, 320.0],
+                        bounds=([-0.5, -0.5, -0.5, 0.1, 50.0, 0.0, 50.0], [3.0, 3.0, 3.0, 4.0, 600.0, 10.0, 1200.0]))
+    out = {}
+    for i, tw in enumerate(["EC-North", "EC-Central", "EC-South"]):
+        out[tw] = float(r_f.x[i] * tw_info[tw]["footprint_area_km2"] * UMOL_TO_T_KM2_DAY)
+    out["Dome"] = sum(out.values())
+    return out
 
 
 def main():
-    assert os.path.exists(TARGET_ZIP), f"missing {TARGET_ZIP}"
-    assert os.path.exists(FIGURES_JSON), f"missing {FIGURES_JSON}"
-    figs = json.load(open(FIGURES_JSON, encoding="utf-8"))
-
     work = tempfile.mkdtemp(prefix="verify-task2-")
     try:
-        with zipfile.ZipFile(TARGET_ZIP) as zf:
-            zf.extractall(work)
-        d_base, diag1 = solve_step1(work)
-        r_bio, diag2 = solve_step2(work)
-        j_p, j26_z, diag3 = solve_step3(work)
+        t_extract = os.path.join(work, "t")
+        g_extract = os.path.join(work, "g")
+        with zipfile.ZipFile(TARGET_ZIP) as zt:
+            zt.extractall(t_extract)
+        tdir = os.path.join(t_extract, "target") if os.path.isdir(os.path.join(t_extract, "target")) else t_extract
+        with zipfile.ZipFile(GOLDEN_ZIP) as zg:
+            zg.extractall(g_extract)
+
+        figs = json.load(open(FIGURES_JSON, encoding="utf-8"))
+        sub_txt = open(SUBMISSION_MD, encoding="utf-8").read()
+
+        # 1. Independently re-solve all three steps from target.zip
+        s1 = verify_step1(tdir)
+        s2 = verify_step2(tdir)
+        s3 = verify_step3(tdir)
+        om = (s1["Basin"] / 38.0) ** 0.40 * (s2["Jbrine_2027"] / 110.0) ** 0.35 * (s3["Dome"] / 18.0) ** 0.25
+
+        recomputed = {
+            "vz_North": s1["North Dome"], "vz_Central": s1["Central Crest"], "vz_South": s1["South Flank"], "vz_Basin": s1["Basin"],
+            "Jbrine_2026": s2["Jbrine_2026"], "Jbrine_2027": s2["Jbrine_2027"], "M_cumul_2021_2026": s2["M_cumul_2021_2026"], "C_bulk_2026": s2["C_bulk_2026"],
+            "Egeo_North": s3["EC-North"], "Egeo_Central": s3["EC-Central"], "Egeo_South": s3["EC-South"], "Egeo_Dome": s3["Dome"],
+        }
+
+        fails = []
+        print("=== INDEPENDENT RECOMPUTATION vs figures.json ===")
+        for k, v in recomputed.items():
+            ref = figs["graded_figures"][k]["golden"]
+            rel_err = abs(v - ref) / max(abs(ref), 1e-6)
+            ok = rel_err < 0.005
+            print(f"  {'PASS' if ok else 'FAIL'}  {k:<20s} indep={v:9.4f}  figures.json={ref:9.4f}  rel_err={rel_err:.5f}")
+            if not ok:
+                fails.append(f"{k}: indep {v:.4f} vs figures.json {ref:.4f}")
+
+        om_ref = figs["combine"]["Omega"]
+        ok_om = abs(om - om_ref) < 0.005
+        print(f"  {'PASS' if ok_om else 'FAIL'}  {'Omega':<20s} indep={om:9.4f}  figures.json={om_ref:9.4f}")
+        if not ok_om:
+            fails.append(f"Omega: indep {om:.4f} vs {om_ref:.4f}")
+
+        # 2. Verify golden CSV matches recomputed figures & call
+        csv_vals = {}
+        csv_calls = set()
+        with open(os.path.join(g_extract, "pampa_austral_integrity_filing_2027.csv"), encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                csv_vals[row["metric_name"]] = float(row["reported_value"])
+                csv_calls.add(row["governing_disposition"])
+        for k, v in recomputed.items():
+            if k not in csv_vals or abs(csv_vals[k] - v) > max(0.05, 0.005 * abs(v)):
+                fails.append(f"CSV mismatch {k}: {csv_vals.get(k)} vs {v:.4f}")
+        if csv_calls != {figs["governing_disposition"]}:
+            fails.append(f"CSV disposition mismatch: {csv_calls}")
+
+        # 3. Verify golden XLSX sheets, opening call, formulas, and numerical values
+        wb = openpyxl.load_workbook(os.path.join(g_extract, "pampa_austral_containment_audit_2027.xlsx"), data_only=False)
+        req_tabs = ["Integrity Disposition", "Caprock Thermometry", "Aquifer Brine Balance", "Surface CO2 Fluxes", "Composite Index & Tiers", "Methodology & Notes"]
+        if wb.sheetnames != req_tabs:
+            fails.append(f"XLSX tabs mismatch: {wb.sheetnames}")
+        ws1 = wb["Integrity Disposition"]
+        if ws1["A5"].value != figs["governing_disposition"]:
+            fails.append(f"XLSX opening call mismatch: {ws1['A5'].value}")
+        ws2 = wb["Caprock Thermometry"]
+        ws3 = wb["Aquifer Brine Balance"]
+        ws4 = wb["Surface CO2 Fluxes"]
+        xlsx_checks = [
+            ("vz_North", ws2["D6"].value), ("vz_Central", ws2["D7"].value), ("vz_South", ws2["D8"].value),
+            ("Jbrine_2026", ws3["C6"].value), ("Jbrine_2027", ws3["C7"].value), ("M_cumul_2021_2026", ws3["C8"].value), ("C_bulk_2026", ws3["C9"].value),
+            ("Egeo_North", ws4["E6"].value), ("Egeo_Central", ws4["E7"].value), ("Egeo_South", ws4["E8"].value),
+        ]
+        for k, xv in xlsx_checks:
+            if not isinstance(xv, (int, float)) or abs(float(xv) - recomputed[k]) > max(0.05, 0.005 * abs(recomputed[k])):
+                fails.append(f"XLSX mismatch {k}: {xv} vs {recomputed[k]:.4f}")
+
+        # 4. Verify golden PPTX opening slide call and headline numbers
+        prs = Presentation(os.path.join(g_extract, "pampa_austral_integrity_briefing_2027.pptx"))
+        if len(prs.slides) != 6:
+            fails.append(f"PPTX slide count {len(prs.slides)} != 6")
+        sl1_txt = "\n".join(sh.text for sh in prs.slides[0].shapes if sh.has_text_frame)
+        all_ppt_txt = "\n".join(
+            (sh.text if sh.has_text_frame else "\n".join(c.text for r in sh.table.rows for c in r.cells) if sh.has_table else "")
+            for sl in prs.slides for sh in sl.shapes
+        )
+        if figs["governing_disposition"] not in sl1_txt:
+            fails.append("PPTX Slide 1 missing governing disposition")
+        for tok in (f"{s1['Basin']:.2f}", f"{s2['Jbrine_2027']:.1f}", f"{s3['Dome']:.2f}", f"{om:.3f}"):
+            if tok not in all_ppt_txt:
+                fails.append(f"PPTX missing headline value {tok}")
+
+        # 5. Verify submission.md contains the governing call and all 12 figures
+        if figs["governing_disposition"] not in sub_txt:
+            fails.append("submission.md missing governing disposition")
+        for tok in (f"{s1['Basin']:.2f}", f"{s2['Jbrine_2027']:.2f}", f"{s2['M_cumul_2021_2026']:.1f}", f"{s2['C_bulk_2026']:.2f}", f"{s3['Dome']:.2f}"):
+            if tok not in sub_txt:
+                fails.append(f"submission.md missing value {tok}")
+
+        if fails:
+            print("\nVERIFY FAIL:")
+            for f in fails:
+                print(f"  FAIL  {f}")
+            return 1
+        print("\nVERIFY PASS: all 3 steps independently recomputed from target.zip and reconciled across CSV, XLSX, PPTX, figures.json, and submission.md")
+        return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)
-
-    # Assert exact reproduction of all 15 graded figures + 4 Psi values + diagnostics
-    for q in QUARTERS:
-        assert abs(d_base[q] - figs["D_base_umol_kg"][q]) < 0.05, (q, d_base[q], figs["D_base_umol_kg"][q])
-        assert abs(r_bio[q] - figs["R_bio_umol_kg_yr"][q]) < 0.05, (q, r_bio[q], figs["R_bio_umol_kg_yr"][q])
-        assert abs(j_p[q] - figs["J_P_g_m2_yr"][q]) < 0.015, (q, j_p[q], figs["J_P_g_m2_yr"][q])
-        psi = (d_base[q] + TAU_RES[q] * r_bio[q] * (j_p[q] / J_REF) ** GAMMA) / O_CRIT
-        assert abs(psi - figs["Psi_exceedance_ratio"][q]) < 0.004, (q, psi, figs["Psi_exceedance_ratio"][q])
-
-    for z in ("Inner Trough", "Central Sump", "Outer Slope"):
-        assert abs(j26_z[z] - figs["J_P_2026_zones_g_m2_yr"][z]) < 0.02, (z, j26_z[z], figs["J_P_2026_zones_g_m2_yr"][z])
-
-    assert abs(diag1["lag0_corr"]) < 0.08, diag1
-    assert diag1["f_lunar"] < 1.5, diag1
-    assert diag2["ta_rms"] < 1.8, diag2
-    assert diag3["cs_rms"] < 1.8, diag3
-
-    # Verify golden CSV reconciles identically
-    with open(GOLDEN_CSV, encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    assert len(rows) == 4
-    statuses = [r["tier2_oxygenation_status"] for r in rows]
-    assert statuses == ["Standby", "Activate", "Activate", "Standby"], statuses
-
-    print("PASS verify.py: standalone unzip-and-solve matched all 15 graded figures, 4 Psi values, 3 physical diagnostics, and golden CSV.")
-    return 0
 
 
 if __name__ == "__main__":

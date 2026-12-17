@@ -1,102 +1,107 @@
 {
   "task": "task2",
-  "architecture": 2,
+  "architecture": 3,
   "domain": "physical-environmental-sciences",
-  "subdomain": "environmental-monitoring-exceedance",
+  "subdomain": "inverse-problems-data-assimilation",
   "objective": "anomaly-detection",
-  "as_of": "2027-01-22",
-  "pull_date": "2027-01-22",
-  "source": "Synthetic physical-oceanographic and marine radiogeochemical process simulation generated deterministically in Python",
-  "license": "CC-BY-4.0 (synthetic research dataset; zero proprietary or LLM-generated text records)",
-  "seeds": {
-    "step1": 202711,
-    "step2": 202722,
-    "step3": 202733
-  },
+  "as_of": "2027-01-15",
+  "pull_date": "2027-01-15",
+  "source": "Deterministic geophysical, hydrogeological, and micrometeorological process simulation (Magallanes Basin, Chile)",
+  "license": "CC-BY-4.0",
+  "distractors": [
+    "compressor_acoustic_telemetry_log.txt",
+    "patagonian_grazing_permit_schedule.xlsx"
+  ],
+  "stated_inputs": [
+    "30,000",
+    "35.0",
+    "105.0",
+    "110.0",
+    "220.0",
+    "220",
+    "225",
+    "18.0",
+    "38.0",
+    "1.30",
+    "1.85"
+  ],
   "files": [
     {
-      "file": "basin_alkalinity_tracer_surveys.xlsx",
-      "bytes": 22218,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "aquifer_hydrogeology_and_cores.xlsx",
+      "bytes": 13594,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "fjord_sediment_core_geochemistry.csv",
-      "bytes": 167336,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "aquitard_borehole_thermometry_2018_2026.csv",
+      "bytes": 2199542,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "moored_basin_oxygen_profiles_2023_2026.csv",
-      "bytes": 1672162,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "compressor_acoustic_telemetry_log.txt",
+      "bytes": 10883,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "observatory_station_registry.json",
-      "bytes": 6193,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "core_lithology_thermal_properties.xlsx",
+      "bytes": 8304,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "opportunistic_ferrybox_profiles.ndjson",
-      "bytes": 86550,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "eddy_covariance_30min_fluxes_2022_2026.csv",
+      "bytes": 1056451,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "outer_pier_tide_gauge_hourly.sqlite",
-      "bytes": 1515520,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "magallanes_meteorology_1945_2026.sqlite",
+      "bytes": 2662400,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "radionuclide_core_chronology.xlsx",
-      "bytes": 16936,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "pampa_austral_storage_integrity_protocol_2027.pdf",
+      "bytes": 60108,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "sill_boundary_thermohaline_moorings.tsv",
-      "bytes": 372912,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "patagonian_grazing_permit_schedule.xlsx",
+      "bytes": 7865,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "skjoldafjord_hypoxia_compliance_protocol_2027.pdf",
-      "bytes": 100582,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "shallow_aquifer_well_chemistry_2021_2026.csv",
+      "bytes": 1731241,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "synoptic_ctd_transects_2023_2026.csv",
-      "bytes": 2186906,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "surface_tower_metadata.json",
+      "bytes": 2001,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     },
     {
-      "file": "vessel_acoustic_maintenance_log.txt",
-      "bytes": 1523,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
-    },
-    {
-      "file": "vestland_precipitation_runoff_normals.xlsx",
-      "bytes": 16315,
-      "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
-      "pull_date": "2027-01-22",
-      "license": "CC-BY-4.0 (synthetic research dataset)"
+      "file": "tower_cospectral_band_summaries.ndjson",
+      "bytes": 42944,
+      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
+      "pull_date": "2027-01-15",
+      "license": "CC-BY-4.0"
     }
   ]
 }
