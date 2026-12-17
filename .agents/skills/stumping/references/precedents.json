@@ -360,6 +360,30 @@
       "move": "calibrates a closed-form power / exponential-affine stochastic discount factor M = beta * R^(-gamma) (lambda = (mu + sigma^2/2 - rf)/sigma, gamma = lambda/sigma) to public equity, Treasury, and levered public benchmark returns, chains quarterly kernels over fund cash-flow horizons for GPME, and solves continuous zero-NPV excess alpha by root finding",
       "source": "task1 arch 2 platform Run 1 (52m, 205 resources)",
       "quote": "Solving the one-period pricing conditions gives market price of risk lambda = (mu + sigma^2/2 - rf)/sigma = 0.200000, power coefficient gamma = lambda/sigma = 2.500000, log intercept log beta = -rf - lambda^2/2 + gamma*mu = 0.019500, and kernel M = beta R^(-gamma)... pooled risk-adjusted distributions PV = 302.779 and calls PV = 318.177, VM = 0.9516x... alpha = -139.10 bps/yr."
+    },
+    {
+      "id": "R28",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "reverse-engineers exact multi-class Rouse-Einstein vertical sediment stratification and nonlinear Ferguson-Church settling parameters directly from low-noise (~2%) multi-depth multi-bin sieve log-contrasts and integrates class-resolved suspended flux over a design hydrograph",
+      "source": "task2 arch 4 platform Run 1 (delegated multi-agent)",
+      "quote": "The .68 H GSD is the fixed reference: campaign fraction CV .023325 there versus .111982 at .32... Rouse profiles used A(f)=(1-f)/f... Ferguson-Church settling with nu(T)... fitted C1=19.067795 and C2=1.101281 (RMS log-contrast residual .025133)... Exponential/constant-diffusivity profiles reached .033212 and were rejected."
+    },
+    {
+      "id": "R29",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "iterates over candidate 1D wave/PDE Laplace operators on low-noise high-rate waveforms until full-waveform FFT nonlinear least squares hits the exact white-noise floor, recovering exact skin-effect unsteady friction R(s)=R0+R1 sqrt(s) (even confirming exponent alpha=0.4985) and localized transfer-matrix leak conductance G and position x_L while discarding contradictory low-rate SCADA records",
+      "source": "task2 arch 4 platform Run 1 (delegated multi-agent)",
+      "quote": "Initial discrete-pulse, gap-bump, constant-friction MOC and frequency-transfer attempts failed by large margins. The filed operator, found by full-waveform joint nonlinear least squares over every sample/impulse, is R(s)=R0+R1 sqrt(s)... Constant-friction R1=0 leaves about .772-1.40 m RMS, factors 20-37 above noise... joint residual RMS .037824-.037911 m... Free alpha over 0-60 s returned .49562-.49851, supporting fixed 1/2."
+    },
+    {
+      "id": "R30",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "installs specialized open-source forward-physics packages via pip (e.g. empymod for exact electromagnetic Hankel filters) and runs bounded differential evolution plus 20-start joint nonlinear MLE across complementary geophysical soundings (finite-MN DC-VES + multi-frequency HCP FEM) whenever single-instrument fits trigger huge cross-instrument chi-squared alarms (chi2 > 17,000 vs 48 dof)",
+      "source": "task2 arch 4 platform Run 1 (delegated multi-agent)",
+      "quote": "empymod was installed during earlier analysis using pip... VES-only rho_2: Turtmannalp 7,686.456/h2 1.322 fits VES chi2 27.885 but fails FEM chi2 17,011.4... This is transverse-resistance equivalence... Bounded differential evolution plus 20 starts/dam... Combined chi2 370.172 on 335 dof, p=.0902."
     }
   ]
 }
