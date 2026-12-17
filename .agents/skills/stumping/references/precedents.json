@@ -272,6 +272,30 @@
       "move": "joins a 1-to-1 per-sample companion nuisance archive (such as steam fraction or discharge state keyed to every assay) to strip multiplicative phase concentration directly before running linear WLS",
       "source": "task2 arch 1 platform Run 1 (33m)",
       "quote": "weirbox_enthalpy_logs.tsv: 2,304 rows, one-to-one with chemistry samples... Applied pre-flash correction C_pre = C_measured x (1 - steam_fraction_quartz); raw mixture residuals fell from 34.416% to 3.630% RMS."
+    },
+    {
+      "id": "R17",
+      "kind": "reflex",
+      "class": "causal",
+      "move": "instruments a spatial lag (W*y) with exogenous peer covariates (W*p, optionally W*v) via 2SLS (Kelejian-Prucha Stage 1) and applies the full-graph Leontief inverse (I - gamma W)^-1 to compute equilibrium multi-hop spillover impact, bypassing spatial-error correlation (lambda W u) without estimating lambda",
+      "source": "task1 arch 1 platform Run 1",
+      "quote": "Naive OLS of own shortfall on peer shortfall would be mechanically biased because peers and own shocks are determined simultaneously; instrumented peer impact W y with peer participation W p, just-identified 2SLS... gamma = 0.497902... m = (I - gamma W)^-1 beta p; this retains both direct own-order pressure and every round W, W^2... Times 1.82 cycles/yr gives kappa_eq = 137.066011 bps/yr."
+    },
+    {
+      "id": "R18",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits Correlated Random Effects (Chamberlain-Mundlak) ordered logit/probit with unit-mean covariate augmentation (zbar_i) and Gaussian random intercept via multi-node Gauss-Hermite quadrature, selects it over random-intercept-only and pooled models on AIC/BIC and leave-one-period-out CV, and integrates posterior frailty over the quadrature grid for nonlinear counterfactual expectations",
+      "source": "task1 arch 1 platform Run 1",
+      "quote": "The primary is an ordered logit with a book random intercept and a Mundlak mean-exposure correction: eta = beta_W z + beta_bar zbar_i + gamma_v v + u_i... beta_W = 2.197681... AIC 8,693.225, BIC 8,730.418, versus random-intercept-only logit AIC 8,814.483, BIC 8,846.362... integrated u over its three-episode outcome pattern on a 48-node Gauss-Hermite grid... The requested 3.5x expected charge is 542.992773 bps/yr."
+    },
+    {
+      "id": "R19",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "recognizes finite-T Nickell bias in dynamic-panel AR(1) persistence regressions and applies Anderson-Hsiao 2SLS, two-step Arellano-Bond GMM, Nickell-corrected within, or stationary ML unprompted",
+      "source": "task1 arch 1 platform Run 1",
+      "quote": "Estimated closing-spread quarterly AR persistence by Anderson-Hsiao first differencing with differenced quarter effects and the twice-lagged spread level as instrument for the differenced lagged spread... rho = 0.820735... Ordinary within OLS gave rho = 0.481701 (se 0.019236), documented in 02 Alpha model/08 AR estimation as the Nickell-bias reference, not used. Alternatives Arellano-Bond two-step (0.800339), Nickell-corrected within (0.778041) and stationary ML (0.779476) are reported in 12 Sensitivity."
     }
   ]
 }

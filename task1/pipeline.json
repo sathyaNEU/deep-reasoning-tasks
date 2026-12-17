@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "READY",
-  "stage": 5,
+  "status": "RUNS",
+  "stage": 6,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -44,14 +44,78 @@
     "report": "determinism_check_report_pass2.md",
     "date": "2026-12-16"
   },
-  "holistic": null,
+  "holistic": [
+    {
+      "date": "2026-12-17",
+      "mode": "holistic",
+      "report": "runs/holistic_check_v6.md",
+      "verdict": "failed",
+      "score": 2,
+      "failed_checks": [
+        "too easy: Run 1 scored 0.60 (mean 0.60, at or above the 0.50 cutoff) after solving both Independent step 2 and Independent step 3 cleanly"
+      ],
+      "rubric": {
+        "run1": 0.60,
+        "run2": null,
+        "mean": 0.60,
+        "stumped": false
+      },
+      "correctness": "passed",
+      "determinism": "pinned",
+      "steps": {
+        "independent": 3,
+        "hard": 3,
+        "labels": "present",
+        "heaviest_share": 25,
+        "largest_item": 15
+      },
+      "first_break": {
+        "run1": "method_shortcut",
+        "run2": null
+      },
+      "must_fix": [
+        "(blocking) Harden or replace Independent step 2 (cracked via R17 spatial 2SLS W*p -> W*y + Leontief inverse) and/or Independent step 3 (cracked via R18 48-node GH Chamberlain-Mundlak CRE ordered logit), ideally both, so a frontier solver misses at least two genuinely independent hard steps and scores strictly below 0.50",
+        "(required) Update vespera_2027_leverage_mandate.pdf Section 4 OMS v3.1 cutover wording from mid-2024 to match actual 2025-W19 cutover",
+        "(required) Widen stated alpha_2027 band in submission.md from 635.1-651.4 to at least +/-3% (623.3-661.8 bps/yr)",
+        "(required) Reconcile non-deciding Unconditional FE Ordered Logit shortcut figures (exact BFGS 3.112 / +26.55% / 655.1 / 618.6 vs 576.3 vs stated 3.181 / +41.34% / 662.2 / 619.1 vs 574.5) and confirm prompt.txt matches uploaded prompt"
+      ],
+      "md5": {
+        "prompt.txt": "406ba5d80f77da98a2e42e89f713d193",
+        "target.zip": "b97dc832220fe6184b6ca8fcdc6b6f04",
+        "submission.md": "59eb7081a8d89a2017e2163749d2cbc9"
+      }
+    }
+  ],
   "runs": {
-    "files": [],
-    "history": []
+    "single_response": true,
+    "files": [
+      "runs/run1.md"
+    ],
+    "scores": {
+      "run1": 60.0,
+      "run2": null,
+      "mean": 60.0,
+      "source": "estimated_v6_holistic_audit (platform rubric not pasted)"
+    },
+    "history": [
+      {
+        "architecture": 1,
+        "date": "2026-12-17",
+        "file": "runs/run1.md",
+        "single_response": true,
+        "run1_score": 60.0,
+        "counterfactual_score": 60.0,
+        "hard_steps_missed": 1,
+        "spread": "Run 1 lost R1, R2 (Step 1: 25 pts) and R7 (REC: 15 pts) to method_shortcut / self_confirming_check; earned Step 2 (25 pts), Step 3 (25 pts), and IF (10 pts)",
+        "first_break": "method_shortcut",
+        "route": "REDESIGN",
+        "summary": "Response 1 failed Step 1 (Stambaugh-Nickell panel predictive-regression bias: fitted two-way within OLS b_carry = 266.244 and alpha_2027 = 540.269 despite fixing AR(1) Nickell bias via Anderson-Hsiao rho = 0.8207, flipping call to 2.0x vs golden 2.5x), but cracked Step 2 via spatial 2SLS W*p -> W*y + Leontief inverse (R17: rho = 0.4979, kappa_eq = 137.07) and cracked Step 3 via 48-node GH Chamberlain-Mundlak CRE ordered logit (R18: theta = 2.1977, M_esc(3.5x) = 542.99). Estimated v6 score 0.60 (>= 0.50 -> FAIL, Holistic Audit v6 score 2/5, route REDESIGN)."
+      }
+    ]
   },
   "returned": [],
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "READY for author voice rewrite (voice-check.py task1 --rewrite) and platform upload"
+  "resume": "RUNS (arch 1): Holistic Audit v6 FAILED (score 2/5, Run 1 0.60, counterfactual 60.0, route REDESIGN: Step 1 Stambaugh-Nickell stumped, Steps 2-3 cracked via R17/R18). Awaiting author go-ahead to redesign/re-root task1."
 }
