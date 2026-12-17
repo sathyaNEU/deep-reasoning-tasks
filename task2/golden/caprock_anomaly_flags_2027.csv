@@ -1,0 +1,5 @@
+compartment,q95_block_wm2,f_brine_2027,gamma_oct_ue_yr,anomaly_index_phi,curtailment_status
+Kauri Flats,17.16,0.1591,35.48,1.196,FLAG_CURTAIL
+Miro Basin,12.59,0.1408,75.22,1.647,FLAG_CURTAIL
+Rimu Terrace,14.29,0.1341,31.68,0.750,CLEAR
+Tawa Ridge,15.63,0.0994,41.51,0.796,CLEAR

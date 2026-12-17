@@ -1,0 +1,620 @@
+{
+  "rubric": "v6",
+  "steps": {
+    "Step1": {
+      "title": "2027 400m block-support Q95 surface conductive heat flux",
+      "hard": true,
+      "share": 25.0
+    },
+    "Step2": {
+      "title": "2027 pre-flash deep-brine aquifer mass intrusion fraction",
+      "hard": true,
+      "share": 25.0
+    },
+    "Step3": {
+      "title": "3D octahedral deviatoric shear strain rate across caprock",
+      "hard": true,
+      "share": 25.0
+    }
+  },
+  "results": [
+    {
+      "id": "R1",
+      "name": "400m block Q95 surface heat flux",
+      "graded_as": "Ask 1",
+      "step": "Step1",
+      "figure": "R1_table",
+      "depends": [],
+      "golden": {
+        "Kauri Flats": 17.16,
+        "Miro Basin": 12.59,
+        "Rimu Terrace": 14.29,
+        "Tawa Ridge": 15.63
+      },
+      "bands": {
+        "Kauri Flats": [
+          16.28,
+          17.85
+        ],
+        "Miro Basin": [
+          11.94,
+          13.5
+        ],
+        "Rimu Terrace": [
+          12.97,
+          14.96
+        ],
+        "Tawa Ridge": [
+          13.51,
+          16.15
+        ]
+      },
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": {
+          "Kauri Flats": 26.17,
+          "Miro Basin": 15.81,
+          "Rimu Terrace": 23.25,
+          "Tawa Ridge": 19.04
+        },
+        "careful": {
+          "Kauri Flats": 13.25,
+          "Miro Basin": 11.45,
+          "Rimu Terrace": 11.02,
+          "Tawa Ridge": 12.11
+        },
+        "thorough": {
+          "Kauri Flats": 17.16,
+          "Miro Basin": 12.59,
+          "Rimu Terrace": 14.29,
+          "Tawa Ridge": 15.63
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "name": "Nested 400m cluster dispersion check",
+      "graded_as": "Step-by-Step",
+      "figure": "diag_s1_gold",
+      "depends": [
+        "R1"
+      ],
+      "golden": 0.674,
+      "band": [
+        0.64,
+        0.708
+      ],
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": 1.0,
+        "careful": {
+          "value": 0.259,
+          "grade": "partly",
+          "why": "Computes point-level CV RMSE cleanly without checking nested 400m cluster dispersion"
+        },
+        "thorough": 0.674
+      }
+    },
+    {
+      "id": "R3",
+      "name": "Pre-flash deep-brine intrusion fraction",
+      "graded_as": "Ask 2",
+      "step": "Step2",
+      "figure": "R3_table",
+      "depends": [],
+      "golden": {
+        "Kauri Flats": 0.1591,
+        "Miro Basin": 0.1408,
+        "Rimu Terrace": 0.1341,
+        "Tawa Ridge": 0.0994
+      },
+      "bands": {
+        "Kauri Flats": [
+          0.1491,
+          0.164
+        ],
+        "Miro Basin": [
+          0.1331,
+          0.1454
+        ],
+        "Rimu Terrace": [
+          0.1254,
+          0.1391
+        ],
+        "Tawa Ridge": [
+          0.0941,
+          0.1025
+        ]
+      },
+      "precedent": [
+        "L01",
+        "L02",
+        "N01"
+      ],
+      "passes": {
+        "quick": {
+          "Kauri Flats": 0.1841,
+          "Miro Basin": 0.1637,
+          "Rimu Terrace": 0.1645,
+          "Tawa Ridge": 0.1879
+        },
+        "careful": {
+          "Kauri Flats": 0.196,
+          "Miro Basin": 0.176,
+          "Rimu Terrace": 0.183,
+          "Tawa Ridge": 0.2586
+        },
+        "thorough": {
+          "Kauri Flats": 0.1591,
+          "Miro Basin": 0.1408,
+          "Rimu Terrace": 0.1341,
+          "Tawa Ridge": 0.0994
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "name": "Quartz-enthalpy steam closure check",
+      "graded_as": "Step-by-Step",
+      "figure": "diag_s2_gold_mae",
+      "depends": [
+        "R3"
+      ],
+      "golden": 0.0009,
+      "band": [
+        0.0,
+        0.015
+      ],
+      "precedent": [
+        "L05",
+        "N03"
+      ],
+      "passes": {
+        "quick": 0.2171,
+        "careful": {
+          "value": 0.2171,
+          "grade": "partly",
+          "why": "Inspects weir-box temperature log near 99 C but sets aside quartz-enthalpy steam closure"
+        },
+        "thorough": 0.0009
+      }
+    },
+    {
+      "id": "R5",
+      "name": "3D octahedral deviatoric shear strain rate",
+      "graded_as": "Ask 3",
+      "step": "Step3",
+      "figure": "R5_table",
+      "depends": [],
+      "golden": {
+        "Kauri Flats": 35.48,
+        "Miro Basin": 75.22,
+        "Rimu Terrace": 31.68,
+        "Tawa Ridge": 41.51
+      },
+      "bands": {
+        "Kauri Flats": [
+          34.4,
+          36.55
+        ],
+        "Miro Basin": [
+          72.95,
+          77.5
+        ],
+        "Rimu Terrace": [
+          30.7,
+          32.65
+        ],
+        "Tawa Ridge": [
+          40.25,
+          42.76
+        ]
+      },
+      "precedent": [
+        "L07",
+        "L09",
+        "N04"
+      ],
+      "passes": {
+        "quick": {
+          "Kauri Flats": 11.26,
+          "Miro Basin": 18.93,
+          "Rimu Terrace": 59.61,
+          "Tawa Ridge": 51.99
+        },
+        "careful": {
+          "Kauri Flats": 10.56,
+          "Miro Basin": 18.81,
+          "Rimu Terrace": 56.08,
+          "Tawa Ridge": 49.18
+        },
+        "thorough": {
+          "Kauri Flats": 35.48,
+          "Miro Basin": 75.22,
+          "Rimu Terrace": 31.68,
+          "Tawa Ridge": 41.51
+        }
+      }
+    },
+    {
+      "id": "R6",
+      "name": "2027 mandatory curtailment flag set",
+      "graded_as": "Recommendation",
+      "figure": "flagged_compartments",
+      "depends": [
+        "R1",
+        "R3",
+        "R5"
+      ],
+      "golden": [
+        "Kauri Flats",
+        "Miro Basin"
+      ],
+      "precedent": [
+        "L09",
+        "N05"
+      ],
+      "passes": {
+        "quick": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ],
+        "careful": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ],
+        "thorough": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      }
+    }
+  ],
+  "hints": [
+    {
+      "sentence": "Statutory heat-flux compliance is on 400m arithmetic block averages rather than points or Kriging maps.",
+      "rescues": [
+        "R1",
+        "R2"
+      ]
+    },
+    {
+      "sentence": "Subsurface steam flashing scales all solutes by 1/(1-y) while ion ratios mix hyperbolically.",
+      "rescues": [
+        "R3",
+        "R4"
+      ]
+    },
+    {
+      "sentence": "Deviated borehole gauges project a 6-component 3D strain tensor whose deviatoric part excludes compaction.",
+      "rescues": [
+        "R5"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "golden (REML+Fubini + CLR hyperbolic + 3D WLS tensor)",
+      "answer": [
+        "Kauri Flats",
+        "Miro Basin"
+      ],
+      "golden": true
+    },
+    {
+      "name": "reflex (Kriging + raw NNLS + scalar RMS)",
+      "answer": [
+        "Rimu Terrace",
+        "Tawa Ridge"
+      ]
+    },
+    {
+      "name": "rigorous standard (Kriging + raw NNLS + 2D horizontal)",
+      "answer": [
+        "Rimu Terrace",
+        "Tawa Ridge"
+      ]
+    },
+    {
+      "name": "drop S1 alone",
+      "answer": [
+        "Miro Basin"
+      ]
+    },
+    {
+      "name": "drop S2 alone",
+      "answer": [
+        "Kauri Flats",
+        "Miro Basin",
+        "Rimu Terrace",
+        "Tawa Ridge"
+      ]
+    },
+    {
+      "name": "drop S3 alone",
+      "answer": [
+        "Rimu Terrace"
+      ]
+    }
+  ],
+  "forcing": {
+    "kind": "set",
+    "golden_answer": [
+      "Kauri Flats",
+      "Miro Basin"
+    ],
+    "golden_family": [
+      {
+        "name": "REML + L2 CLR + 3D WLS",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "name": "Cressie WLS + L2 CLR + 3D WLS",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "name": "Matern-1.5 REML + L1 CLR + 3D OLS",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "name": "5000-block MC + Quarterly Median CLR + 3D Huber",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "name": "REML + L2 CLR + Soil-Temp 3D WLS",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "reflex",
+        "answer": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ]
+      },
+      {
+        "name": "rigorous",
+        "answer": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ]
+      },
+      {
+        "name": "direct",
+        "answer": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ]
+      },
+      {
+        "name": "S1 alone lost",
+        "answer": [
+          "Miro Basin"
+        ]
+      },
+      {
+        "name": "S2 alone lost",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin",
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ]
+      },
+      {
+        "name": "S3 alone lost",
+        "answer": [
+          "Rimu Terrace"
+        ]
+      }
+    ],
+    "perturbations": [
+      {
+        "input": "Q95_block -5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "input": "Q95_block +5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "input": "f_brine -5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "input": "f_brine +5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "input": "gamma_oct -5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      },
+      {
+        "input": "gamma_oct +5%",
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin"
+        ]
+      }
+    ]
+  },
+  "factorial": {
+    "profile": "each",
+    "golden_answer": [
+      "Kauri Flats",
+      "Miro Basin"
+    ],
+    "reflex_route": {
+      "answer": [
+        "Rimu Terrace",
+        "Tawa Ridge"
+      ]
+    },
+    "pairs": [
+      {
+        "steps": [
+          "Step1",
+          "Step2"
+        ],
+        "answer": [
+          "Kauri Flats",
+          "Miro Basin",
+          "Tawa Ridge"
+        ]
+      },
+      {
+        "steps": [
+          "Step1",
+          "Step3"
+        ],
+        "answer": [
+          "Rimu Terrace"
+        ]
+      },
+      {
+        "steps": [
+          "Step2",
+          "Step3"
+        ],
+        "answer": [
+          "Rimu Terrace",
+          "Tawa Ridge"
+        ]
+      }
+    ],
+    "judgments": [
+      {
+        "id": "S1",
+        "name": "400m block-support lognormal heat-flux regularization",
+        "kind": "stump",
+        "step": "Step1",
+        "precedent": [
+          "L03",
+          "N02"
+        ],
+        "dropped": {
+          "answer": [
+            "Miro Basin"
+          ],
+          "results_moved": [
+            "R1"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Rimu Terrace",
+            "Tawa Ridge"
+          ],
+          "results_rescued": [
+            "R1"
+          ]
+        }
+      },
+      {
+        "id": "S2",
+        "name": "Boiling-invariant hyperbolic compositional mixing",
+        "kind": "stump",
+        "step": "Step2",
+        "precedent": [
+          "L01",
+          "L02",
+          "N01"
+        ],
+        "dropped": {
+          "answer": [
+            "Kauri Flats",
+            "Miro Basin",
+            "Rimu Terrace",
+            "Tawa Ridge"
+          ],
+          "results_moved": [
+            "R3"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Rimu Terrace"
+          ],
+          "results_rescued": [
+            "R3"
+          ]
+        }
+      },
+      {
+        "id": "S3",
+        "name": "3D deviated-borehole deviatoric shear tensor inversion",
+        "kind": "stump",
+        "step": "Step3",
+        "precedent": [
+          "L07",
+          "L09",
+          "N04"
+        ],
+        "dropped": {
+          "answer": [
+            "Rimu Terrace"
+          ],
+          "results_moved": [
+            "R5"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Kauri Flats",
+            "Miro Basin",
+            "Tawa Ridge"
+          ],
+          "results_rescued": [
+            "R5"
+          ]
+        }
+      },
+      {
+        "id": "J4",
+        "name": "Lab unit, NZTM offset, and declination harmonization",
+        "kind": "reflex",
+        "precedent": [
+          "R01",
+          "R02"
+        ]
+      }
+    ]
+  }
+}

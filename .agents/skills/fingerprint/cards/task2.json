@@ -1,0 +1,144 @@
+{
+  "task": "task2",
+  "project": "sulfur",
+  "architecture": "v1",
+  "drawn": "2026-12-16",
+  "slot_note": "Waikato-Taupo geothermal caprock integrity anomaly diagnostics: multiplicative three-factor index combining 400m block-support lognormal surface heat flux (W/m^2), boiling-invariant hyperbolic deep-brine aquifer mass intrusion fraction, and 3D tensorial borehole octahedral deviatoric shear strain rate (microstrain/yr).",
+  "domain": "physical-environmental-sciences",
+  "subdomain": "inverse-problems-data-assimilation",
+  "niche": "geothermal injection caprock integrity anomaly diagnostics across spatial support regularization, boiling-invariant fluid unmixing, and 3D borehole strain tensor inversion",
+  "objective": "anomaly-detection",
+  "shape": "18",
+  "decision_type": "designation_set",
+  "answer_unit": "set_of_items",
+  "answer": "Flag Kauri Flats (Phi = 1.196) and Miro Basin (Phi = 1.647) for mandatory 2027 injection curtailment; hold Rimu Terrace (Phi = 0.750) and Tawa Ridge (Phi = 0.796) below the 1.00 caprock integrity anomaly index.",
+  "answer_source": "generator/core.py (CORE PASS level 5; multiplicative 3-factor Caprock Integrity Anomaly Index Phi_i across 400m block heat flux, pre-flash brine fraction, and 3D octahedral shear strain rate)",
+  "gap": [
+    "population",
+    "objective"
+  ],
+  "pattern": [
+    "D",
+    "none"
+  ],
+  "generators": [
+    "G2",
+    "G16",
+    "G17"
+  ],
+  "gate_g": "decomposition_attribution",
+  "calibration_form": "physical_verification",
+  "stump_strategy": "decomposition_attribution",
+  "decisive_rule_filed": true,
+  "official_decoy": false,
+  "validated_decoy": false,
+  "context_artifact": "monitoring_export",
+  "stump_class": "analytical",
+  "analyst_test": "A careful but hurried analyst who cleans every survey, lab unit, and borehole azimuth still runs spatial Kriging or raw point quantiles on heat flux, multi-ion raw-concentration NNLS on flashed water samples, and scalar gauge RMS or 2D horizontal fits on deviated borehole strain rates, inverting the flagged set to Rimu Terrace and Tawa Ridge instead of Kauri Flats and Miro Basin.",
+  "domain_test": "Only physical-sciences inverse modeling across lognormal block-support variogram regularization, boiling-invariant Langmuir hyperbolic compositional mixing, and 3D symmetric strain-tensor deviatoric decomposition recovers the anomaly set; swapping geothermal nouns for finance or retail breaks the physics of Fubini block integration, solvent phase flashing, and octahedral shear invariants.",
+  "layer2_family": "field_method",
+  "layer2_pattern": "own:geothermal_support_boiling_tensor_inversion",
+  "layer1": [
+    "laboratory unit harmonization converting mmol/kg and meq/L solute assays to mg/L using brine density and molar masses from the regional reference workbook",
+    "NZTM2000 coordinate kilometer-offset normalization across SQLite grid polygons and CSV surface probe campaigns",
+    "magnetic declination correction (+22.4 deg East to NZTM Grid North) and plunge-from-horizontal versus inclination-from-vertical conversion in XML borehole orientation logs",
+    "domain-native unlabelled distractors in non-CSV formats (regional_rainfall_normals_2015_2026.xlsx and seismic_station_maintenance_log.txt)"
+  ],
+  "stakeholder_role": "Chief Reservoir Integrity Geophysicist",
+  "role_family": "field_unit_lead",
+  "scoring_unit": "index points",
+  "spine": {
+    "file": "surface_heatflux_surveys.csv",
+    "rows": 24000,
+    "entity": "one row is one borehole or surface probe thermal flux measurement at a timestamped NZTM2000 coordinate",
+    "grain": "probe_station x survey_campaign",
+    "source": "synthetic"
+  },
+  "forum": "regulator_or_inspector",
+  "forcing_event": "statutory_or_regulatory_filing",
+  "org_family": "government_agency",
+  "world": {
+    "geography": "New Zealand",
+    "currency": "NZD",
+    "org_type": "regional environmental geoscience monitoring authority",
+    "invented_names": [
+      "Waikato Geothermal Integrity Directorate",
+      "Kauri Flats",
+      "Miro Basin",
+      "Rimu Terrace",
+      "Tawa Ridge"
+    ],
+    "people": [
+      "Patrick Shailer",
+      "Kaia Turner",
+      "Rachel Simonsen",
+      "Blake Muir"
+    ]
+  },
+  "deliverables": [
+    "caprock_anomaly_flags_2027.csv",
+    "waikato_caprock_integrity_audit.xlsx",
+    "caprock_integrity_board_brief.pptx"
+  ],
+  "opening_move": "question-first",
+  "question_form": "which",
+  "driver": "Three orthogonal physical inverse problems on disjoint measurement systems (macroscopic block-support regularization of a skewed spatial field, phase-separation-invariant hyperbolic compositional unmixing, and 3D directional-cosine tensor deviatoric inversion) multiply into a dimensionless threshold index, so standard point/smoothed spatial predictions, raw-concentration regressions, and scalar or 2D directional summaries invert the flagged set.",
+  "driver_concrete": "Each geothermal compartment's 2027 Caprock Integrity Anomaly Index multiplies its 400m block-regularized 95th-percentile conductive heat flux (W/m^2), boiling-invariant pre-flash deep-brine intrusion fraction, and 3D octahedral deviatoric shear strain rate (microstrain/yr) against statutory norms; standard Kriging smoothing, raw-ion NNLS, and scalar borehole RMS flip Kauri Flats and Miro Basin out and Rimu Terrace and Tawa Ridge in.",
+  "stump": "The reflex route flags Rimu Terrace (Phi = 1.484) and Tawa Ridge (Phi = 2.011) while clearing Kauri Flats (0.361) and Miro Basin (0.471) because Kriging smoothing deflates Kauri Flats' 400m block tail, raw-ion NNLS mistakes Tawa Ridge's 45% steam flashing for deep brine, and scalar borehole RMS cancels Miro Basin's pure shear while counting Rimu Terrace's isotropic compaction as shear.",
+  "answer_shape": "flagged-set",
+  "weight": "hard-to-measure",
+  "chain_signature": [
+    "missingness-measurement",
+    "modeling",
+    "decomposition-attribution",
+    "validation",
+    "uncertainty",
+    "synthesis"
+  ],
+  "results": "R1 2027 400m block Q95 conductive heat flux per compartment (W/m^2), R2 nested 400m cluster dispersion verification ratio, R3 2027 pre-flash deep-brine mass intrusion fraction per compartment, R4 quartz-enthalpy steam-fraction closure check, R5 3D octahedral deviatoric shear strain rate per compartment (microstrain/yr), R6 2027 Caprock Integrity Anomaly Index and mandatory curtailment flag set.",
+  "one_fact_test": "Naming any one physical mechanism (block-support spatial regularization, steam-flashing hyperbolic unmixing, or 3D borehole tensor projection) rescues at most 4 of 12 graded figures (1/3) and still leaves 4 dependent estimation steps per mechanism.",
+  "strategy_label": "UNTESTED",
+  "mechanism_source": "design_note",
+  "differentiation": {},
+  "lineage": [],
+  "notes": "Fresh Level 5 Physical & Environmental Sciences anomaly-detection architecture with zero OS-55 closed strategies and zero overlap with task1.",
+  "skeleton": {
+    "decision_form": "per_unit_diagnosis",
+    "combination_structure": "multiplicative_or_ratio_composition",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+      "spatial_support_regularization_bias",
+      "geochemical_boiling_hyperbolic_unmixing",
+      "tensorial_strain_projection_and_norm_bias"
+    ],
+    "mechanisms": [
+      "lognormal_400m_block_variogram_regularization",
+      "steam_flashing_langmuir_hyperbolic_clr_unmixing",
+      "deviated_borehole_3d_octahedral_shear_tensor"
+    ],
+    "detection": [
+      "second_source_at_other_grain",
+      "conservation_residual_sign",
+      "layout_or_physics"
+    ],
+    "moves": [
+      "lognormal_change_of_support_variogram",
+      "boiling_invariant_hyperbolic_logratio_mle",
+      "secular_3d_strain_tensor_deviatoric_inversion"
+    ],
+    "file_roles": [
+      "governing_standard",
+      "primary_record",
+      "second_grain_source",
+      "reference_register",
+      "exogenous_long_record",
+      "unused_distractor"
+    ]
+  },
+  "registered": "2026-12-16T23:51:22Z",
+  "shell": {
+    "question form": "which",
+    "second-sentence opener": "dispatch",
+    "deliverable set": "csv+pptx+xlsx"
+  }
+}

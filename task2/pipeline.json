@@ -1,0 +1,58 @@
+{
+  "task": "task2",
+  "status": "READY",
+  "stage": 5,
+  "doctrine": "throughout",
+  "v4_hardened": true,
+  "domain": "physical-environmental-sciences",
+  "subdomain": "inverse-problems-data-assimilation",
+  "objective": "anomaly-detection",
+  "architecture": 1,
+  "loops": 0,
+  "call": "Flag Kauri Flats and Miro Basin for mandatory 2027 injection curtailment",
+  "chain": "R1 (25, hard: S1) + R2 (25, hard: S2) + R3 (25, hard: S3) + REC (15) + IF (10) = 100",
+  "precut": {
+    "exit": 0,
+    "date": "2026-12-16"
+  },
+  "template_check": {
+    "exit": 0,
+    "blocks": 0,
+    "date": "2026-12-16"
+  },
+  "effort": {
+    "exit": 0,
+    "careful_score": 10.0,
+    "date": "2026-12-16"
+  },
+  "leak": {
+    "mechanical": "REVIEW",
+    "reader": "CLEAN",
+    "pass": 1,
+    "date": "2026-12-16"
+  },
+  "duplicate_check": {
+    "heart": "PASS",
+    "surface": "PASS",
+    "date": "2026-12-16"
+  },
+  "judge": {
+    "mode": "determinism",
+    "verdict": "DETERMINISTIC",
+    "disposition": "FIX_NOW",
+    "fix_applied": true,
+    "pass": 1,
+    "report": "determinism_check_report.md",
+    "date": "2026-12-16"
+  },
+  "holistic": null,
+  "runs": {
+    "files": [],
+    "history": []
+  },
+  "returned": [],
+  "prompt_rewritten": false,
+  "approved": false,
+  "submitted": false,
+  "resume": "READY for author voice rewrite (voice-check.py task2 --rewrite) and platform upload"
+}

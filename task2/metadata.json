@@ -1,0 +1,130 @@
+{
+  "task": "task2",
+  "organization": "Waikato Geothermal Integrity Directorate",
+  "as_of": "2026-12-31",
+  "decision": "Identify which Waikato geothermal injection compartments exceed the 1.00 caprock integrity anomaly index for the 2027 operating season and require mandatory curtailment",
+  "deliverables": [
+    "caprock_anomaly_flags_2027.csv",
+    "waikato_caprock_integrity_audit.xlsx",
+    "caprock_integrity_board_brief.pptx"
+  ],
+  "distractor_files": [
+    "regional_rainfall_normals_2015_2026.xlsx",
+    "seismic_station_maintenance_log.txt"
+  ],
+  "stated_inputs": [
+    1.0,
+    1.0,
+    12.0,
+    0.15,
+    45.0,
+    400,
+    4000,
+    4.5,
+    4.5,
+    22.4,
+    1.012,
+    2,
+    36,
+    100
+  ],
+  "field_terms": [
+    "caprock",
+    "geothermal",
+    "injection compartment",
+    "heat flux",
+    "deep brine",
+    "weir-box",
+    "quartz enthalpy",
+    "NZTM2000",
+    "magnetic declination",
+    "deviatoric shear",
+    "octahedral"
+  ],
+  "files": [
+    {
+      "file": "caprock_integrity_protocol_2027.pdf",
+      "source": "Waikato Geothermal Integrity Directorate",
+      "pull_date": "2026-12-17",
+      "license": "Statutory protocol (proprietary simulation)",
+      "how_made": "Generated via officepdf.py from statutory standard"
+    },
+    {
+      "file": "operating_plan_notice_2027.pdf",
+      "source": "Waikato Geothermal Integrity Directorate",
+      "pull_date": "2026-12-21",
+      "license": "Statutory notice (proprietary simulation)",
+      "how_made": "Generated via officepdf.py from operating season schedule"
+    },
+    {
+      "file": "surface_heatflux_surveys.csv",
+      "source": "Waikato Field Thermal Survey Contractors",
+      "pull_date": "2026-12-31",
+      "license": "Internal field archive (proprietary simulation)",
+      "how_made": "Simulated multi-campaign surface probe measurements with NZTM datum offsets"
+    },
+    {
+      "file": "compliance_grid_registry.sqlite",
+      "source": "Waikato GIS and Spatial Compliance Store",
+      "pull_date": "2026-12-26",
+      "license": "Internal GIS archive (proprietary simulation)",
+      "how_made": "Spatial database of regulated compartments, square grid blocks, multi-scale probe clusters, and contractor offsets"
+    },
+    {
+      "file": "aquifer_water_chemistry_2023_2026.csv",
+      "source": "Waikato Regional Analytical Laboratories",
+      "pull_date": "2026-12-31",
+      "license": "Internal lab archive (proprietary simulation)",
+      "how_made": "Simulated multi-lab water chemistry aliquots across shallow monitoring wells"
+    },
+    {
+      "file": "endmember_reference_assays.xlsx",
+      "source": "Waikato Hydrogeochemistry Reference Lab",
+      "pull_date": "2026-12-24",
+      "license": "Internal lab reference (proprietary simulation)",
+      "how_made": "Multi-sheet Excel archive of compartment end-members, molar conversions, and well registry"
+    },
+    {
+      "file": "weirbox_enthalpy_logs.tsv",
+      "source": "Waikato Field Weir-Box Telemetry Desk",
+      "pull_date": "2026-12-29",
+      "license": "Internal telemetry archive (proprietary simulation)",
+      "how_made": "Tab-delimited quartz-silica enthalpy and steam-fraction field logs"
+    },
+    {
+      "file": "borehole_strain_telemetry.ndjson",
+      "source": "Waikato Optical-Fiber Geomechanics Network",
+      "pull_date": "2026-12-30",
+      "license": "Internal telemetry archive (proprietary simulation)",
+      "how_made": "Monthly NDJSON uniaxial strain readings across deviated caprock boreholes"
+    },
+    {
+      "file": "borehole_survey_orientations.xml",
+      "source": "Waikato Directional Drilling Survey Registry",
+      "pull_date": "2026-12-27",
+      "license": "Internal engineering archive (proprietary simulation)",
+      "how_made": "XML directional survey registry with magnetic azimuths and inclination angles"
+    },
+    {
+      "file": "thermoelastic_ground_temp.log",
+      "source": "Waikato Reference Soil Temperature Station",
+      "pull_date": "2026-12-28",
+      "license": "Internal telemetry archive (proprietary simulation)",
+      "how_made": "Semicolon-delimited monthly shallow soil temperature reference log"
+    },
+    {
+      "file": "regional_rainfall_normals_2015_2026.xlsx",
+      "source": "Waikato Catchment Hydrology Archive",
+      "pull_date": "2026-12-22",
+      "license": "Internal meteorological copy (proprietary simulation)",
+      "how_made": "Monthly regional catchment rainfall normals workbook"
+    },
+    {
+      "file": "seismic_station_maintenance_log.txt",
+      "source": "Waikato Broadband Seismic Array Operations",
+      "pull_date": "2026-12-23",
+      "license": "Internal operations log (proprietary simulation)",
+      "how_made": "Plain-text surface seismometer field maintenance tickets"
+    }
+  ]
+}
