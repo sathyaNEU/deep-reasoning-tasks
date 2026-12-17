@@ -1,136 +1,200 @@
 {
   "task": "task1",
   "project": "sulfur",
-  "architecture": "v1",
-  "drawn": "2026-12-16",
-  "slot_note": "Level 5 quantitative finance gross exposure multiple optimization across three independent all-hard steps",
+  "architecture": "v2",
+  "drawn": "2026-12-17",
+  "slot_note": "Level 5 quantitative finance strategic mandate capital-efficiency selection across three brand-new independent all-hard econometric steps (re-root after Arch 1 Run 1 cracked Steps 2-3 via R17/R18)",
   "domain": "quantitative-finance",
   "subdomain": "portfolio-construction-risk",
-  "niche": "systematic equity-neutral gross exposure multiple sizing across dynamic valuation-carry alpha, ETF co-holding market impact, and prime-brokerage margin escalation",
+  "niche": "pension cooperative strategic growth-mandate selection via forward risk-adjusted return on stress capital across inelastic institutional equity clearing, heteroskedastic cross-market rate duration, and affine-SDF private-buyout cash-flow valuation",
   "objective": "opportunity-sizing-decision",
-  "shape": "04",
-  "decision_type": "dial_setting",
+  "shape": "18",
+  "decision_type": "pick_one_of_n",
   "answer_unit": "named_option",
-  "answer": "2.5x gross exposure multiple (707.8 bps/yr expected net economic surplus)",
-  "answer_source": "generator/core.py V(L) maximization across {1.5x, 2.0x, 2.5x, 3.0x, 3.5x}",
+  "answer": "Hedged Multi-Factor Equity mandate (RAROC 69.28 bps/yr per 1% stress capital vs runner-up Buyout Expansion 60.15)",
+  "answer_source": "generator/core.py non-additive RAROC_k ranking across four candidate 2027 strategic restructuring mandates",
   "gap": [
-    "objective",
-    "time"
+    "time",
+    "population"
   ],
   "pattern": [
     "none"
   ],
   "generators": [
-    "G16",
+    "G13",
     "G17",
-    "G2"
+    "G1"
   ],
-  "gate_g": "method_or_model_selection",
-  "calibration_form": "existing_book_actuals",
-  "stump_strategy": "forecast_method_backtest",
+  "gate_g": "decomposition_attribution",
+  "calibration_form": "settled_transaction_ledger",
+  "stump_strategy": "decomposition_attribution",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "filed_standard",
+  "context_artifact": "close_out_summary",
   "stump_class": "analytical",
-  "analyst_test": "After cleaning corporate-action return bases, multi-currency execution notionals, and multi-sheet margin books, a careful but hurried analyst fits standard panel fixed effects on carry returns, non-network OLS or spatial-error GLS on execution shortfall, and pooled or random-effects ordered logit on margin tiers, landing on 3.5x gross exposure instead of 2.5x.",
-  "domain_test": "Sizing a systematic fund's gross exposure multiple requires correcting Stambaugh-Nickell predictive-regression bias where price sits in both return numerator and yield denominator, inverting simultaneous ETF-arbitrage co-holding impact cascades separately from passive ETF flows, and estimating ordered prime-brokerage margin-tier escalation without Neyman-Scott incidental-parameters inflation; swapping nouns into another field breaks all three financial market mechanisms.",
-  "layer2_family": "estimation_fit",
-  "layer2_pattern": "own:stambaugh_sarar_cre_quant_dial",
+  "analyst_test": "After cleaning FX-denominated holdings, European trading-holiday rate alignments, and multi-sheet carried-interest private cash flows, a careful but hurried analyst fits holdings OLS or lagged-price 2SLS on equity weights, pooled or policy-day OLS on rate sensitivity, and Kaplan-Schoar PME or 4-lag Dimson NAV beta on private buyout funds, recommending Buyout Expansion or Unhedged Balanced instead of Hedged Multi-Factor Equity.",
+  "domain_test": "Selecting Limmat Vorsorge Cooperative's 2027 strategic restructuring mandate turns on Koijen-Yogo institutional equity market-clearing elasticity across passive indexers and active funds, Rigobon multi-regime heteroskedastic separation of sovereign-rate duration from intraday flight-to-safety feedback, and Korteweg-Nagel exponential-affine SDF valuation of levered private-buyout cash flows against smoothed interim NAV appraisals; swapping nouns into retail or healthcare breaks every financial market equilibrium and no-arbitrage Euler law.",
+  "layer2_family": "field_method",
+  "layer2_pattern": "own:koijen_yogo_rigobon_gpme_raroc",
   "layer1": [
-    "corporate-action split and dividend total-return basis adjustment in sleeve_carry_returns_2022_2026.csv",
-    "multi-currency ADR and local-equity notional conversion to USD with mid-2024 OMS shortfall-unit cutover (decimal vs bps) in execution_parent_orders_2023_2026.csv",
-    "multi-sheet prime-brokerage stress-episode consolidation with CUSIP-to-book reconciliation in pb_margin_stress_history.xlsx",
-    "two unlabelled financial distractors in XML and TSV (regulatory_form_pf_filings_2024_2025.xml and prime_broker_stock_loan_rebates_2026.tsv)"
+    "multi-currency CHF/EUR/USD institutional holdings conversion and share-split basis alignment in institutional_holdings_2023_2026.csv",
+    "Zurich vs Eurozone trading-holiday settlement alignment and clean-vs-dirty sovereign yield basis reconciliation in daily_cross_asset_returns_2019_2026.csv",
+    "multi-sheet private-buyout administrator cutover key reconciliation and gross-vs-net carried-interest distribution netting in private_buyout_cashflows_1981_2025.xlsx",
+    "two unlabelled Swiss pension regulatory distractors in XML and JSON (bvg_actuarial_solvency_filings_2024_2025.xml and swiss_real_estate_appraisal_index_2026.json)"
   ],
-  "stakeholder_role": "Investment Committee",
-  "role_family": "portfolio_manager",
-  "scoring_unit": "index points",
+  "stakeholder_role": "Quantitative Investment Research Desk",
+  "role_family": "research_desk",
+  "scoring_unit": "other",
   "spine": {
-    "file": "execution_parent_orders_2023_2026.csv",
-    "rows": 28800,
-    "entity": "one row is one equity parent execution order in a quarterly rebalance wave",
-    "grain": "equity x parent_order x rebalance_wave",
+    "file": "institutional_holdings_2023_2026.csv",
+    "rows": 35000,
+    "entity": "one row is one institutional fund holding in one liquid equity at one quarter-end",
+    "grain": "fund x equity x quarter",
     "source": "synthetic"
   },
-  "forum": "committee_or_panel",
-  "forcing_event": "budget_or_appropriation",
-  "org_family": "financial_institution",
+  "forum": "trustees_or_governors",
+  "forcing_event": "vote_or_meeting",
+  "org_family": "cooperative_or_member_body",
   "world": {
-    "geography": "United States",
-    "currency": "USD",
-    "org_type": "systematic multi-strategy equity asset manager",
+    "geography": "Switzerland",
+    "currency": "CHF",
+    "org_type": "member-owned institutional pension cooperative",
     "invented_names": [
-      "Vespera Quantitative Partners"
+      "Limmat Vorsorge Cooperative"
     ],
     "people": [
-      "Bianca Lee",
-      "Tanner Alvarado",
-      "Keith Schwartz"
+      "Tiziana Hunziker",
+      "Marcello Hirt",
+      "Gabriele Fischer"
     ]
   },
   "deliverables": [
-    "vespera_2027_exposure_outputs.csv",
-    "vespera_2027_exposure_model.xlsx"
+    "limmat_2027_mandate_analysis.xlsx",
+    "limmat_2027_trustee_briefing.pptx"
   ],
   "opening_move": "question-first",
-  "question_form": "what",
-  "driver": "The optimal discrete operating dial is fixed by combining three independent structural estimators on disjoint archives: removing finite-horizon negative innovation-correlation bias in a persistent predictive panel, separating endogenous multi-hop network propagation from shared network disturbances via simultaneous-equation MLE or multi-hop IV, and separating correlated unit heterogeneity from incidental-parameters inflation in a short ordered-response panel.",
-  "driver_concrete": "Vespera's optimal 2027 gross exposure multiple (2.5x vs naive 3.5x and over-corrected 2.0x) turns jointly on Amihud-Hurvich dynamic-panel alpha yield (642.5 bps/yr), SARAR/GS2SLS ETF co-holding equilibrium execution impact (140.9 bps/yr at 1.0x^1.5), and Chamberlain-Mundlak CRE/BUC ordered margin-escalation charges (540.7 bps/yr at 3.5x).",
-  "stump": "Standard panel fixed effects on carry alpha, non-network OLS or pure spatial-error GLS on execution shortfall, and pooled or random-effects ordered logit on margin tiers recommend 3.5x gross exposure (while concentrated SAR-MLE and unconditional FE ordered logit over-correct to 2.0x), missing the true 2.5x optimum.",
-  "answer_shape": "scenarios-flip",
-  "weight": "modeling",
+  "question_form": "which",
+  "driver": "The winning strategic capital restructuring mandate is pinned by a non-additive Risk-Adjusted Return on Stress Capital ratio combining three disjoint financial-econometrics identifications: inverting simultaneous institutional equity market clearing via counterfactual mandate-universe capacity, separating bidirectional intraday sovereign-rate and portfolio feedback through multi-regime second-moment covariance joint diagonalization, and valuing levered illiquid fund cash flows through a public-market exponential-affine stochastic discount factor rather than beta-one PME or damped interim NAV appraisals.",
+  "driver_concrete": "Limmat Vorsorge Cooperative's 2027 mandate choice (Hedged Multi-Factor Equity at RAROC 69.28 vs Buyout Expansion 60.15, Core Equity Tilt 58.73, and Unhedged Balanced 38.05) depends jointly on Koijen-Yogo active demand elasticity (0.5446) and basket clearing impact (38.96 bps per CHF 100M), Rigobon 4-regime structural rate sensitivity (-4.841) and 21-day 99% rate-stress capital ratio (8.091%), and Korteweg-Nagel affine-SDF GPME multiple (0.9510) and forward 2027 net buyout alpha (-141.6 bps/yr).",
+  "stump": "Holdings OLS or lagged-price 2SLS on equity demand (which win 5-fold CV while inflating price impact nearly 2x), pooled or policy-day OLS on sovereign-rate duration (which win 5-fold CV while understating stress capital 4.5x to 10x), and beta=1 Kaplan-Schoar PME or 4-lag Dimson NAV beta on private buyout funds (which pass NAV R-squared checks while inflating forward alpha by +329 to +449 bps/yr) flip the recommendation to Buyout Expansion, Unhedged Balanced, or Core Equity Tilt.",
+  "answer_shape": "allocation-sensitivity",
+  "weight": "allocation",
   "chain_signature": [
-    "forecasting",
-    "modeling",
     "modeling",
     "validation",
+    "uncertainty",
+    "decomposition-attribution",
     "synthesis"
   ],
-  "results": "R1 predictive carry slope b_carry (113.7 bps/unit) and 2027 forward signal alpha yield (642.5 bps/yr), R2 ETF co-holding cascade parameter rho (0.511) and equilibrium execution impact kappa_eq (140.9 bps/yr), R3 structural margin-tier leverage sensitivity theta (2.197) and expected 3.5x margin escalation charge (540.7 bps/yr), R4 2027 optimal gross exposure multiple 2.5x (Combine recommendation)",
-  "one_fact_test": "Telling a solver about any single step's mechanism leaves an afternoon of multi-record structural estimation and rescues at most 2 of 6 graded figures (one-third of step weight) while the other two hard steps still force a wrong exposure multiple.",
+  "results": "R1 active institutional equity price elasticity (0.5446) and equilibrium 2027 basket clearing price impact (38.96 bps per CHF 100M), R2 structural sovereign-rate sensitivity (-4.841) and 2027 21-day 99% structural rate-stress capital ratio (8.091%), R3 historical private buyout GPME multiple (0.9510) and forward 2027 risk-adjusted net buyout alpha (-141.6 bps/yr), R4 winning 2027 strategic mandate Hedged Multi-Factor Equity (Combine RAROC recommendation)",
+  "one_fact_test": "Telling a solver any single step's financial-econometrics mechanism still leaves four dependent multi-record estimation steps and rescues at most 2 of 6 graded figures (25 points) while every coded one-fact shortcut (pooled KY-IV without investor-class clearing, 2-regime Rigobon-Sack ratio without alpha feedback, linear IRR-on-market OLS) keeps 0% of its step.",
   "strategy_label": "WORKS",
   "mechanism_source": "design_note",
   "differentiation": {},
-  "lineage": [],
-  "notes": "Three brand-new quantitative-finance-native lessons registered in skeleton_vocab.json; zero OS-55 closed strategies; policy_dial_or_rule_optimization with 6 input file formats.",
+  "lineage": [
+    {
+      "architecture": "v1",
+      "drawn": "2026-12-16",
+      "fate": "retired after platform Run 1 scored 0.60 (Holistic Audit v6 score 2/5, route REDESIGN): Step 1 Stambaugh-Nickell stumped Run 1 completely, but Steps 2 and 3 were cracked via R17 spatial 2SLS + Leontief inverse and R18 48-node GH Chamberlain-Mundlak CRE ordered logit",
+      "shape": "04",
+      "decision_type": "dial_setting",
+      "gap": [
+        "objective",
+        "time"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "generators": [
+        "G16",
+        "G17",
+        "G2"
+      ],
+      "gate_g": "method_or_model_selection",
+      "stump_strategy": "forecast_method_backtest",
+      "driver": "The optimal discrete operating dial is fixed by combining three independent structural estimators on disjoint archives: removing finite-horizon negative innovation-correlation bias in a persistent predictive panel, separating endogenous multi-hop network propagation from shared network disturbances via simultaneous-equation MLE or multi-hop IV, and separating correlated unit heterogeneity from incidental-parameters inflation in a short ordered-response panel.",
+      "skeleton": {
+        "decision_form": "dial_or_cap_setting",
+        "combination_structure": "policy_dial_or_rule_optimization",
+        "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+        "lessons": [
+          "stambaugh_panel_predictive_bias",
+          "etf_coholding_cascade_vs_flow_shock",
+          "margin_tier_incidental_parameters_bias"
+        ],
+        "mechanisms": [
+          "predetermined_carry_spread_stambaugh_nickell_panel",
+          "sarar_leontief_etf_arbitrage_vs_passive_flow",
+          "short_t_ordered_margin_tier_neyman_scott_vs_cre"
+        ],
+        "detection": [
+          "naive_depends_on_what_it_should_not",
+          "layout_or_physics",
+          "residual_by_subgroup"
+        ],
+        "moves": [
+          "amihud_hurvich_dynamic_panel_iv",
+          "sarar_mle_and_multihop_gs2sls",
+          "cre_gauss_hermite_and_buc_ologit"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "quotes_or_costs",
+          "schedule_or_plan",
+          "unused_distractor"
+        ]
+      }
+    }
+  ],
+  "notes": "Full re-root to Architecture 2 after Arch 1 Run 1 cracked Steps 2-3 via R17/R18. Three brand-new quant-finance lessons (Koijen-Yogo demand-system market clearing, Rigobon 4-regime heteroskedastic hedge identification, Korteweg-Nagel affine-SDF private cash-flow GPME) with non-additive RAROC multiplicative/ratio composition, 6+ file formats, xlsx+pptx deliverables, Swiss pension cooperative world, and zero OS-55 or Arch 1 overlap.",
   "skeleton": {
-    "decision_form": "dial_or_cap_setting",
-    "combination_structure": "policy_dial_or_rule_optimization",
-    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "decision_form": "pick_one_of_few_options",
+    "combination_structure": "multiplicative_or_ratio_composition",
+    "answer_pattern": "naive_leader_drops_winner_climbs",
     "lessons": [
-      "stambaugh_panel_predictive_bias",
-      "etf_coholding_cascade_vs_flow_shock",
-      "margin_tier_incidental_parameters_bias"
+      "inelastic_demand_system_market_clearing",
+      "heteroskedastic_simultaneous_hedge_identification",
+      "affine_sdf_private_cashflow_valuation"
     ],
     "mechanisms": [
-      "predetermined_carry_spread_stambaugh_nickell_panel",
-      "sarar_leontief_etf_arbitrage_vs_passive_flow",
-      "short_t_ordered_margin_tier_neyman_scott_vs_cre"
+      "koijen_yogo_counterfactual_mandate_universe_clearing",
+      "rigobon_four_regime_second_moment_diagonalization",
+      "korteweg_nagel_affine_sdf_euler_gpme_valuation"
     ],
     "detection": [
-      "naive_depends_on_what_it_should_not",
-      "layout_or_physics",
-      "residual_by_subgroup"
+      "second_source_at_other_grain",
+      "naive_ignores_what_it_should_depend_on",
+      "conservation_residual_sign"
     ],
     "moves": [
-      "amihud_hurvich_dynamic_panel_iv",
-      "sarar_mle_and_multihop_gs2sls",
-      "cre_gauss_hermite_and_buc_ologit"
+      "koijen_yogo_mandate_universe_iv_clearing",
+      "rigobon_multiregime_covariance_diagonalization",
+      "korteweg_nagel_affine_sdf_gpme"
     ],
     "file_roles": [
       "governing_standard",
       "primary_record",
-      "second_grain_source",
-      "quotes_or_costs",
-      "schedule_or_plan",
+      "reference_register",
+      "calendar_or_closures",
+      "exogenous_long_record",
+      "shortlist_or_candidates",
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-16T23:31:27Z",
+  "registered": "2026-12-17T17:57:09Z",
   "shell": {
-    "question form": "what",
-    "second-sentence opener": "the",
-    "deliverable set": "csv+xlsx"
-  }
+    "question form": "which",
+    "second-sentence opener": "report",
+    "deliverable set": "pptx+xlsx"
+  },
+  "lineage_shells": [
+    {
+      "question form": "what",
+      "second-sentence opener": "the",
+      "deliverable set": "csv+xlsx"
+    }
+  ]
 }
