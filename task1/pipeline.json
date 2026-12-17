@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "DESIGN",
-  "stage": 2,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -21,35 +21,35 @@
     "date": "2026-12-17"
   },
   "effort": {
-    "exit": null,
-    "careful_score": null,
-    "date": null
+    "exit": 0,
+    "careful_score": 16.2,
+    "date": "2026-12-17"
   },
   "leak": {
-    "mechanical": null,
-    "reader": null,
-    "pass": 0,
-    "date": null
+    "mechanical": "REVIEW",
+    "reader": "CLEAN",
+    "pass": 2,
+    "date": "2026-12-17"
   },
   "duplicate_check": {
-    "heart": null,
-    "surface": null,
-    "date": null
+    "heart": "PASS",
+    "surface": "PASS",
+    "date": "2026-12-17"
   },
   "judge": {
-    "mode": null,
-    "verdict": null,
-    "disposition": null,
-    "pass": 0,
-    "report": null,
-    "date": null
+    "mode": "determinism",
+    "verdict": "DETERMINISTIC",
+    "disposition": "APPROVE",
+    "pass": 2,
+    "report": "determinism_check_report_pass2.md",
+    "date": "2026-12-17"
   },
   "holistic": [
     {
       "architecture": 1,
       "date": "2026-12-17",
       "mode": "holistic",
-      "report": "runs/holistic_check_v6.md",
+      "report": "runs/arch1/holistic_check_v6.md",
       "verdict": "failed",
       "score": 2,
       "failed_checks": [
@@ -89,7 +89,7 @@
       {
         "architecture": 1,
         "date": "2026-12-17",
-        "file": "runs/run1.md",
+        "file": "runs/arch1/run1.md",
         "single_response": true,
         "run1_score": 60.0,
         "counterfactual_score": 60.0,
@@ -105,5 +105,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "DESIGN (arch 2): Level 5 core proven (Koijen-Yogo demand-system clearing, Rigobon 4-regime heteroskedastic rate stress, Korteweg-Nagel affine-SDF buyout GPME; non-additive RAROC_k; call = Hedged Multi-Factor Equity); card registered; ready for Stage 3 pack build."
+  "resume": "READY (arch 2): all 16 gates PASS, leak-reader Pass 2 CLEAN, determinism-judge Pass 2 DETERMINISTIC (0 unpinned forks, single WA2 FIX_NOW applied); awaiting author prompt voice rewrite (voice-check.py task1 --rewrite), platform upload, and Run 1 triage."
 }

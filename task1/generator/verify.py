@@ -1,255 +1,338 @@
 #!/usr/bin/env python3
-"""task1/generator/verify.py: Independent end-to-end verifier reading ONLY target.zip,
-vespera_2027_exposure_golden.zip, and golden/ on its own standalone code path (imports
-nothing from core.py or build.py). Recomputes every graded figure from raw unzipped files
-and verifies exact agreement with golden CSV, golden XLSX, and figures.json."""
+"""task1 Architecture 2 independent verifier (verify.py).
+
+Reads ONLY the shipped archives (task1/target.zip, task1/limmat_2027_mandate_golden.zip,
+task1/submission.md, task1/prompt.txt) on a 100% independent code path sharing ZERO imports
+with generator/core.py or generator/build.py. Recomputes all three independent econometric
+steps from raw CSV/SQLite/JSON/TSV/XLSX/NDJSON files and verifies exact numerical agreement
+across the golden workbook, trustee slide deck, and submission.md.
+"""
 import csv
+import io
 import json
+import math
 import os
+import re
 import shutil
 import sqlite3
-import sys
 import tempfile
 import zipfile
 
 import numpy as np
 import openpyxl
+from pptx import Presentation
 from pypdf import PdfReader
-from scipy import optimize, special
+from scipy import optimize
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TASK_DIR = os.path.abspath(os.path.join(HERE, ".."))
-QUARTERS = ["2025-Q1", "2025-Q2", "2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"]
-DIALS = (1.5, 2.0, 2.5, 3.0, 3.5)
 
 
-def verify_step1(tdir):
-    sig = json.load(open(os.path.join(tdir, "signal_universe_2027.json"), encoding="utf-8"))
-    sids = [s["sleeve_id"] for s in sig["sleeves"]]
-    smap = {s: i for i, s in enumerate(sids)}
-    qmap = {q: t for t, q in enumerate(QUARTERS)}
-    N, T = len(sids), len(QUARTERS)
-    r = np.zeros((N, T))
-    x = np.zeros((N, T + 1))
-    with open(os.path.join(tdir, "sleeve_carry_returns_2022_2026.csv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            i, t, sp = smap[row["sleeve_id"]], qmap[row["quarter"]], int(row["subperiod_idx"])
-            r[i, t] += 4.0 * (float(row["price_return_bps"]) + float(row["corp_action_div_bps"]))
-            if sp == 1:
-                x[i, t] = float(row["carry_spread_open"])
-            if sp == 8:
-                x[i, t + 1] = float(row["carry_spread_close"])
-
-    # Standalone 2-step Arellano-Bond GMM + Amihud-Hurvich augmentation
-    dx_lag = np.diff(x[:, :-1], axis=1)
-    dx_nxt = np.diff(x[:, 1:], axis=1)
-    Z_list, y_list, x_list = [], [], []
-    for s in range(T - 1):
-        Z_list.append(x[:, :s + 1])
-        y_list.append(dx_nxt[:, s])
-        x_list.append(dx_lag[:, s])
-    m_dim = sum(z.shape[1] for z in Z_list)
-    Zy, Zx = np.zeros(m_dim), np.zeros(m_dim)
-    W1 = np.zeros((m_dim, m_dim))
-    off = np.cumsum([0] + [z.shape[1] for z in Z_list])
-    for s in range(T - 1):
-        a, b = off[s], off[s + 1]
-        Zy[a:b] = Z_list[s].T @ y_list[s]
-        Zx[a:b] = Z_list[s].T @ x_list[s]
-        W1[a:b, a:b] = 2.0 * (Z_list[s].T @ Z_list[s])
-        if s + 1 < T - 1:
-            c, d = off[s + 1], off[s + 2]
-            cr = -(Z_list[s].T @ Z_list[s + 1])
-            W1[a:b, c:d] = cr
-            W1[c:d, a:b] = cr.T
-    W1i = np.linalg.pinv(W1)
-    phi1 = float((Zx @ W1i @ Zy) / (Zx @ W1i @ Zx))
-    Gi = np.zeros((N, m_dim))
-    for s in range(T - 1):
-        a, b = off[s], off[s + 1]
-        Gi[:, a:b] = Z_list[s] * (y_list[s] - phi1 * x_list[s])[:, None]
-    W2i = np.linalg.pinv(Gi.T @ Gi)
-    phi = float((Zx @ W2i @ Zy) / (Zx @ W2i @ Zx))
-
-    x_lag = x[:, :-1]
-    v_aug = x[:, 1:] - phi * x_lag
-    xm = x_lag - x_lag.mean(axis=1, keepdims=True)
-    vm = v_aug - v_aug.mean(axis=1, keepdims=True)
-    rm = r - r.mean(axis=1, keepdims=True)
-    b_carry = float(np.linalg.lstsq(np.column_stack([xm.ravel(), vm.ravel()]), rm.ravel(), rcond=None)[0][0])
-    x_dev = float(sig["portfolio_carry_spread_dev_2026q4"])
-    alpha_2027 = float(np.mean(r)) + b_carry * float(np.mean([phi ** h for h in range(4)])) * x_dev
-    return b_carry, alpha_2027
-
-
-def verify_step2(tdir):
-    eqs, fx, adv, w27, q27 = [], {}, {}, [], []
-    turn = None
-    with open(os.path.join(tdir, "broker_fee_schedule.tsv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
-            eid = row["equity_id"]
-            eqs.append(eid)
-            fx[eid] = float(row["fx_to_usd"])
-            adv[eid] = float(row["adv_20d_usd_m"]) * 1e6
-            w27.append(float(row["target_weight_2027"]))
-            q27.append(float(row["ref_participation_1x"]))
-            turn = float(row["ref_turnover_1x"])
-    emap = {e: i for i, e in enumerate(eqs)}
-    N = len(eqs)
-    w27, q27 = np.array(w27), np.array(q27)
-
-    conn = sqlite3.connect(os.path.join(tdir, "etf_coholding_network.sqlite"))
-    W = np.zeros((N, N))
-    for s, d, wt in conn.execute("SELECT source_equity_id, peer_equity_id, overlap_weight FROM pairwise_overlap"):
-        W[emap[s], emap[d]] = float(wt)
+def _solve_step1_from_pack(tdir):
+    """Independent Koijen-Yogo (2019) estimation directly from SQLite + CSV + JSON."""
+    conn = sqlite3.connect(os.path.join(tdir, "mandate_charters_registry.sqlite"))
+    fund_cls = {r[0]: r[1] for r in conn.execute("SELECT fund_id, investor_class FROM fund_master")}
+    fx_rates = {(r[0], r[1]): float(r[2]) for r in conn.execute("SELECT quarter, currency, fx_to_chf FROM quarterly_fx_rates")}
+    aum_db = {(r[0], r[1]): float(r[2]) for r in conn.execute("SELECT fund_id, quarter, aum_chf_m FROM fund_aum_flows")}
+    elig_rows = list(conn.execute("SELECT fund_id, quarter, ticker FROM mandate_eligibility WHERE is_eligible=1"))
     conn.close()
 
-    rows = list(csv.DictReader(open(os.path.join(tdir, "execution_parent_orders_2023_2026.csv"), encoding="utf-8")))
-    waves = sorted({r["rebalance_wave"] for r in rows}, key=lambda w: int(w.split("-W")[1]))
-    wmap = {w: m for m, w in enumerate(waves)}
-    M = len(waves)
-    tot, sz, ss = np.zeros((M, N)), np.zeros((M, N)), np.zeros((M, N))
-    for row in rows:
-        m, i = wmap[row["rebalance_wave"]], emap[row["equity_id"]]
-        nu = float(row["order_notional_local"]) * fx[row["equity_id"]]
-        sf = float(row["impl_shortfall"]) * (10000.0 if row["oms_schema_ver"] == "OMS_v2.4" else 1.0)
-        tot[m, i] += nu
-        sz[m, i] += nu * float(row["intraday_vol_z"])
-        ss[m, i] += nu * sf
-    Q = tot / np.array([adv[e] for e in eqs])[None, :]
-    Z = sz / tot
-    S = ss / tot
+    with open(os.path.join(tdir, "equity_reallocation_baskets_2027.json"), encoding="utf-8") as fh:
+        bjson = json.load(fh)
+    tickers = [x["ticker"] for x in bjson["target_reallocation_basket_2027"]]
+    v27 = np.array([float(x["target_weight"]) for x in bjson["target_reallocation_basket_2027"]])
+    tkr_to_idx = {t: idx for idx, t in enumerate(tickers)}
 
-    eigW = np.linalg.eigvals(W)
-    WS, WQ, WZ = S @ W.T, Q @ W.T, Z @ W.T
-    ones = np.ones((M, N))
+    # Build counterfactual leave-one-out equal-weighted mandate-universe capacity instrument purely from SQLite
+    elig_count = {}
+    for fid, qtr, _ in elig_rows:
+        elig_count[(fid, qtr)] = elig_count.get((fid, qtr), 0) + 1
+    tot_cap = {}
+    for fid, qtr, tkr in elig_rows:
+        c = aum_db[(fid, qtr)] / (1.0 + elig_count[(fid, qtr)])
+        tot_cap[(qtr, tkr)] = tot_cap.get((qtr, tkr), 0.0) + c
 
-    def nll(p):
-        rho, lam = p
-        if abs(rho) >= 0.95 or abs(lam) >= 0.95:
-            return 1e18
-        Ay = S - rho * WS
-        BAy = Ay - lam * (Ay @ W.T)
-        X = np.column_stack([((1.0 - lam) * ones).ravel(), (Q - lam * WQ).ravel(), (Z - lam * WZ).ravel()])
-        y = BAy.ravel()
-        bt = np.linalg.lstsq(X, y, rcond=None)[0]
-        s2 = float(np.mean((y - X @ bt) ** 2))
-        return 0.5 * M * N * np.log(s2) - M * float(np.sum(np.log(np.abs(1.0 - rho * eigW))) + np.sum(np.log(np.abs(1.0 - lam * eigW))))
+    # Read institutional_holdings_2023_2026.csv
+    by_class_ft = {}
+    q4_H = {}
+    q4_ME = {}
+    q4_A = {}
+    with open(os.path.join(tdir, "institutional_holdings_2023_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            fid = row["fund_id"]
+            qtr = row["quarter"]
+            tkr = row["ticker"]
+            fx = fx_rates[(qtr, row["reporting_currency"])]
+            h_chf_m = (float(row["shares_held"]) * float(row["price_local"]) * fx) / 1e6
+            me_chf_m = float(row["shares_outstanding_m"]) * float(row["price_local"]) * fx
+            a_val = aum_db[(fid, qtr)]
+            w_in = h_chf_m / a_val
+            w0_i = float(row["outside_asset_share"])
+            y_val = math.log(w_in) - math.log(w0_i)
+            m_val = math.log(me_chf_m)
+            own_c = a_val / (1.0 + elig_count[(fid, qtr)])
+            z_val = math.log(max(tot_cap[(qtr, tkr)] - own_c, 1.0))
+            x_vec = [
+                float(row["book_to_market"]),
+                float(row["operating_profitability"]),
+                float(row["dividend_yield"]),
+                float(row["realized_vol"]),
+            ]
+            g = fund_cls[fid]
+            by_class_ft.setdefault(g, {}).setdefault((fid, qtr), []).append((y_val, m_val, z_val, x_vec))
+            if qtr == "2026-Q4":
+                q4_H[(fid, tkr)] = h_chf_m
+                q4_ME[tkr] = me_chf_m
+                q4_A[fid] = a_val
 
-    res = optimize.minimize(nll, [0.38, 0.48], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 600})
-    rho, lam = float(res.x[0]), float(res.x[1])
-    Ay = S - rho * WS
-    BAy = Ay - lam * (Ay @ W.T)
-    X = np.column_stack([((1.0 - lam) * ones).ravel(), (Q - lam * WQ).ravel(), (Z - lam * WZ).ravel()])
-    bq = float(np.linalg.lstsq(X, BAy.ravel(), rcond=None)[0][1])
-    Ainv = np.linalg.inv(np.eye(N) - rho * W)
-    kappa_eq = float(turn * (w27 @ (Ainv @ (bq * q27))))
-    return rho, kappa_eq
+    # Fit within-fund-quarter 2SLS by investor class
+    b0_by_cls = {}
+    for g, ft_map in by_class_ft.items():
+        ys, ms, zs, xs = [], [], [], []
+        for _, obs in ft_map.items():
+            if len(obs) < 6:
+                continue
+            arr_y = np.array([o[0] for o in obs])
+            arr_m = np.array([o[1] for o in obs])
+            arr_z = np.array([o[2] for o in obs])
+            arr_x = np.array([o[3] for o in obs])
+            ys.append(arr_y - arr_y.mean())
+            ms.append(arr_m - arr_m.mean())
+            zs.append(arr_z - arr_z.mean())
+            xs.append(arr_x - arr_x.mean(axis=0))
+        yv = np.concatenate(ys)
+        W_mat = np.column_stack([np.concatenate(ms), np.vstack(xs)])
+        Z_mat = np.column_stack([np.concatenate(zs), np.vstack(xs)])
+        coef = np.linalg.solve(Z_mat.T @ W_mat, Z_mat.T @ yv)
+        b0_by_cls[g] = float(coef[0])
+
+    # Invert full Q4 2026 80x80 market-clearing Jacobian
+    fids = sorted(q4_A.keys())
+    I_n, N_n = len(fids), len(tickers)
+    W_q4 = np.zeros((I_n, N_n))
+    A_q4 = np.zeros(I_n)
+    b0_vec = np.zeros(I_n)
+    ME_vec = np.array([q4_ME[t] for t in tickers])
+    for i, fid in enumerate(fids):
+        A_q4[i] = q4_A[fid]
+        b0_vec[i] = b0_by_cls[fund_cls[fid]]
+        for n, tkr in enumerate(tickers):
+            if (fid, tkr) in q4_H:
+                W_q4[i, n] = q4_H[(fid, tkr)] / A_q4[i]
+    Aw = A_q4[:, None] * W_q4
+    J_dem = np.diag((b0_vec[:, None] * Aw).sum(axis=0)) - (b0_vec[:, None] * Aw).T @ W_q4
+    M_mat = np.eye(N_n) - (J_dem / ME_vec[:, None])
+    dme = np.linalg.solve(M_mat, (100.0 * v27) / ME_vec)
+    c_imp = float(1e4 * np.sum(v27 * dme))
+    zeta_active = 1.0 - b0_by_cls["active_institutional"]
+    return zeta_active, c_imp, bjson["candidate_mandates"]
 
 
-def verify_step3(tdir):
-    tar = json.load(open(os.path.join(tdir, "pb_haircut_tariff_2027.json"), encoding="utf-8"))
-    costs = np.array([float(tar["tier_annual_charge_bps"][str(k)]) for k in range(4)])
-    v27 = float(tar["expected_stress_vol_regime_2027"])
-    bids = [b["book_id"] for b in tar["book_baselines_2027"]]
-    bmap = {b: i for i, b in enumerate(bids)}
-    zbase = np.array([float(b["z_base_2027"]) for b in tar["book_baselines_2027"]])
-    N, T = len(bids), 3
+def _solve_step2_from_pack(tdir):
+    """Independent Rigobon (2003) 4-regime heteroskedastic MLE directly from CSV + TSV + JSON."""
+    with open(os.path.join(tdir, "stress_capital_framework_2027.json"), encoding="utf-8") as fh:
+        fw = json.load(fh)
+    w_map = {x["sleeve_code"]: float(x["composite_weight"]) for x in fw["sub_sleeve_composite_weights"]}
+    z99 = float(fw["normal_quantile_z99"])
+    h_days = int(fw["stress_horizon_trading_days"])
 
-    wb = openpyxl.load_workbook(os.path.join(tdir, "pb_margin_stress_history.xlsx"), read_only=True, data_only=True)
-    cmap = {str(r[1]): str(r[0]) for r in wb["Book_Registry"].iter_rows(min_row=2, values_only=True)}
-    z, v, Y = np.zeros((N, T)), np.zeros((N, T)), np.zeros((N, T), dtype=int)
-    for ti, sh in enumerate(["Ep_2024Q3", "Ep_2025Q2", "Ep_2026Q1"]):
-        ws = wb[sh]
-        hdr = next(ws.iter_rows(min_row=1, max_row=1, values_only=True))
-        ic = (str(hdr[0]) == "cusip_code")
-        for r in ws.iter_rows(min_row=2, values_only=True):
-            i = bmap[cmap[str(r[0])] if ic else str(r[0])]
-            z[i, ti], v[i, ti], Y[i, ti] = float(r[2]), float(r[3]), int(r[4])
+    cal_reg = {}
+    with open(os.path.join(tdir, "central_bank_and_earnings_calendar.tsv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh, delimiter="\t"):
+            if row["trading_day_status"] == "OPEN":
+                cal_reg[row["trade_date"]] = row["calendar_regime"]
+
+    daily_r = {}
+    daily_y1 = {}
+    daily_c = {}
+    with open(os.path.join(tdir, "daily_cross_asset_returns_2019_2026.csv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["trading_day_status"] != "OPEN":
+                continue
+            d = row["trade_date"]
+            sc = row["sleeve_code"]
+            daily_r[d] = daily_r.get(d, 0.0) + w_map[sc] * float(row["sleeve_return_pct"])
+            y1_raw = float(row["sovereign_10y_yield_change"])
+            daily_y1[d] = (y1_raw / 100.0) if row["yield_quote_unit"] == "bps" else y1_raw
+            daily_c[d] = float(row["global_macro_factor"])
+
+    dates = sorted(daily_r.keys())
+    assert len(dates) == 2000, f"Expected 2,000 active trading days, got {len(dates)}"
+    y1 = np.array([daily_y1[d] for d in dates])
+    y2 = np.array([daily_r[d] for d in dates])
+    cm = np.array([daily_c[d] for d in dates])
+    reg_list = ["Normal", "Policy_Auction", "Earnings_Peak", "Macro_CPI_QuarterEnd"]
+    reg = np.array([reg_list.index(cal_reg[d]) for d in dates])
+
+    # Partial out global macro factor
+    Z = np.column_stack([np.ones(len(y1)), cm])
+    u1 = y1 - Z @ np.linalg.lstsq(Z, y1, rcond=None)[0]
+    u2 = y2 - Z @ np.linalg.lstsq(Z, y2, rcond=None)[0]
+
+    covs = {s: np.cov(np.column_stack([u1[reg == s], u2[reg == s]]), rowvar=False, ddof=1) for s in range(4)}
+    cnts = {s: int(np.sum(reg == s)) for s in range(4)}
+
+    def nll(theta):
+        a, b = theta
+        dv = 1.0 - a * b
+        if dv <= 0.05:
+            return 1e12
+        A = np.array([[1.0, -a], [-b, 1.0]])
+        tot = 0.0
+        for s in range(4):
+            S = A @ covs[s] @ A.T
+            if S[0, 0] <= 1e-12 or S[1, 1] <= 1e-12:
+                return 1e12
+            tot += cnts[s] * (0.5 * math.log(S[0, 0]) + 0.5 * math.log(S[1, 1]) - math.log(abs(dv)))
+        return float(tot)
+
+    res = optimize.minimize(nll, x0=[0.09, -5.0], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-9, "maxiter": 5000})
+    res = optimize.minimize(nll, x0=res.x, method="BFGS")
+    alpha_hat, beta_hat = float(res.x[0]), float(res.x[1])
+    A_hat = np.array([[1.0, -alpha_hat], [-beta_hat, 1.0]])
+    sig1_pol = math.sqrt(float((A_hat @ covs[1] @ A_hat.T)[0, 0]))
+    rc_rate = z99 * math.sqrt(h_days) * abs(beta_hat / (1.0 - alpha_hat * beta_hat)) * sig1_pol
+    return beta_hat, rc_rate
+
+
+def _solve_step3_from_pack(tdir):
+    """Independent Korteweg-Nagel (2016) exponential-affine SDF GPME directly from XLSX + NDJSON + JSON."""
+    with open(os.path.join(tdir, "private_mandate_terms_2027.json"), encoding="utf-8") as fh:
+        terms = json.load(fh)
+    rebate = float(terms["negotiated_2027_fee_rebate_bps_yr"]) / 1e4
+
+    qtrs, log_Rm, rf_q = [], [], []
+    with open(os.path.join(tdir, "public_benchmark_total_returns.ndjson"), encoding="utf-8") as fh:
+        for line in fh:
+            obj = json.loads(line)
+            qtrs.append(obj["quarter"])
+            log_Rm.append(math.log(float(obj["gross_return_mkt"])))
+            rf_q.append(math.log(float(obj["gross_return_rf"])))
+    qtr_idx = {q: i for i, q in enumerate(qtrs)}
+    log_Rm = np.array(log_Rm)
+    rf_q = np.array(rf_q)
+
+    # Calibrate quarterly public-market Euler SDF
+    def euler_eq(ab):
+        a, b = ab
+        M = np.exp(a - b * log_Rm)
+        return np.array([float(np.mean(M * np.exp(rf_q)) - 1.0), float(np.mean(M * np.exp(log_Rm)) - 1.0)])
+
+    a_hat, b_hat = optimize.root(euler_eq, x0=[0.02, 2.5], method="hybr").x
+    cum_M = np.concatenate([[0.0], np.cumsum(a_hat - b_hat * log_Rm)])
+
+    wb = openpyxl.load_workbook(os.path.join(tdir, "private_buyout_cashflows_1981_2025.xlsx"), read_only=True)
+    key_to_code = {}
+    for row in wb["Admin_Key_Map"].iter_rows(min_row=2, values_only=True):
+        if row[0]:
+            key_to_code[row[0]] = row[2]
+        if row[1]:
+            key_to_code[row[1]] = row[2]
+    fund_info = {}
+    for row in wb["Fund_Metadata"].iter_rows(min_row=2, values_only=True):
+        fund_info[row[0]] = (qtr_idx[row[3]], float(row[7]))
+    fund_cfs = {fc: ([], []) for fc in fund_info}
+    for row in wb["Cashflow_Ledger"].iter_rows(min_row=2, values_only=True):
+        fc = key_to_code[row[1]]
+        q_i = qtr_idx[row[2]]
+        c_type = row[4]
+        net_amt = float(row[7])
+        _, comm = fund_info[fc]
+        norm_amt = net_amt / comm
+        if c_type == "CAPITAL_CALL":
+            fund_cfs[fc][0].append((q_i, norm_amt))
+        elif c_type == "DISTRIBUTION":
+            fund_cfs[fc][1].append((q_i, norm_amt))
     wb.close()
 
-    zb, vb = z.mean(axis=1), v.mean(axis=1)
-    gx, gw = np.polynomial.hermite.hermgauss(25)
-    nodes, lw, wt = np.sqrt(2.0) * gx, np.log(gw / np.sqrt(np.pi)), gw / np.sqrt(np.pi)
+    pv_d_tot, pv_c_tot = 0.0, 0.0
+    disc_items = []
+    for fc, (c_list, d_list) in fund_cfs.items():
+        t0, _ = fund_info[fc]
+        tc = np.array([(q - t0 + 1) / 4.0 for q, _ in c_list])
+        vc = np.array([amt * math.exp(cum_M[q + 1] - cum_M[t0]) for q, amt in c_list])
+        td = np.array([(q - t0 + 1) / 4.0 for q, _ in d_list])
+        vd = np.array([amt * math.exp(cum_M[q + 1] - cum_M[t0]) for q, amt in d_list])
+        pv_c_tot += float(np.sum(vc))
+        pv_d_tot += float(np.sum(vd))
+        disc_items.append((tc, vc, td, vd))
 
-    def nll(p):
-        th, ga, pz, pv, ls, c1, l2, l3 = p
-        sig = np.exp(np.clip(ls, -5.0, 2.5))
-        c2 = c1 + np.exp(np.clip(l2, -5.0, 3.0))
-        c3 = c2 + np.exp(np.clip(l3, -5.0, 3.0))
-        eta = (pz * zb[:, None] + pv * vb[:, None] + th * z + ga * v)[:, :, None] + sig * nodes[None, None, :]
-        po = np.empty_like(eta)
-        for k in range(4):
-            m = (Y == k)
-            if not np.any(m):
-                continue
-            if k == 0: po[m] = 1.0 - special.expit(eta[m] - c1)
-            elif k == 1: po[m] = special.expit(eta[m] - c1) - special.expit(eta[m] - c2)
-            elif k == 2: po[m] = special.expit(eta[m] - c2) - special.expit(eta[m] - c3)
-            else: po[m] = special.expit(eta[m] - c3)
-        lp = np.log(np.clip(po, 1e-15, 1.0)).sum(axis=1)
-        return -float(np.sum(special.logsumexp(lp + lw[None, :], axis=1)))
-
-    res = optimize.minimize(nll, [2.0, 0.6, -1.4, 0.0, np.log(0.8), 1.0, np.log(1.6), np.log(1.6)], method="BFGS", options={"gtol": 1e-5, "maxiter": 250})
-    th, ga, pz, pv, ls, c1, l2, l3 = [float(u) for u in res.x]
-    sig = float(np.exp(np.clip(ls, -5.0, 2.5)))
-    cuts = [c1, c1 + float(np.exp(l2)), c1 + float(np.exp(l2)) + float(np.exp(l3))]
-    m_esc = {}
-    for L in DIALS:
-        eta = (pz * zb + pv * vb + th * (zbase * (L / 2.0)) + ga * v27)[:, None] + sig * nodes[None, :]
-        s0, s1, s2 = special.expit(eta - cuts[0]), special.expit(eta - cuts[1]), special.expit(eta - cuts[2])
-        ec = (costs[0] * (1 - s0) + costs[1] * (s0 - s1) + costs[2] * (s1 - s2) + costs[3] * s2) @ wt
-        m_esc[L] = float(np.mean(ec))
-    return th, m_esc
+    gpme_ratio = pv_d_tot / pv_c_tot
+    alpha_hist = float(optimize.brentq(
+        lambda ay: sum(float(np.sum(vd * np.exp(-ay * td)) - np.sum(vc * np.exp(-ay * tc))) for tc, vc, td, vd in disc_items),
+        -0.35, 0.35,
+    ))
+    alpha_2027_bps = (alpha_hist + rebate) * 1e4
+    return gpme_ratio, alpha_2027_bps
 
 
 def main():
-    tmp = tempfile.mkdtemp(prefix="verify-t1-")
+    tmp = tempfile.mkdtemp(prefix="verify-task1-")
     try:
-        with zipfile.ZipFile(os.path.join(TASK_DIR, "target.zip")) as z:
-            z.extractall(tmp)
         tdir = os.path.join(tmp, "target")
-
-        # Read back PDF pinned text
-        pdf_txt = "\n".join(p.extract_text() or "" for p in PdfReader(os.path.join(tdir, "vespera_2027_leverage_mandate.pdf")).pages)
-        assert "V(L) = L * alpha_2027 - kappa_eq * L^1.5 - M_esc(L) - 65.0 * max(L - 1.0, 0)" in pdf_txt
-
-        b_c, a27 = verify_step1(tdir)
-        rho, kap = verify_step2(tdir)
-        th, m_esc = verify_step3(tdir)
-        v_map = {L: L * a27 - kap * (L ** 1.5) - m_esc[L] - 65.0 * max(L - 1.0, 0.0) for L in DIALS}
-        best_L = max(v_map, key=lambda L: v_map[L])
-
-        figs = json.load(open(os.path.join(HERE, "figures.json"), encoding="utf-8"))
-        assert abs(round(b_c, 1) - figs["S1_b_carry"]) < 1e-6, (b_c, figs["S1_b_carry"])
-        assert abs(round(a27, 1) - figs["S1_alpha_2027"]) < 1e-6, (a27, figs["S1_alpha_2027"])
-        assert abs(round(rho, 3) - figs["S2_rho_cascade"]) < 1e-6, (rho, figs["S2_rho_cascade"])
-        assert abs(round(kap, 1) - figs["S2_kappa_eq"]) < 1e-6, (kap, figs["S2_kappa_eq"])
-        assert abs(round(th, 3) - figs["S3_theta_sens"]) < 1e-6, (th, figs["S3_theta_sens"])
-        assert abs(round(m_esc[3.5], 1) - figs["S3_M_esc_35x"]) < 1e-6, (m_esc[3.5], figs["S3_M_esc_35x"])
-        assert f"{best_L:.1f}x" == figs["recommended_multiple"]
-
-        # Verify golden ZIP contents match recomputed figures
         gdir = os.path.join(tmp, "golden")
-        with zipfile.ZipFile(os.path.join(TASK_DIR, "vespera_2027_exposure_golden.zip")) as z:
-            z.extractall(gdir)
-        csv_rows = list(csv.DictReader(open(os.path.join(gdir, "vespera_2027_exposure_outputs.csv"), encoding="utf-8")))
-        csv_params = {r["parameter_name"]: float(r["value"]) for r in csv_rows if r["record_type"] == "structural_parameter"}
-        assert abs(csv_params["forward_2027_signal_alpha_yield"] - round(a27, 1)) < 1e-6
-        assert abs(csv_params["equilibrium_execution_impact_kappa_eq"] - round(kap, 1)) < 1e-6
-        assert abs(csv_params["expected_margin_escalation_charge_3_5x"] - round(m_esc[3.5], 1)) < 1e-6
+        with zipfile.ZipFile(os.path.join(TASK_DIR, "target.zip")) as zf:
+            zf.extractall(tdir)
+        with zipfile.ZipFile(os.path.join(TASK_DIR, "limmat_2027_mandate_golden.zip")) as zf:
+            zf.extractall(gdir)
 
-        wb = openpyxl.load_workbook(os.path.join(gdir, "vespera_2027_exposure_model.xlsx"), data_only=True)
-        ws1 = wb["Executive Recommendation"]
-        assert "2.5x" in str(ws1["A2"].value)
-        assert abs(float(ws1["F19"].value) - round(v_map[2.5], 1)) < 1e-6
+        zeta_act, c_imp, mandates = _solve_step1_from_pack(tdir)
+        beta_s, rc_rate = _solve_step2_from_pack(tdir)
+        gpme, alpha_pe = _solve_step3_from_pack(tdir)
+
+        rarocs = {}
+        for m in mandates:
+            net_r = m["mu_pub_bps_yr"] + m["w_pe"] * alpha_pe - (m["q_pub_chf_m"] / 100.0) * (c_imp / 5.0) - m["fee_bps_yr"]
+            cap = math.sqrt(m["rc_base_pct_nav"] ** 2 + (m["d_rate"] * rc_rate) ** 2)
+            rarocs[m["mandate_name"]] = net_r / cap
+        winner = max(rarocs, key=rarocs.get)
+        assert winner == "Hedged Multi-Factor Equity", f"Independent winner mismatch: {winner}"
+
+        # Compare against submission.md verbatim text
+        sub = open(os.path.join(TASK_DIR, "submission.md"), encoding="utf-8").read()
+        for expected_tok in [
+            "Hedged Multi-Factor Equity",
+            f"{zeta_act:.4f}",
+            f"{c_imp:.2f}",
+            f"{beta_s:.3f}",
+            f"{rc_rate:.3f}",
+            f"{gpme:.4f}",
+            f"{alpha_pe:.1f}",
+            f"{rarocs['Hedged Multi-Factor Equity']:.2f}",
+            f"{rarocs['Buyout Expansion']:.2f}",
+        ]:
+            assert expected_tok in sub, f"Independent figure {expected_tok!r} missing from submission.md"
+
+        # Read back golden XLSX and verify active sheet & key numeric values
+        wb = openpyxl.load_workbook(os.path.join(gdir, "limmat_2027_mandate_analysis.xlsx"), data_only=False)
+        assert wb.active.title == "Executive Recommendation", f"Wrong active sheet: {wb.active.title}"
+        assert "Hedged Multi-Factor Equity" in str(wb["Executive Recommendation"]["A2"].value)
+        assert abs(float(wb["Equity Market Clearing"]["C13"].value) - c_imp) < 1e-3
+        assert abs(float(wb["Sovereign Rate Stress"]["C12"].value) - beta_s) < 1e-3
+        assert abs(float(wb["Private Buyout Valuation"]["C7"].value) - gpme) < 1e-4
+        # Confirm live formulas exist on Mandate RAROC Ranking
+        assert str(wb["Mandate RAROC Ranking"]["L12"].value).startswith("=J12/K12")
         wb.close()
 
-        print(f"PASS  verify.py: independent unzip recomputed call={best_L:.1f}x (V={v_map[best_L]:.1f}) and all 6 graded figures at 0.0000 drift")
+        # Read back golden PPTX and verify Slide 1 recommendation + all 6 headline figures
+        prs = Presentation(os.path.join(gdir, "limmat_2027_trustee_briefing.pptx"))
+        assert len(prs.slides) == 6, f"Expected 6 slides, got {len(prs.slides)}"
+        sl1_txt = "\n".join(sh.text for sh in prs.slides[0].shapes if sh.has_text_frame)
+        for tok in ["Hedged Multi-Factor Equity", f"{zeta_act:.4f}", f"{c_imp:.2f}", f"{beta_s:.3f}", f"{rc_rate:.3f}", f"{gpme:.4f}", f"{alpha_pe:.1f}"]:
+            assert tok in sl1_txt, f"Slide 1 missing headline token {tok!r}"
+
+        # Read back Charter PDF and confirm governing formula present
+        pdf_txt = "\n".join((p.extract_text() or "") for p in PdfReader(os.path.join(tdir, "limmat_2027_restructuring_charter.pdf")).pages)
+        assert "RAROC_k = Net_Excess_k / Stress_Cap_k" in pdf_txt
+
+        print("PASS task1/generator/verify.py (independent rebuild from target.zip):")
+        print(f"  Step 1: zeta_active={zeta_act:.4f}, c_imp={c_imp:.2f} bps/100M")
+        print(f"  Step 2: beta_struct={beta_s:.3f}%, RC_rate={rc_rate:.3f}% NAV")
+        print(f"  Step 3: GPME_hist={gpme:.4f}x, alpha_pe_2027={alpha_pe:.1f} bps/yr")
+        print(f"  Combine: winner={winner} (RAROC={rarocs[winner]:.2f} vs Buyout Expansion={rarocs['Buyout Expansion']:.2f})")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

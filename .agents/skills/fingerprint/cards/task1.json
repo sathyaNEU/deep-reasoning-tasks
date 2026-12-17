@@ -41,14 +41,14 @@
     "multi-currency CHF/EUR/USD institutional holdings conversion and share-split basis alignment in institutional_holdings_2023_2026.csv",
     "Zurich vs Eurozone trading-holiday settlement alignment and clean-vs-dirty sovereign yield basis reconciliation in daily_cross_asset_returns_2019_2026.csv",
     "multi-sheet private-buyout administrator cutover key reconciliation and gross-vs-net carried-interest distribution netting in private_buyout_cashflows_1981_2025.xlsx",
-    "two unlabelled Swiss pension regulatory distractors in XML and JSON (bvg_actuarial_solvency_filings_2024_2025.xml and swiss_real_estate_appraisal_index_2026.json)"
+    "four unlabelled Swiss pension regulatory/market distractors in XML, JSON, TSV, and CSV (bvg_actuarial_solvency_filings_2024_2025.xml, swiss_real_estate_appraisal_index_2026.json, chf_fx_forward_roll_quotes_2026.tsv, securities_lending_fee_extract_2025.csv)"
   ],
   "stakeholder_role": "Quantitative Investment Research Desk",
   "role_family": "research_desk",
   "scoring_unit": "other",
   "spine": {
     "file": "institutional_holdings_2023_2026.csv",
-    "rows": 35000,
+    "rows": 29876,
     "entity": "one row is one institutional fund holding in one liquid equity at one quarter-end",
     "grain": "fund x equity x quarter",
     "source": "synthetic"

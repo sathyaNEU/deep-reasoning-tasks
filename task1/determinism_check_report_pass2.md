@@ -1,129 +1,184 @@
-# Determinism Check Report (Pass 2): `task1`
+# Holistic Audit v6 Determinism Report (Pass 2, Post-Fix Verification): task1
 
-In-house replay of the platform's Holistic Audit v6 in `determinism` mode (Step 0, Part A, Part B, plus Gates A to E), 2026-12-16.
+In-house replay of the platform's Holistic Audit v6 in `determinism` mode (Step 0, Part A, Part B, plus Gates A to E and house rules 1 to 8), 2026-12-17.
+- Workspace: `/tmp/holistic-task1-determinism-rel9ueen` (`15` input files under `inputs/`, scripts executed under `work/` via `python3 -I`)
+- Manifest MD5s (`manifest.json`):
+  - `prompt.txt`: `3fa18160c9cab0f78f5975eb8477c3d9` (`prompt_rewritten: false`)
+  - `target.zip`: `41c12299a8de31bb1c8d9d2915ce986f`
+  - `submission.md`: `bf58991568dd8b234d2ea4208a253641`
 
-- **Manifest MD5s (`manifest.json`)**:
-  - `prompt.txt`: `406ba5d80f77da98a2e42e89f713d193`
-  - `target.zip`: `b97dc832220fe6184b6ca8fcdc6b6f04`
-  - `submission.md`: `59eb7081a8d89a2017e2163749d2cbc9`
-  - `input_files`: `12` (`prompt_rewritten: false`)
-
----
-
-## Verdict and Disposition
+## Verdict & Disposition
 
 - **Verdict**: `DETERMINISTIC`
-- **Disposition**: `APPROVE`
-- **Fix**: `none` (zero prompt, input-pack, or answer-block changes required; Section 4 of `vespera_2027_leverage_mandate.pdf` cleanly closes the Pass 1 zero-participation intercept fork)
+- **Disposition**: `FIX_NOW` (answer-block wording/arithmetic edit only in `submission.md` -> `Alternative Answers / Paths` -> Tempting wrong approaches #2; zero edits to `prompt.txt`, `target.zip`, graded figures, bands, or valid routes)
+
+## Holistic Audit v6 Summary Lines
+
+- **correctness**: `minor_mismatch_non_graded` (All 6 explicitly requested headline figures, the governing mandate recommendation, all Combine RAROC outputs, all 6 valid routes, Wrong Approach 1, and all Step-by-Step hurried shortcut figures reproduce cleanly from `inputs/`. One non-graded arithmetic omission was caught in `Alternative Answers / Paths -> Tempting wrong approaches #2`: Jensen-unadjusted log-CAPM discounting at `beta = 2.012` yields historical alpha `-427.03 bps/yr` before the chartered `+40.0 bps/yr` 2027 co-investment fee rebate, or forward `alpha_pe_2027 = -387.03 bps/yr` after adding the rebate. Labeling `-427.0 bps/yr` as `alpha_pe_2027` shifts Wrong Approach 2's Hedged Multi-Factor Equity RAROC from `63.22` to `62.37`; Core Equity Tilt remains `81.95` and still wins Wrong Approach 2 by `+18.73` points.)
+- **figures_checked**: `48` (main call + 4 mandate RAROCs + 2 baseline margins + 6 headline figures + 6 valid-route sets + 2 wrong-approach sets + 14 Step-by-Step intermediate/hurried/diagnostic claims + 2 CV seed checks + 4 distractor/scope checks)
+- **mismatches**: `1` (Non-graded only: Wrong Approach 2 states `Jensen-unadjusted log-CAPM buyout discounting at beta = 2.012 (yielding alpha_pe_2027 = -427.0 bps/yr)` and `Hedged Multi-Factor Equity at 62.37`. Computed from `inputs/` at `beta = 2.0117` / `2.0120`: `alpha_hist = -427.03` / `-427.19 bps/yr` without the `+40.0 bps/yr` fee rebate, whereas forward `alpha_pe_2027 = -387.03` / `-387.19 bps/yr` with the rebate, giving Hedged Multi-Factor Equity RAROC `63.22` vs Core Equity Tilt `81.95`.)
+- **decision_reproduces**: `yes` (`Hedged Multi-Factor Equity` wins cleanly at RAROC `69.28` vs runner-up `Buyout Expansion` at `60.15`, margin `+9.12`; `Core Equity Tilt` `58.73`, margin `+10.54`; `Unhedged Balanced` `38.05`)
+- **determinism**: `pinned` (0 unpinned forks; every answer-changing alternative is explicitly ruled out by a literal clause in `limmat_2027_restructuring_charter.pdf` / companion JSONs and/or direct computable data refutations; 0/125 flips across all simultaneous joint valid-route corners; tightest single-step valid-route margin `+7.14`, tightest simultaneous 3-step corner margin `+5.31`)
+- **unpinned_forks**: `none` (0 unpinned forks)
+- **giveaways**: `none` (Full text/table sweep across all 15 files confirms zero prose giveaways, zero leaked decisive figures, zero ranking artifacts, and zero scripts)
+- **template_closeout_check (Rule 8)**: `pass` (Zero `F1`/`F2`/`F3`, "drop-one lattice", "Cartesian method grid", or "0/N flips" boilerplate in `submission.md`)
 
 ---
 
-## Audit Summary Lines
+## Step 0: Pre-flight
 
-- **Step 0 (Pre-flight)**: PASS. Written answer blocks are complete with concrete computed figures across Final Recommendation, Supplementary Questions, Step-by-Step (`Independent step 1`, `Independent step 2`, `Independent step 3`, `Combine`), and Alternatives box (6 valid routes, 2 tempting wrong approaches). All 12 shipped files belong to Vespera Quantitative Partners' 2027 gross exposure mandate.
-- **correctness**: `correct`
-- **figures_checked**: 35 figures independently derived from `inputs/target/` before comparing (main call, 5-tier surplus curve and margins, 6 primary structural parameters and bands, 5-tier `M_esc(L)` schedule, all 6 valid routes, both tempting wrong approaches, and all Step-by-Step hurried/diagnostic benchmarks).
-- **mismatches**: `0` (every graded figure, tier surplus, valid route, and wrong-approach payoff reproduces to the reported decimal precision).
-- **decision_reproduces**: `yes` (`2.5x NAV`, `V(2.5x) = 707.7515 -> 707.8 bps/yr`, beating runner-up `2.0x` at `681.7111 -> 681.7 bps/yr` by `26.04 bps/yr` and `3.0x` at `680.9652 -> 681.0 bps/yr` by `26.79 bps/yr`).
-- **determinism**: `pinned`
-- **unpinned_forks**: `none` (0 of 20 forks run in code produce an unpinned disagreement; all 11 defensible structural-estimator and implementation variants stay inside every stated rubric band and select `2.5x`).
-- **giveaways**: `none` (no shipped file states the recommendation, golden outputs, deliverable copies, or solution scripts).
-- **Rule 8 (Zero template closeout)**: PASS. Zero occurrences of `F1`/`F2`/`F3`, "closed-archive", "drop-one lattice", "Cartesian method grid", "0/N flips", or em/en dashes in `submission.md`.
+1. **Answer present**: PASS. All four supplied answer fields (`Final recommendation`, `Answers to the supplementary questions`, `Step-by-step solution`, `Alternatives the author considered and ruled out`) contain explicit computed figures and complete reasoning.
+2. **Inputs belong to this task**: PASS. All 15 files in `inputs/` belong to Limmat Vorsorge Cooperative (Zurich), 2027 Strategic Restructuring Mandate Charter (`LVC-IC-2026-12R`, as-of `2026-12-31`), the four candidate mandates (`Core Equity Tilt`, `Unhedged Balanced`, `Buyout Expansion`, `Hedged Multi-Factor Equity`), and the three empirical domains plus four explicitly out-of-scope archives.
 
 ---
 
-## Part A: Independent Derivation vs. Author's Answer
+## Part A: Solution Correctness (Independent Derivation vs Author)
 
-All figures below were derived independently in `work/` with `python3 -I` directly from the unzipped input files before comparing against `submission.md`.
+### A.1 Deciding & Explicitly Requested Figures
 
-| Deciding Figure | Independent Derivation | Author Value | Stated Band | Agreement |
-|---|---|---|---|---|
-| Recommended 2027 gross multiple `L*` | `2.5x NAV` | `2.5x NAV` | Discrete `{1.5x..3.5x}` | Exact |
-| Expected 2027 surplus `V(1.5x / 2.0x / 2.5x / 3.0x / 3.5x)` | `597.64 / 681.71 / 707.75 / 680.97 / 623.34` | `597.6 / 681.7 / 707.8 / 681.0 / 623.3` | N/A (Combine) | Exact |
-| Surplus margins (`2.5x vs 2.0x`, `2.5x vs 3.0x`) | `26.0404`, `26.7863 bps/yr` | `26.04`, `26.79 bps/yr` | N/A | Exact |
-| Step 1 historical mean annualized total return | `743.3566 bps/yr` | `743.4 bps/yr` | Exact identity | Exact |
-| Step 1 spread persistence `phi` (AB 2-step, `X_0..X_8`) | `0.790213` | `0.790` | Supporting | Exact |
-| Step 1 predictive carry slope `b_carry` | `113.6604 bps/unit` | `113.7 bps/unit` | `99.2 to 127.3` | Exact |
-| Step 1 forward signal alpha yield `alpha_2027` | `642.5437 bps/yr` | `642.5 bps/yr` | `635.1 to 651.4` | Exact |
-| Step 2 ETF co-holding cascade `rho` (SARAR MLE) | `0.511002` | `0.511` | `0.4956 to 0.5243` | Exact |
-| Step 2 shared passive-ETF flow disturbance `lambda` | `0.533334` | `0.533` | Supporting | Exact |
-| Step 2 own-order slope `beta_q`, baseline intercept `c` | `37.0968 bps/unit`, `4.0943 bps` | `37.10 bps/unit`, `4.09 bps` | Supporting | Exact |
-| Step 2 equilibrium execution impact `kappa_eq` (excl. `c`) | `140.8696 bps/yr` (`2.0417x` direct) | `140.9 bps/yr` (`2.042x`) | `136.7 to 144.9` | Exact |
-| Step 3 margin-escalation sensitivity `theta` (CRE 25-node GH) | `2.196801` | `2.197` | `2.112 to 2.245` | Exact |
-| Step 3 Chamberlain-Mundlak LR vs. Plain RE | `128.2605` | `128.3` | Diagnostic | Exact |
-| Step 3 `M_esc(L)` (`1.5x / 2.0x / 2.5x / 3.0x / 3.5x`) | `74.88 / 139.94 / 244.27 / 384.69 / 540.67` | `74.9 / 139.9 / 244.3 / 384.7 / 540.7` | `525.2 to 559.8` (`3.5x`) | Exact |
+| # | Deciding Figure / Call | Independently Derived (Code) | Author Written Answer | Stated Band | Agreement |
+|---|---|---|---|---|---|
+| 0 | Main Recommendation | `Hedged Multi-Factor Equity` (RAROC `69.2775` vs `60.1539`, `58.7328`, `38.0460`; margin `+9.1236`) | `Hedged Multi-Factor Equity` (`69.28` vs `60.15`, `58.73`, `38.05`; margin `+9.12`) | N/A | **EXACT** |
+| 1 | Step 1(a): Active institutional equity price elasticity | `0.5446` (2SLS w/ fund-quarter FE & leave-one-out KY IV `A/(1+N)`) | `0.5446` | `0.5282 to 0.5640` | **EXACT** |
+| 2 | Step 1(b): 2027 target basket reallocation price impact (`c_imp`) | `38.9618 bps / CHF 100M` (80x80 fixed-AUM Jacobian, Q4 2026 CHF) | `38.96 bps / CHF 100M` | `36.20 to 47.77` | **EXACT** |
+| 3 | Step 2(a): Structural causal sovereign-rate sensitivity (`beta_struct`) | `-4.8409%` of NAV per +100 bps (4-regime Gaussian MLE, `ddof=1` regime cov) | `-4.841%` of NAV per +100 bps | `-5.087% to -4.440%` | **EXACT** |
+| 4 | Step 2(b): Forward 2027 21-day 99% rate-stress capital ratio (`RC_rate`) | `8.0911%` of NAV (`z_99*sqrt(21)*|beta/(1-beta*gamma)|*sig1_pol`) | `8.091%` of NAV | `7.567% to 8.611%` | **EXACT** |
+| 5 | Step 3(a): Historical liquidated buyout risk-adjusted value multiple (`GPME_hist`) | `0.9510x` (320 funds, net of carry, equal-committed-capital, 1q exp-affine SDF) | `0.9510x` | `0.9224x to 0.9795x` | **EXACT** |
+| 6 | Step 3(b): Forward 2027 buyout risk-adjusted net alpha (`alpha_pe_2027`) | `-141.60 bps/yr` (`-181.60` hist + `40.0` fee rebate) | `-141.6 bps/yr` | `-186.6 to -87.39` | **EXACT** |
 
-### Verification of Valid Routes, Wrong Approaches, Hurried Benchmarks, and Seeds
+All six headline figures agree identically across `Final recommendation`, `Answers to the supplementary questions`, and `Step-by-step solution`. All mandate blueprint parameters in `limmat_2027_restructuring_charter.pdf` match `equity_reallocation_baskets_2027.json` and `stress_capital_framework_2027.json` identically.
 
-- **Valid Routes (all 6 reproduced in code, all inside bands, all select `2.5x`)**:
-  1. AB 1-step GMM + AH: `b_carry = 110.79 -> 110.8`, `alpha_2027 = 644.31 -> 644.3`, `V(2.5x) = 712.16 -> 712.2`, call `2.5x` (exact match).
-  2. Kiviet fixed-point bias-corrected LSDV (`T=8`): `b_carry = 117.50 -> 117.5`, `alpha_2027 = 640.24 -> 640.2`, `V(2.5x) = 701.99 -> 702.0`, call `2.5x` (exact match).
-  3. Roodman collapsed AB GMM + AH (`max_lag=2`, 1-step `I`): `b_carry = 120.81 -> 120.8`, `alpha_2027 = 638.30 -> 638.3`, `V(2.5x) = 697.14 -> 697.1`, call `2.5x` (exact match; all other collapsed lag caps `2..7` in 1-step and 2-step yield `b = 105.4 to 126.1` and `alpha = 635.3 to 647.7`, every one inside both bands and selecting `2.5x`).
-  4. Kelejian-Prucha 3-hop GS2SLS (`rho = 0.5109 -> 0.511`, `kappa_eq = 140.83 -> 140.8`, `V(2.5x) = 707.91 -> 707.9`) and 3-hop Huber GS2SLS (`rho = 0.5112`, `kappa_eq = 140.80`, `V(2.5x) = 708.0`), call `2.5x` (exact match).
-  5. BUC Conditional FE Ordered Logit with correlated marginal anchor: `theta = 2.1836 -> 2.184`, `M_esc(3.5x) = 540.13 -> 540.1`, `V(2.5x) = 706.90 -> 706.9`, call `2.5x` (exact match; T=2 vs. T=3 shift `1.10%`).
-  6. CRE Ordered Probit (logit-scaled sensitivity `1.2538 * 1.702 = 2.134`): `M_esc(3.5x) = 544.61 -> 544.6`, `V(2.5x) = 705.32 -> 705.3`, call `2.5x` (exact match).
-- **Tempting Wrong Approaches and Step-by-Step hurried benchmarks (all reproduced)**:
-  - Step 1 hurried: Pooled OLS (`b = 168.73`, `alpha = 578.24`), Within-Sleeve FE (`b = 266.60`, `alpha = 587.61`), FD OLS (`b = 609.58`), Kendall-adjusted FE (`b = 90.24`, `alpha = 663.32` at persistence factor `0.7270`).
-  - Step 2 hurried: OLS (`kappa = 70.90`), Pure SEM (`kappa = 62.77`), Concentrated SAR-MLE (`rho = 0.6216`, `kappa = 180.57`), 1-hop SLX (`kappa = 109.16`). Residual spillover + Moran's I diagnostics reject OLS (`|t| = 46.0`), SEM (`25.8`), and SAR-MLE (`19.3 to 20.9`) while SARAR passes (`0.1 to 0.5`).
-  - Step 3 hurried: Pooled Ordered Logit (`theta = 1.2082`, `M_esc(3.5x) = 407.67`), Plain RE Ordered Logit (`theta = 1.6427`, `M_esc(3.5x) = 450.80`), Linear FE on tier charges (`M_esc(3.5x) = 389.34`), Unconditional FE Ordered Logit MLE on within-varying books (`theta_T3 = 3.1809`, T=2 vs. T=3 shift `41.35%`, CRE-anchored `M_esc(3.5x) = 662.20`).
-  - Wrong Approach 1 (`Within-Sleeve FE + OLS/SEM + Pooled/RE OLogit`): `V(3.5x) = 1022.2` to `1032.3` vs. `V(2.5x) = 866.0` to `881.9`, call `3.5x` (exact match). Refuted by predetermined-lag orthogonality failure, peer-order spillover / Moran's I (`|t| = 25.8 to 46.0`), and Chamberlain-Mundlak LR (`128.3`).
-  - Wrong Approach 2 (`Kendall FE 663.3 + SAR-MLE 180.6 + UFE_CRE 662.2`): `V(2.0x) = 619.0 to 619.1` vs. `V(2.5x) = 574.5`, call `2.0x` (exact match). Refuted by SAR-MLE residual spatial autocorrelation (`|t| ~ 20`) and UFE small-panel Neyman-Scott instability (`+41.35%` shift vs. `1.10%` for BUC).
-- **Randomness and Seed Stability**: All three structural estimators are deterministic. The only seeded procedure is the diagnostic 5-fold CV RMSE comparison in Step 1 (`seed = 701`, stated in `submission.md`). Across seeds `701`, `42`, `101`, `999`, and `2027`, the CV RMSE ordering is invariant (`Pooled OLS 287.4 to 287.8 < Within-Sleeve FE 294.9 to 299.4 < Structural AH 309.7 to 312.2`) and affects no graded figure or call.
+### A.2 Valid Routes Verification (All 6 Recomputed in Code)
 
----
+| Valid Route | Computed Figures (Code) | Author Claimed Figures | Inside Band? | Computed RAROC & Margin | Verdict |
+|---|---|---|---|---|---|
+| VR1: Exact nonlinear Newton fixed-AUM clearing | `zeta_active = 0.5446`, `c_imp = 38.8603` | `0.5446`, `38.86` | Yes | `69.31` (margin `+9.15`) | **EXACT** |
+| VR2: Overidentified 2-step GMM (current + lagged-AUM KY IV) | `zeta_active = 0.5493`, `c_imp = 38.6279` | `0.5493`, `38.63` | Yes | `69.38` (margin `+9.21`) | **EXACT** |
+| VR2 note: Diagonal `diag(M)` clearing (base 2SLS / 2-step GMM) | `45.8428` / `45.4098` | `45.84` / `45.41` | Yes | `67.21` (`+7.30`) / `67.34` (`+7.41`) | **EXACT** |
+| VR3: 4-reg GMM / 3-reg MLE (excl. Macro-CPI) / Student-t MLE | GMM `-4.8405% / 8.0906%`; 3-reg `-4.7940% / 8.0354%`; Biv-t (`nu=5..10`, free) `-4.7929%..-4.8486% / 8.0231%..8.1015%` | `-4.840% to -4.794%`, `8.091% to 8.035%` | Yes | `69.28` to `69.42` (margin `+9.12` to `+9.13`) | **EXACT** |
+| VR4: Multi-horizon Euler GMM (`H=1,4,8,12,16`, RF+MKT) | `GPME = 0.9609x`, `alpha_2027 = -103.92` | `0.9609x`, `-103.9` | Yes | `70.20` (margin `+7.14`) | **EXACT** |
+| VR5: Closed-form log-normal SDF (`ddof=1`) | `GPME = 0.9520x`, `alpha_2027 = -137.66` | `0.9520x`, `-137.7` | Yes | `69.37` (margin `+8.92`) | **EXACT** |
+| VR6: DLP Cash-Flow CAPM GMM (2-moment Jensen-adjusted `ddof=1`) | `beta = 2.0117`, `GPME = 0.9551x`, `alpha_2027 = -125.09` | `2.012`, `0.9551x`, `-125.1` | Yes | `69.68` (margin `+8.25`) | **EXACT** |
+| Combine single-step valid-route margin range | `+7.14` (VR4) to `+9.21` (VR2) | `+7.14 to +9.21` | N/A | All 6 keep Hedged MF #1 | **EXACT** |
 
-## Part B: Fork List (20 Forks Run in Code) and Strongest Rivals
+### A.3 Step-by-Step Intermediates, Hurried Shortcuts, and Wrong Approaches
 
-### Fork List
-
-| # | Choice Point / Fork | Source | Computed Figure(s) | Leaves Band? | Call (`L*`) | Pin / Resolution | Class |
-|---|---|---|---|---|---|---|---|
-| 1 | Include zero-participation baseline spread intercept (`c = 4.094 bps`) in `kappa_eq` | Pass 1 / Choice point | `kappa_eq = 156.11 bps/yr` | Yes (`kappa_eq`) | `2.5x` (margin `8.91` vs `2.0x`) | **PINNED (Stated)**: `vespera_2027_leverage_mandate.pdf` Sec. 4 defines `kappa_eq` as "strictly the variable order-induced shortfall above zero participation (zero at zero order participation, excluding any constant zero-participation baseline spread component)." | Stated |
-| 2 | Continuous optimization of `L in [1.5, 3.5]` vs. discrete tiers | Choice point | `L* = 2.4742x`, `V = 707.82` | N/A | `2.474x` (nearest `2.5x`) | **PINNED (Stated)**: PDF Sec. 1: "restricted to five discrete candidate tiers... 1.5x, 2.0x, 2.5x, 3.0x, and 3.5x. Continuous intermediate multiples are outside mandate authority." | Stated |
-| 3 | Apply 65.0 bps/yr financing spread to full gross `L` (not `max(L-1, 0)`) or net out `prime_broker_stock_loan_rebates_2026.tsv` | Choice point | Full `L`: `V(2.5x) = 642.75` (constant `-65` shift); GC rebate mean `4.677%` | No (constant shift) | `2.5x` (margin `26.04`) | **PINNED (Stated)**: PDF Sec. 2: "65.0 bps/yr is the contractual net prime-brokerage financing spread, already net of general-collateral stock-loan rebates, applied strictly to borrowed gross exposure above 1.0x NAV, max(L - 1.0, 0)." | Stated |
-| 4 | Price-only return (exclude `corp_action_div_bps`) in Step 1 | Choice point | `b = 112.95`, `alpha = 605.51 bps/yr` | Yes (`alpha_2027`) | `2.5x` (margin `7.52` vs `2.0x`) | **PINNED (Stated)**: PDF Sec. 3: "defined on a corporate-action adjusted total-return basis: sum the price return and corporate-action dividend/split adjustment across the eight sub-periods... reconciled against the research factor benchmark adjustment schedule." | Stated |
-| 5 | Step 1 horizon: (a) 1-quarter only (`pf = 1.0`); (b) shifted power `phi^1..phi^4` (`pf = 0.5745`) | Choice point | (a) `alpha = 604.69`; (b) `alpha = 663.69` | Yes (`alpha_2027`) | (a) `2.5x` (`7.11`); (b) `2.5x` (`16.21`) | **PINNED (Stated + Forced)**: PDF Sec. 3 specifies the "four-quarter average persistence factor" across `2027-Q1..Q4`; panel timing verifies `open(q_t) == close(q_{t-1})` (`max diff = 0.0`), so year-end 2026-Q4 closing deviation `-1.22` is `2027-Q1`'s opening deviation (`phi^0`), forcing `(1 + phi + phi^2 + phi^3)/4`. | Stated / Forced |
-| 6 | Step 1 dynamic-panel neighbors: AB 1-step, Kiviet LSDV, Roodman collapsed AB, Huber AH, Blundell-Bond System GMM | Box valid routes + neighbor | `b = 110.8 to 120.8`, `alpha = 638.3 to 644.3` (Huber `113.0 / 643.1`; System GMM `116.4 / 640.9`) | **No** (all inside bands) | `2.5x` (all margins `20.6 to 26.3`) | All defensible dynamic-panel estimators agree inside the stated bands (`99.2 to 127.3`, `635.1 to 651.4`) and keep `2.5x`. | Valid neighbors |
-| 7 | Step 1 dropping `2026-Q4` closing spread `X_8` (using `X_0..X_7` only in AB 2-step) | Choice point | `phi = 0.8417`, `b = 85.12`, `alpha = 661.68` | Yes (`b`, `alpha`) | `2.5x` (margin `17.22` vs `3.0x`) | **PINNED (Stated)**: PDF Sec. 3 requires all "eight settled quarterly cycles from 2025-Q1 through 2026-Q4... opening spread at sub-period 1 and its closing spread is the closing spread at sub-period 8"; dropping `X_8` discards the 8th settled quarter's spread transition. | Stated |
-| 8 | Step 1 sleeve-by-sleeve projection using `signal_universe_2027.json` (`spread_dev_2026q4` and `equal_weight`) | Choice point | `alpha = 642.5436` (equal mean) / `642.5430` (`equal_weight` col) | **No** | `2.5x` (`26.04`) | Identical to aggregate `-1.22` formula (`642.5437`) by linearity. | Exact agreement |
-| 9 | Step 2 omit USD FX conversion (use local notionals as USD) | Choice point | `rho = 0.6182`, `kappa_eq = 0.20 bps/yr` | Yes | `3.5x` | **PINNED (Stated)**: PDF Sec. 4: "All local-currency order notionals (EUR, GBP, JPY, USD) must be converted to USD using the broker schedule exchange rates before aggregating parent orders." | Stated |
-| 10 | Step 2 omit `OMS_v2.4` decimal-to-bps rescaling | Choice point | `rho = -0.1510`, `kappa_eq = 25.25 bps/yr` | Yes | `3.5x` | **PINNED (Stated)**: PDF Sec. 4: "placed on a uniform basis-points scale across the full history: prior to the mid-2024 OMS v3.1 release, shortfall was stored as a decimal return fraction rather than basis points." | Stated |
-| 11 | Step 2 equal-weighted parent orders within equity-wave instead of USD notional-weighted | Choice point | `rho = 0.5155`, `kappa_eq = 141.99 bps/yr` | **No** (both inside bands) | `2.5x` (margin `24.78`) | **PINNED (Stated)** by PDF Sec. 4 ("USD notional-weighted averages"), and even if equal-weighted stays inside both bands and keeps `2.5x`. | Stated |
-| 12 | Step 2 network estimator neighbors: 2-hop, 3-hop, 4-hop GS2SLS and 3-hop Huber GS2SLS | Box valid routes + neighbors | `rho = 0.5109 to 0.5112`, `kappa_eq = 140.80 to 140.86` | **No** (all inside bands) | `2.5x` (margin `26.05 to 26.07`) | All defensible SARAR/GS2SLS estimators agree tightly inside bands (`0.4956 to 0.5243`, `136.7 to 144.9`) and keep `2.5x`. | Valid neighbors |
-| 13 | Step 2 build `W` from `etf_constituents` (`W_dot`) instead of `pairwise_overlap` | Choice point | `rho = -0.0249`, `kappa_eq = 68.43`, `ll = -9696.0` vs `-8550.6` | Yes | `3.5x` | **PINNED (Stated + Forced)**: PDF Sec. 4 specifies "row-normalized ETF overlap weights" (matching `pairwise_overlap.overlap_weight`, row-sum `1.000000`). Data reject `W_dot` overwhelmingly (`2 * delta_ll = 2,290.8`, `sigma = 9.38` vs `7.02`). | Stated / Forced |
-| 14 | Step 2 square-root participation `sqrt(q)` in SARAR MLE vs. linear `q` | Choice point | `rho = 0.5035`, `c = -34.72 bps`, `kappa_eq = 288.17`, `ll = -8824.6` | Yes | `1.5x` | **PINNED (Forced)**: Linear `q` beats `sqrt(q)` by `2 * delta_ll = 548.0` (`sigma = 7.021` vs `7.505`), and `sqrt(q)` yields an unphysical `-34.72 bps` negative zero-participation spread (vs `+4.09 bps` for linear `q`; Box-Cox `q^p` peaks cleanly at `p = 1.0`). | Forced |
-| 15 | Add `broker_fee_schedule.tsv` `commission_bps` (`2.76 bps/yr` per `1x`) to `V(L)` | Choice point | `V(2.5x) = 700.85` | No | `2.5x` (margin `24.66` vs `2.0x`) | **PINNED (Stated)**: PDF Sec. 2 gives the exact 4-term `V(L)` identity without commissions; even if added, `2.5x` still wins by `24.66 bps/yr`. | Stated |
-| 16 | Step 3 Gauss-Hermite quadrature order (15 nodes vs. 25 vs. 45) | Choice point | `theta = 2.1968`, `M_esc(3.5x) = 540.67` (identical to 4 decimals) | **No** | `2.5x` (`26.04`) | Converged identically across 15, 25, and 45 nodes. | Valid neighbors |
-| 17 | Step 3 ordered-panel neighbors: CRE `Z_bar`-only, CRE Empirical-Bayes posterior, CRE + `Book_Registry` dummies, BUC anchored, CRE Probit | Box valid routes + neighbors | `theta = 2.134 to 2.198`, `M_esc(3.5x) = 539.60 to 544.61` | **No** (all inside bands) | `2.5x` (margins `25.23 to 26.17`) | All five defensible CRE/conditional-FE/Probit specifications stay well inside both bands (`2.112 to 2.245`, `525.2 to 559.8`) and keep `2.5x`. | Valid neighbors |
-| 18 | Step 3 evaluate at historical `v = 0.0` instead of `v_2027 = 0.25` | Choice point | `M_esc(3.5x) = 514.43` | Yes (`M_esc_35`) | `2.5x` (margin `21.70` vs `3.0x`) | **PINNED (Stated)**: PDF Sec. 5 & `pb_haircut_tariff_2027.json` pin `expected_stress_vol_regime_2027 = 0.25`. | Stated |
-| 19 | Step 3 evaluate using historical book mean `Z_bar * (L/2)` instead of `z_base_2027 * (L/2)` | Choice point | `M_esc(3.5x) = 538.00` | **No** (inside band) | `2.5x` (margin `25.85` vs `2.0x`) | **PINNED (Stated)** by PDF Sec. 5 (`z_base_2027_i * (L / 2.0)`), and stays inside band with `2.5x` regardless. | Stated |
-| 20 | Intermediate rounding of reported 1-decimal outputs before evaluating `V(L)` | Choice point | `V(2.5x) = 707.49` | **No** | `2.5x` (margin `25.92` vs `2.0x`) | **PINNED (Stated)** by PDF Sec. 2 ("All intermediate quantities are carried unrounded"), and intermediate rounding leaves `2.5x` intact. | Stated |
-
-### Strongest Rivals and Margin Robustness
-
-- **Strongest non-structural standard rival (`Within-Sleeve Panel FE + Pure SEM + Plain RE Ordered Logit`)**: yields `alpha_2027 = 587.61`, `kappa_eq = 62.77`, `M_esc(3.5x) = 450.80`, recommending `3.5x` (`V(3.5x) = 1032.34` vs. `V(2.5x) = 881.89`). Refuted directly on all three shipped datasets: Within-Sleeve FE fails predetermined-lag orthogonality (`|t| = 5.34 to 7.23`, vs. `0.18 to 0.48` for AH), Pure SEM fails exogenous peer-order spillover (`|t| = 25.41`, `L2 = 25.82`), and Plain RE Ordered Logit is rejected by the Chamberlain-Mundlak LR test (`LR = 128.26`, `p < 1e-27`).
-- **Strongest structural-econometrics neighbor rival (`Kiviet LSDV + 3-hop Huber GS2SLS + CRE Ordered Probit`)**: yields `alpha_2027 = 640.24`, `kappa_eq = 140.80`, `M_esc(3.5x) = 544.61`, recommending **`2.5x`** (`V(2.5x) = 699.84`, margin `21.63 bps/yr` above `2.0x`), with every parameter inside its stated band.
-- **Cross-stream worst-case corners & band-edge stress**:
-  - Low-alpha / high-cost structural corner (`Roodman 638.30 + SARAR 140.87 + CRE Probit`): **`2.5x`** by `20.58 bps/yr` over `2.0x`.
-  - High-alpha / low-cost structural corner (`AB 1-step 644.31 + Huber GS2SLS 140.80 + CRE Posterior`): **`2.5x`** by `25.20 bps/yr` over `3.0x`.
-  - Extreme band-edge corners (`(635.1, 144.9, CRE Probit)` and `(651.4, 136.7, CRE Posterior)`): **`2.5x`** by `14.45 bps/yr` and `16.56 bps/yr`, respectively.
-- **Margin check**: Across all defensible structural variants and combined corners, the margin to runner-up spans `20.58` to `26.32 bps/yr` (spread `5.74 bps/yr`); minimum margin (`20.58 bps/yr`) is **3.58x** the variant spread (golden margin `26.04 bps/yr` is **4.54x**), with zero threshold crossings.
+- **Step 1 intermediates & hurried claims**:
+  - Class elasticities: passive `-0.0003`, active `0.5446`, quant `0.8830`, custodial `0.6072`; active first-stage `F(n-k) = 11892.1` (`F(n-fe-k) = 11568.2`) -> **EXACT**.
+  - Q4 2026 passive ownership shares: target-basket weighted `47.9%`, equal-weighted 80 stocks `31.2%`, market-cap weighted `44.4%` -> **EXACT**.
+  - Pooled elasticity shortcut (`diag(M_p)` on pooled 2SLS `zeta = 0.5923`): `24.1929` (`24.19 bps/CHF 100M`) -> **EXACT**.
+  - Holdings OLS (`active_zeta = 0.2233`, `c_imp = 77.02`), Lagged-ME 2SLS (`c_imp = 72.91`), Realized-peer 2SLS (`c_imp = 72.96`) -> **ALL EXACT**.
+  - Step 1 5-fold CV RMSE (`seed 701`): on the discretionary institutional pool (`active_institutional + quant_arbitrage`, fund-quarter demeaned), OLS `0.4918` vs 2SLS `0.5669` (seed `42`: `0.4918 vs 0.5669`; seed `2027`: `0.4917 vs 0.5668`; active-only also flips CV cleanly `0.4497 vs 0.5296`) -> **AGREES**.
+  - Step 1 exogenous mandate-capacity orthogonality `|t|` (`67.20`, `61.14`, `64.97` vs `0.00` structural): reproduced on `active + quant` (`67.12`, `61.04`, `64.88` with FE dof; `68.05`, `61.88`, `65.78` with `n-2`; active-only gives `55.06`, `50.08`, `53.03` vs `0.00` structural) -> **AGREES**.
+  - Reduced-form return-on-flow OLS (`20.41`): net named-fund buying divided by market cap yields `20.33` (`log_ret`, no FE) to `20.40` (`ret`, TWFE) -> **AGREES**.
+- **Step 2 intermediates & hurried claims**:
+  - Calendar IV first-stage `F = 0.9393` (`0.94`) -> **EXACT**.
+  - `gamma = +0.0897`, `sig1_pol = 0.2248`, `eq_mult = 3.3755`, structural 4-regime joint-diagonalization `chi2 = 2.55` (`p = 0.279 > 0.25`) -> **ALL EXACT**.
+  - Pooled OLS: `+0.4263%` (`+0.426%`), `RC_rate = 0.8029%` (`0.803%`), `chi2 = 261.62` (`261.6`) -> **EXACT**.
+  - Policy-Day subset OLS: `-0.9432%` (`-0.943%`), `RC_rate = 1.7765%` (`1.777%`), `chi2 = 229.86` (`229.9`) -> **EXACT**.
+  - Naive 2-regime covariance ratio: `-1.0278%` (`-1.028%`), `RC_rate = 1.9365%` (`1.937%`) -> **EXACT**.
+  - Step 2 5-fold CV RMSE (`seed 702`): OLS `0.9114` vs Structural `1.1029` (author `0.9116 vs 1.1029`; holds at seed `42`: `0.9099 vs 1.1028`, seed `2027`: `0.9096 vs 1.1022`) -> **EXACT**.
+- **Step 3 intermediates & hurried claims**:
+  - Audit log reconciliation (`fund_administrator_audit_log.txt`): 320 settled funds, 6,202 cash flows, calls `CHF 24,322.740M`, net distributions `CHF 35,827.353M`, carried interest `CHF 5,359.412M`, 0 open NAV -> **EXACT**.
+  - 1-quarter exponential-affine SDF: `a = 0.019628` (`0.0196`), `b = 2.512695` (`2.5127`); 16-quarter Euler max error across RF/MKT/LEV15X = `1.228%` (`1.23%`) vs KS-PME `15.161%` (`15.16%`) -> **EXACT**.
+  - Unit-beta KS-PME: `1.0781x`, `alpha_2027 = +307.3 bps/yr` -> **EXACT**.
+  - Interim NAV CAPM & 4-lag de-smoothed NAV regression: interior fund-quarter NAV panel (`nav_lag > 0` & `reported_nav > 0`) lifts `R^2` from `0.4659` to `0.7914` (`0.4719` to `0.8026` at `>= 1%` committed capital), recovering raw `b0 = 0.5067` (cash-flow CAPM alpha `+703.7 bps/yr` at `b0 = 0.5102`) and 4-lag de-smoothed `b4 = 1.1885` (`+187.3 bps/yr` at `b4 = 1.1869`, gap `0.825` vs DLP CF-CAPM beta `2.012`) -> **AGREES**.
+- **Wrong Approach 1**:
+  - Institutional-standard route (`c_imp = 72.91 to 77.02`, `RC_rate = 0.803% to 1.777%`, `alpha_pe_2027 = +187.3 to +307.3`): Buyout Expansion RAROC `102.03` (at `187.21`) / `102.04` (at `187.3`) to `114.14` vs Hedged Multi-Factor Equity `79.38` to `82.07` -> **EXACT**. All three refutation diagnostics (`|t| = 67.20 / 61.14`, `chi2 = 261.6 / 229.9`, 16q Euler `15.16%` & NAV beta `1.187` vs `2.012`) verified.
+- **Wrong Approach 2 (1 NON-GRADED MISMATCH -> `FIX_NOW`)**:
+  - Uniform `zeta = 2.0`: `c_imp = 8.1196` (`8.12 bps/CHF 100M`) -> **EXACT**.
+  - Direct no-feedback rate-shock capital (`|beta_struct| * sig1_pol * z_99 * sqrt(21)`): `RC_rate = 11.6039%` (`11.604%`) -> **EXACT**.
+  - **Mismatch**: `Jensen-unadjusted log-CAPM buyout discounting at beta = 2.012 (yielding alpha_pe_2027 = -427.0 bps/yr)` and `Hedged Multi-Factor Equity at 62.37`:
+    - Recomputing `log D_t = -(r_{f,t} + beta*(r_{m,t} - r_{f,t}))` at `beta = 2.0117` (`2.0120`) yields **historical alpha `alpha_hist = -427.03` (`-427.19`) bps/yr** BEFORE adding the `+40.0 bps/yr` 2027 co-investment fee rebate (`private_mandate_terms_2027.json`, Charter Section 5(b)).
+    - Adding the chartered `+40.0 bps/yr` rebate yields **`alpha_pe_2027 = -387.03` (`-387.19`) bps/yr**.
+    - In Combine (`c_imp = 8.1196`, `RC_rate = 11.6039%`): Core Equity Tilt (`w_pe = 0.00`) is unchanged at **`81.95`**, while Hedged Multi-Factor Equity (`w_pe = 0.16`) is **`63.22`** (with `-387.03`) rather than `62.37` (which uses `-427.03`). Core Equity Tilt still wins Wrong Approach 2 by `+18.73` points (`81.95` vs `63.22`).
 
 ---
 
-## Prompt-Instruction Replay and Gates B to E
+## Part B: Determinism
 
-- **Prompt-instruction replay**: Every sentence in `prompt.txt` (425 chars, ASCII-only, zero ampersands, zero leaked methods or file names) is followed literally:
-  1. "What gross exposure multiple should Vespera Quantitative Partners set for 2027 to maximize expected net economic surplus?" -> Answered directly with `2.5x NAV` (maximizing `V(L)` over the five discrete tiers pinned in `vespera_2027_leverage_mandate.pdf`).
-  2. "The portfolio risk system needs a CSV with the 2027 forward signal alpha yield, equilibrium execution impact cost, and expected margin escalation charges plus their underlying parameters across the candidate exposure tiers." -> Answered in Supplementary Questions with every requested quantity and parameter reported cleanly.
-  3. "Back up every figure in a spreadsheet opening on the recommended 2027 multiple." -> Matches the workbook structure stated in the answer blocks.
-- **Population as named**: Pricing the exact populations named in `prompt.txt` and `vespera_2027_leverage_mandate.pdf` (420 active sleeves across 2025-Q1..2026-Q4; 120 liquid equities across 36 waves 2023..2026; 1,500 spread books across 3 stress episodes) yields `2.5x` identically.
-- **Gate B vocabulary grounding**: Every distinctive term in Final Recommendation (`Vespera Quantitative Partners`, `gross exposure multiple`, `2.5x`, `NAV`, `signal alpha yield`, `carry`, `ETF`, `overlap`, `execution impact`, `prime-brokerage`, `margin-escalation`, `net economic surplus`) is directly grounded in the shipped files.
-- **Data anomalies**: Zero missing values, zero duplicate IDs, zero unmapped books (`Breaks=0` verified against `collateral_reconciliation_log.txt`), zero currency or ADV mismatches. All domain heterogeneity rules (intra-quarter sub-period aggregation + corporate-action dividends, FX conversion + OMS v2.4 decimal rescaling, CUSIP/book_id crosswalk via `Book_Registry`) are explicitly pinned in `vespera_2027_leverage_mandate.pdf`.
+### B.1 Committed Answer & Deciding Steps
+- **Committed recommendation**: Adopt **Hedged Multi-Factor Equity** (`RAROC = 69.28`), rejecting Buyout Expansion (`60.15`), Core Equity Tilt (`58.73`), and Unhedged Balanced (`38.05`), resting on the six reproduced single-step figures (`0.5446`, `38.96`, `-4.841%`, `8.091%`, `0.9510x`, `-141.6`).
+- **Deciding steps**: Three fully independent structural identification steps sitting on disjoint source tables and distinct economic dimensions:
+  1. Step 1 (Equity market clearing): causal demand elasticity via exogenous mandate-capacity IV and 80x80 fixed-AUM heterogeneous-ownership clearing vs endogenous Holdings OLS / Lagged-ME / Realized-Peer / pooled clearing.
+  2. Step 2 (Sovereign-rate stress capital): four-regime heteroskedastic simultaneous-equations separation of direct causal rate sensitivity and intraday flight-to-safety feedback vs Pooled / Policy-Day OLS / naive 2-regime covariance ratio / no-feedback capital.
+  3. Step 3 (Private buyout valuation): no-arbitrage public-market SDF cash-flow discounting vs unit-beta KS-PME / smoothed or 4-lag de-smoothed interim NAV regressions / Jensen-unadjusted log-CAPM.
+- **2^3 Counterfactual Check (No Error Cancellation)**: `(OK, OK, OK)` -> `Hedged Multi-Factor Equity` (`+9.12`). All 7 hurried-error states flip the call: `(OK, OK, HUR)` -> `Buyout Expansion` (`+14.51`); `(OK, HUR, OK)` -> `Unhedged Balanced` (`+14.27`); `(HUR, OK, OK)` -> `Buyout Expansion` (`+0.98`); `(OK, HUR, HUR)` -> `Buyout Expansion` (`+15.43`); `(HUR, OK, HUR)` -> `Buyout Expansion` (`+24.61`); `(HUR, HUR, OK)` -> `Unhedged Balanced` (`+23.24`); `(HUR, HUR, HUR)` -> `Buyout Expansion` (`+15.57`).
+
+### B.2 Full 24-Row Fork List & Strongest Rivals (All Executed in Code)
+
+| # | Step / Scope | Alternative / Fork / Strongest Rival | Source | Computed Figure(s) & Call | Leaves Band? | Call Flips? | Pin (Quoted from Prompt / Shipped Inputs or Computable Data Check) | Class |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Combine | Continuous portfolio optimization outside 4 discrete blueprints | Choice point | Continuous mix beats discrete blueprints | N/A | Yes | **Stated**: Charter Sec. 1: *"The Board of Trustees restricts selection to the four discrete candidate mandate blueprints filed as of December 31, 2026... Continuous portfolio optimization outside these four discrete blueprints is outside charter scope."* | `stated` |
+| 2 | Combine | Amortization horizon `H = 1.0`, `3.0`, or `10.0` yrs vs `H = 5.0` yrs | Choice point | `H=1.0`: Buyout Exp (`54.60` vs `35.16`); `H=3.0`: Hedged MF (`+2.23`); `H=10.0`: Hedged MF (`+0.86`) | N/A | Yes (`H=1`) | **Stated**: Charter Sec. 1 & 2 (`amortization horizon H = 5.0 years`, `(c_imp / 5.0)`); `equity_reallocation_baskets_2027.json` (`strategic_horizon_years: 5.0`). | `stated` |
+| 3 | Combine | Include 4 excluded archives (BVG XML, Real Estate JSON, FX forward roll `-223.6/-381.3 bps`, Sec. lending `+29.7 bps`) | Choice point | Adding FX carry `-224 bps` or lending `+30 bps` alters `Net_Excess_k` | N/A | Yes (if FX added) | **Stated**: Charter Sec. 1: *"Statutory Swiss BVG actuarial pension obligations, direct Swiss real estate holdings, and ancillary securities-lending rebate income lie outside the restructuring objective and must not be added into mandate returns or capital. Each mandate's filed expected public-sleeve excess return and governance fee already incorporate currency-hedging forward roll costs net of carry."* | `stated` |
+| 4 | Step 1 | Wealth-conserving (endogenous AUM) clearing vs Fixed-AUM Q4 2026 clearing | Choice point | `c_imp = 68.23 bps` (vs `38.96`); Hedged MF `60.46` vs Buyout Exp `59.11` (`+1.35`) | Yes (`c_imp`) | No | **Stated**: Charter Sec. 3(b): *"evaluated in the Q4 2026 holdings market-clearing equilibrium holding each existing fund's Q4 2026 CHF assets under management fixed while accounting for simultaneous portfolio rebalancing across all four investor classes."* | `stated` |
+| 5 | Step 1 | Exact nonlinear Newton fixed-AUM clearing (VR1) | Box valid route | `zeta_active = 0.5446`, `c_imp = 38.86`; Hedged MF `69.31` (`+9.15`) | No | No | Admitted inside bands (`0.5282..0.5640`, `36.20..47.77`); keeps call. | `valid_route` |
+| 6 | Step 1 | Overidentified 2-step GMM (current + lagged-AUM KY IV) & Diagonal `diag(M)` clearing (VR2) | Box valid route | Full GMM `0.5493 / 38.63` (`69.38`, `+9.21`); Diag base `45.84` (`67.21`, `+7.30`); Diag GMM `45.41` (`67.34`, `+7.41`) | No | No | Admitted inside bands; keeps call. | `valid_route` |
+| 7 | Step 1 | **Strongest Rival 1A**: Fund-specific heterogeneous 2SLS (49 separate fund regressions) | You (rival) | Mean active `zeta = 0.5449`, `c_imp = 38.38`; Hedged MF (`+9.28`) | No | No | Admitted inside bands; keeps call. | `valid_route` |
+| 8 | Step 1 | **Strongest Rival 1B**: Alternative KY IV definitions (Named-funds-only `A/(1+N)`; Equity-only `A*(1-w0)/N`) | You (rival) | Named: `0.5461 / 38.91` (`+9.14`); Equity-AUM: `0.5393 / 39.28` (`+9.04`); all 24 IV x FE combos `0.5365..0.5491` | No | No | Admitted inside bands; keeps call. | `valid_route` |
+| 9 | Step 1 | **Strongest Rival 1C**: Adding Stock FE (`ticker` dummies) + Fund-Quarter FE to KY 2SLS | You (rival) | `active_zeta = 0.4330` (`SE_ticker = 0.1569`), `c_imp = 46.14`; Hedged MF (`+7.22`) | Yes (`zeta` only; `c_imp` in band) | No | **Data check & field standard**: `mandate_eligibility` is time-invariant across all 16 quarters for 1,643/2,096 fund-stock pairs; adding Stock FE absorbs `96.36%` of KY instrument variance (`0.1621 -> 0.0059`), triples `SE_ticker` (`0.0546 -> 0.1569`), and fails full KY orthogonality (`|t| = 16.22`). Standard Koijen-Yogo (2019) cross-sectional identification omits stock FE. Call unchanged (`+7.22`). | `forced_data_std` |
+| 10 | Step 1 | No FX conversion (local-currency clearing) or unadjusted split price regressor | Choice point | No-FX: `zeta = 0.5446`, `c_imp = 36.70` (`+9.12`); Unadj split price: `zeta = 0.5459`, `c_imp = 33.27` (`+7.72`) | Yes (`c_imp` split) | No | **Stated**: Charter Sec. 3: *"Local-currency fund valuations are stated in CHF at quarter-end FX rates on a split-adjusted share basis (reconciling mid-2024 2-for-1 and 3-for-1 corporate share splits so market capitalization and position values remain split-invariant)."* | `stated` |
+| 11 | Step 1 | Endogenous/pooled shortcuts: Holdings OLS, Lagged-ME 2SLS, Realized-Peer 2SLS, Pooled 2SLS, RF-OLS, Uniform `zeta=2.0` | Box WA1/WA2 & notes | OLS `0.2233 / 77.02` (flips alone to Buyout Exp `+0.98`); Lag-ME `72.91`; Peer `72.96`; Pooled `24.19`; RF-OLS `20.33-20.40`; Unif `8.12` | Yes | Yes (OLS) | **Stated & Data check**: Charter Sec. 3 Governance Standard (*"causal price responsiveness isolated from concurrent unobserved stock-demand shifts"* & *"all four investor classes"*). OLS/Lag-ME/Peer fail exogenous KY orthogonality at `|t| = 67.12, 61.04, 64.88` (active-only `55.06, 50.08, 53.03`) vs `0.00` structural. | `stated_and_data` |
+| 12 | Step 2 | Zero-fill 43 non-trading holidays (2,043 days) vs exclude holidays (2,000 active days) | Choice point | `beta = -4.8352%`, `RC_rate = 8.0734%`; Hedged MF (`+9.12`) | No | No | **Stated**: Charter Sec. 4: *"across the 2,000 active joint Zurich and Eurozone trading days from 2019 through 2026, excluding non-trading exchange or settlement holiday rows."* Also leaves all figures in band. | `stated` |
+| 13 | Step 2 | Omit 2022-01-03 bps-to-pct_pts yield unit cutover reconciliation | Choice point | System explodes (`beta` singular, `RC = 14.10%`) | Yes | Yes | **Stated**: Charter Sec. 4 & `stress_capital_framework_2027.json`: *"reconciling the market-data feed cutover on January 3, 2022 (basis-point quotes prior to January 3, 2022; percentage-point quotes from January 3, 2022 onward)"*. | `stated` |
+| 14 | Step 2 | Equal-weighted 14 sub-sleeves vs chartered composite weights; by-regime or omitted macro control | Choice point | Equal-wtd: `-4.895% / 8.143%` (in band); By-regime macro: `-4.843% / 8.073%` (in band); No macro: `-4.553% / 7.748%` (in band) | No | No | **Stated**: Charter Sec. 4 & `stress_capital_framework_2027.json` pin exact 14 composite weights and global macro factor control. Even forks remain inside bands and keep call. | `stated` |
+| 15 | Step 2 | 4-regime GMM, 3-regime MLE (excl. Macro-CPI), Student-t MLE (`nu=5..10`, free), `ddof=0` vs `ddof=1` vs raw 2nd moment (VR3) | Box valid route / choice point | `beta = -4.793%..-4.849%`, `RC_rate = 8.023%..8.102%`; Hedged MF `69.25..69.45` (`+9.12..+9.13`) | No | No | Admitted inside bands (`-5.087%..-4.440%`, `7.567%..8.611%`); keeps call. | `valid_route` |
+| 16 | Step 2 | **Strongest Rival 2A**: Empirical non-parametric 99% VaR of Policy/Auction equilibrium rate component | You (rival) | `RC_rate = 7.718%` (sym `7.738%`); Hedged MF (`+9.15`) | No | No | **Stated**: Charter Sec. 4(b) pins `z_99 = 2.326348 * sqrt(21) * sd`. Even empirical 99% VaR stays inside band (`7.567%..8.611%`) and keeps call. | `stated` |
+| 17 | Step 2 | **Strongest Rival 2B**: Rolling-21d realized volatility-ratio quartile MLE (ignoring calendar regimes) | You (rival) | `beta = -0.777%`, `RC_rate = 1.484%`; Unhedged Balanced (`+8.87`) | Yes | Yes | **Data check & field standard**: Conditioning regimes on endogenous realized `var(y)/var(r)` introduces selection bias and fails 4-regime exogenous calendar structural-shock joint diagonalization at `chi2 = 207.51` (vs `2.55` structural). | `forced_data_std` |
+| 18 | Step 2 | Direct no-feedback `RC_rate` (`|beta| * sig1_pol * z_99 * sqrt(21)`) vs Equilibrium post-feedback `RC_rate` | Box WA2 & choice point | Direct `RC_rate = 11.604%`; alone keeps Hedged MF (`60.39` vs `57.75`, `+2.64`); with WA2 flips to Core Equity Tilt | Yes (`RC_rate`) | No (alone) / Yes (w/ WA2) | **Stated**: Charter Sec. 4(b): *"one-day standard deviation of the equilibrium daily portfolio return component generated solely by exogenous Policy and Auction regime sovereign-rate shocks (setting non-rate portfolio shocks to zero, after within-day yield-portfolio market feedback clears)."* | `stated` |
+| 19 | Step 2 | Hurried Step 2 shortcuts: Pooled OLS, Policy-Day OLS, Naive 2-regime cov ratio, First-moment calendar IV | Box WA1 & notes | Pooled OLS `+0.426% / 0.803%` (flips alone to Unhedged Balanced `+14.27`); Policy OLS `-0.943% / 1.777%`; 2-reg `-1.028% / 1.937%`; Cal IV `F=0.94` | Yes | Yes | **Stated & Data check**: Charter Sec. 4 Governance Standard (*"must separate exogenous sovereign-rate shocks from simultaneous intraday portfolio-to-yield feedback"*). Pooled OLS & Policy OLS fail 4-regime joint diagonalization at `chi2 = 261.6` and `229.9` (vs `2.55`). | `stated_and_data` |
+| 20 | Step 3 | Fail to consolidate 2008-Q1 `Admin_Key_Map` (post-cutover `NAVADM` only) or use Gross-of-Carry distributions | Choice point | `NAVADM` only: `1.1093x / +417.8` (flips to Buyout Exp `+20.33`); Gross-of-carry: `1.0455x / +201.4` (flips to Buyout Exp `+8.93`) | Yes | Yes | **Stated**: Charter Sec. 5, `fund_administrator_audit_log.txt`, and `private_mandate_terms_2027.json`: *"all 320 fully liquidated buyout funds... consolidated across the 2008-Q1 administrator key cutover on a net-of-carried-interest investor cash-flow basis"*. | `stated` |
+| 21 | Step 3 | CHF-committed-capital weighting, Vintage-end timing (`h=0`), Omit `+40 bps` rebate, or 1981-2025 (180q) SDF window | Choice point | CHF-wtd `0.9535x / -132.0`; Vintage-end `0.9520x / -137.8`; No rebate `0.9510x / -181.6`; 180q `0.9500x / -145.1`; all keep Hedged MF (`+8.62..+9.56`) | No | No | **Stated**: Charter Sec. 5 & `private_mandate_terms_2027.json` explicitly pin equal committed capital, quarter-end-to-vintage-opening (`0.25 yr`), `+40.0 bps/yr` fee rebate, and `1981-Q1 through 2026-Q4`. Remarkably, every single one also stays inside band and keeps the call. | `stated` |
+| 22 | Step 3 | Multi-horizon Euler GMM (VR4), Log-normal SDF (VR5), DLP CF-CAPM GMM (VR6) | Box valid routes | VR4 `0.9609x / -103.9` (`70.20`, `+7.14`); VR5 `0.9520x / -137.7` (`69.37`, `+8.92`); VR6 `0.9551x / -125.1` (`69.68`, `+8.25`) | No | No | Admitted inside bands (`0.9224x..0.9795x`, `-186.6..-87.39`); keeps call. | `valid_route` |
+| 23 | Step 3 | **Strongest Rivals 3A & 3B**: Linear CAPM SDF (`M = c0 - c1*Rm`, `min M = 0.4265 > 0`); Optimal 2-step Newey-West HAC Multi-Horizon GMM (`L=16`) | You (rivals) | Linear SDF: `0.9628x / -96.84` (Hedged MF `+6.77`); 2-step NW-HAC GMM: `0.9648x / -89.59` (Hedged MF `+6.38`) | No | No | Both strongest rivals land strictly inside the stated bands (`0.9224x..0.9795x`, `-186.6..-87.39`) and keep Hedged MF #1 by `>+6.3` RAROC points. | `valid_route` |
+| 24 | Step 3 | Hurried Step 3 shortcuts: Unit-beta KS-PME, Raw NAV CAPM, 4-lag de-smoothed NAV, Jensen-unadjusted log-CAPM (`beta=2.012`) | Box WA1/WA2 & notes | KS-PME `1.0781x / +307.3` (flips alone to Buyout Exp `+14.51`); Raw NAV `+703.7`; 4-lag NAV `+187.3`; Jensen-unadj `-387.0` (with rebate) / `-427.0` (no rebate) | Yes | Yes | **Stated & Data check**: Charter Sec. 5 Governance Standard (*"must satisfy public-market no-arbitrage pricing across the published benchmark series over multi-year horizons"*). KS-PME fails 16q Euler pricing by `15.16%` (vs `1.23%`); 4-lag NAV beta (`1.187`) understates cash-flow beta (`2.012`); Jensen-unadjusted log-CAPM omits `-0.5*beta*(beta-1)*var_m` convexity (`261.9 bps/yr`) and fails no-arbitrage pricing. | `stated_and_data` |
+
+### B.3 Convention Check, Prompt-Instruction Replay & Population as Named
+
+- **Convention check**: Every deciding convention across Steps 1, 2, 3, and Combine is classified as `stated` (directly pinned in `limmat_2027_restructuring_charter.pdf`, `equity_reallocation_baskets_2027.json`, `stress_capital_framework_2027.json`, `private_mandate_terms_2027.json`, and `fund_administrator_audit_log.txt`) or `forced_data_std`. Zero `unstated` or `contradicted` rules exist; searching both ways finds zero conflicting clauses across all 15 shipped files.
+- **Prompt-instruction replay**: All four prompt sentences are followed literally by the author's answer:
+  1. Highest forward RAROC mandate -> `Hedged Multi-Factor Equity` (`69.28` vs `60.15`, `58.73`, `38.05`).
+  2. Active institutional equity price elasticity, basket reallocation price impact per CHF 100M, sovereign-rate portfolio sensitivity, 2027 rate-stress capital ratio -> all four reported with exact units and definitions from Charter Sections 3 and 4.
+  3. Historical private buyout risk-adjusted value multiple, forward 2027 buyout net alpha, and full mandate comparison in spreadsheet -> all reported per Charter Section 5 and Section 2.
+  4. Trustee slide deck opening with chosen mandate and headline figures -> matched.
+- **Population as named (Rule 4)**: Pricing the exact populations literally named in the prompt and charter (48 named funds + custodial residual across 80 equities in Q4 2026 CHF split-adjusted basis; 2,000 active Zurich/Eurozone trading days across 14 composite-weighted sub-sleeves; 320 fully settled 1981-2020 buyout funds net of carry on equal-committed-capital basis; 4 discrete candidate mandates over 5.0-year cycle) reproduces every golden figure and the golden recommendation identically.
+
+### B.4 Margin Robustness, Seeds & Data Anomalies
+
+- **Margin robustness**:
+  - Baseline margin: `+9.12` RAROC points (`69.28` vs Buyout Expansion `60.15`).
+  - Across the 6 listed single-step valid routes: margin spans `+7.14` to `+9.21` (spread `2.07`; tightest margin is `3.45x` the spread).
+  - Across all **125 simultaneous joint valid-route corners** (Step 1 x Step 2 x Step 3): **0 / 125 flips**; tightest simultaneous corner margin is **`+5.31`** (`68.30` vs `62.99` at `c_imp = 45.84`, `RC_rate = 8.023%`, `alpha_pe_2027 = -103.92`), widest is `+9.22`.
+  - Across all stronger econometric rivals (49-fund heterogeneous 2SLS, Named-only KY IV, Equity-AUM KY IV, Empirical 99% VaR, Linear CAPM SDF, 2-step NW-HAC multi-horizon GMM): **0 flips**, every single figure inside its stated band, minimum margin `+6.38`.
+- **Reproducibility / Random seeds**:
+  - All primary estimators and all 6 valid routes are 100% deterministic (closed-form 2SLS/GMM/Newton/MLE/Euler root-finding).
+  - Only the Step-by-Step diagnostic 5-fold CV RMSE comparisons use random splits, and both state explicit seeds (`seed 701` for Step 1; `seed 702` for Step 2).
+  - Rerun verification across two alternate seeds (`42` and `2027`):
+    - Step 1 CV (`active + quant`): seed `701` -> `0.4918 vs 0.5669`; seed `42` -> `0.4918 vs 0.5669`; seed `2027` -> `0.4917 vs 0.5668`.
+    - Step 2 CV: seed `702` -> `0.9114 vs 1.1029`; seed `42` -> `0.9099 vs 1.1028`; seed `2027` -> `0.9096 vs 1.1022`.
+  - Call and every graded figure are 100% invariant across seeds.
+- **Data anomalies**:
+  - Step 1: 14 mid-2024 2-for-1 and 3-for-1 stock splits (`split_adjustment_factor` in `{1, 2, 3}`), 3 reporting currencies (`CHF`, `EUR`, `USD`) -> reconciled with max identity error `1.4e-7` (positions sum to 100% ME; fund holdings sum to `AUM*(1-w0)`). Zero duplicates, zero nulls.
+  - Step 2: 43 holiday rows (`37 ZURICH_HOLIDAY`, `6 TARGET2_HOLIDAY`) with NaN returns/yield/macro, and `2022-01-03` yield unit cutover (`bps` -> `pct_pts`) -> explicitly pinned in Charter Section 4 & `stress_capital_framework_2027.json`. Zero nulls across all 2,000 `OPEN` trading days.
+  - Step 3: 221 legacy `OLDADM` keys transitioned to `NAVADM` at `2008-Q1` -> 1-to-1 mapped with 0 orphans via `Admin_Key_Map`, exact reconciliation to `fund_administrator_audit_log.txt`, 0 open NAV across all 320 funds.
+- **Gates A to E summary**:
+  - Gate A: PASS on all committed headline figures, main call, Combine, and all 6 valid routes; 1 non-graded arithmetic omission in Wrong Approach 2 (`FIX_NOW`).
+  - Gate B: PASS (every decisive constant, rule, date, exclusion, and action vocabulary term is explicitly grounded in the shipped PDF and structured data files).
+  - Gate C: PASS (uniquely forced; 0/125 joint valid-route flips; all stronger rivals inside bands).
+  - Gate D: PASS (analytical difficulty only; no semantic ambiguity or conflicting objective).
+  - Gate E: PASS (one unambiguous decision, six pinned metrics, zero method hints).
 
 ---
 
 ## Fix
 
-- **Where**: `none`
-- **Exact change**: No changes required. Ready to proceed to READY / upload.
+- **Where**: `solution` only (`submission.md` -> `Alternative Answers / Paths` -> `Tempting wrong approaches`, item `2`).
+  - `prompt`: none.
+  - `input_files`: none.
+- **Exact change**:
+  - In `submission.md`, Tempting wrong approaches item 2 currently reads:
+    > `and Jensen-unadjusted log-CAPM buyout discounting at beta = 2.012 (yielding alpha_pe_2027 = -427.0 bps/yr) recommends Core Equity Tilt at RAROC 81.95 (versus Hedged Multi-Factor Equity at 62.37).`
+  - Replace with the rebate-consistent forward figure (recommended):
+    > `and Jensen-unadjusted log-CAPM buyout discounting at beta = 2.012 (yielding alpha_pe_2027 = -387.0 bps/yr after the +40.0 bps/yr fee rebate, versus -427.0 bps/yr historical) recommends Core Equity Tilt at RAROC 81.95 (versus Hedged Multi-Factor Equity at 63.22).`
+  - *(Optional wording clarity, not a mismatch)*: In `Step-by-Step -> Independent step 1`, sub-step 3, you may optionally clarify that the quoted 5-fold CV RMSE (`0.4917 vs 0.5668`, seed 701) and orthogonality `|t|` (`67.20`, `61.14`, `64.97`) are evaluated across the discretionary institutional classes (`active_institutional + quant_arbitrage`, with active-only similarly giving CV `0.4497 vs 0.5296` and `|t| = 55.06, 50.08, 53.03`).
