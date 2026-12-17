@@ -1,0 +1,427 @@
+{
+  "rubric": "v6",
+  "steps": {
+    "Step1": {
+      "title": "Forward 2027 signal alpha yield from persistent valuation-carry panel",
+      "hard": true,
+      "share": 25.0
+    },
+    "Step2": {
+      "title": "Equilibrium ETF co-holding execution impact cost",
+      "hard": true,
+      "share": 25.0
+    },
+    "Step3": {
+      "title": "Expected 2027 prime-brokerage margin-escalation risk charge",
+      "hard": true,
+      "share": 25.0
+    }
+  },
+  "results": [
+    {
+      "id": "R1",
+      "name": "Predictive carry slope b_carry",
+      "graded_as": "Ask 1",
+      "step": "Step1",
+      "figure": "S1_b_carry",
+      "depends": [],
+      "golden": 113.7,
+      "band": [
+        99.2,
+        127.3
+      ],
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": 168.7,
+        "careful": 266.6,
+        "thorough": 113.7
+      }
+    },
+    {
+      "id": "R2",
+      "name": "Forward 2027 signal alpha yield alpha_2027",
+      "graded_as": "Ask 1",
+      "step": "Step1",
+      "figure": "S1_alpha_2027",
+      "depends": [
+        "R1"
+      ],
+      "golden": 642.5,
+      "band": [
+        635.1,
+        651.4
+      ],
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": 578.2,
+        "careful": 587.6,
+        "thorough": 642.5
+      }
+    },
+    {
+      "id": "R3",
+      "name": "ETF co-holding cascade parameter rho",
+      "graded_as": "Ask 2",
+      "step": "Step2",
+      "figure": "S2_rho_cascade",
+      "depends": [],
+      "golden": 0.511,
+      "band": [
+        0.4956,
+        0.5243
+      ],
+      "precedent": [
+        "L01",
+        "N01"
+      ],
+      "passes": {
+        "quick": 0.0,
+        "careful": 0.0,
+        "thorough": 0.511
+      }
+    },
+    {
+      "id": "R4",
+      "name": "Equilibrium execution impact kappa_eq",
+      "graded_as": "Ask 2",
+      "step": "Step2",
+      "figure": "S2_kappa_eq",
+      "depends": [
+        "R3"
+      ],
+      "golden": 140.9,
+      "band": [
+        136.7,
+        144.9
+      ],
+      "precedent": [
+        "L01",
+        "N01"
+      ],
+      "passes": {
+        "quick": 70.9,
+        "careful": 62.8,
+        "thorough": 140.9
+      }
+    },
+    {
+      "id": "R5",
+      "name": "Structural margin-escalation sensitivity theta",
+      "graded_as": "Ask 3",
+      "step": "Step3",
+      "figure": "S3_theta_sens",
+      "depends": [],
+      "golden": 2.197,
+      "band": [
+        2.112,
+        2.245
+      ],
+      "partly": [
+        1.5,
+        2.5
+      ],
+      "precedent": [
+        "L05",
+        "N03"
+      ],
+      "passes": {
+        "quick": 1.208,
+        "careful": 1.643,
+        "thorough": 2.197
+      }
+    },
+    {
+      "id": "R6",
+      "name": "Expected 2027 margin-escalation charge M_esc(3.5x)",
+      "graded_as": "Ask 3",
+      "step": "Step3",
+      "figure": "S3_M_esc_35x",
+      "depends": [
+        "R5"
+      ],
+      "golden": 540.7,
+      "band": [
+        525.2,
+        559.8
+      ],
+      "precedent": [
+        "L05",
+        "N03"
+      ],
+      "passes": {
+        "quick": 407.7,
+        "careful": 450.8,
+        "thorough": 540.7
+      }
+    },
+    {
+      "id": "R7",
+      "name": "Recommended 2027 gross exposure multiple",
+      "graded_as": "Recommendation",
+      "figure": "recommended_multiple",
+      "depends": [
+        "R2",
+        "R4",
+        "R6"
+      ],
+      "golden": "2.5x",
+      "precedent": [
+        "L03",
+        "L01",
+        "L05"
+      ],
+      "passes": {
+        "quick": "3.5x",
+        "careful": "3.5x",
+        "thorough": "2.5x"
+      }
+    }
+  ],
+  "hints": [
+    {
+      "sentence": "Negative return-to-carry innovation correlation biases finite-T panel predictive slopes upward.",
+      "rescues": [
+        "R1",
+        "R2"
+      ]
+    },
+    {
+      "sentence": "ETF co-holding arbitrage cascades and shared passive-ETF flows must be jointly separated on W.",
+      "rescues": [
+        "R3",
+        "R4"
+      ]
+    },
+    {
+      "sentence": "Correlated book fragility biases pooled/RE ordered logit while unconditional FE suffers Neyman-Scott bias.",
+      "rescues": [
+        "R5",
+        "R6"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "golden (AH-AB2 + SARAR + CRE)",
+      "answer": "2.5x",
+      "golden": true
+    },
+    {
+      "name": "reflex (Panel FE + OLS + Pooled OLogit)",
+      "answer": "3.5x"
+    },
+    {
+      "name": "rigorous standard (Panel FE + SEM + RE OLogit)",
+      "answer": "3.5x"
+    },
+    {
+      "name": "generous over-correction (Kendall-FE + SAR-MLE + UFE OLogit)",
+      "answer": "2.0x"
+    },
+    {
+      "name": "drop S1 alone",
+      "answer": "2.0x"
+    },
+    {
+      "name": "drop S1+S3 pair",
+      "answer": "3.0x"
+    }
+  ],
+  "forcing": {
+    "kind": "set",
+    "golden_answer": "2.5x",
+    "golden_family": [
+      {
+        "name": "AH-AB2 + SARAR + CRE",
+        "answer": "2.5x"
+      },
+      {
+        "name": "Kiviet BC-LSDV + SARAR + CRE",
+        "answer": "2.5x"
+      },
+      {
+        "name": "AB 1-step + SARAR + CRE",
+        "answer": "2.5x"
+      },
+      {
+        "name": "AH-AB2 + 3-Hop GS2SLS + CRE",
+        "answer": "2.5x"
+      },
+      {
+        "name": "AH-AB2 + SARAR + BUC Anchored",
+        "answer": "2.5x"
+      },
+      {
+        "name": "AH-AB2 + SARAR + CRE Probit",
+        "answer": "2.5x"
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "reflex",
+        "answer": "3.5x"
+      },
+      {
+        "name": "rigorous",
+        "answer": "3.5x"
+      },
+      {
+        "name": "generous",
+        "answer": "2.0x"
+      },
+      {
+        "name": "hedge",
+        "answer": "3.5x"
+      },
+      {
+        "name": "cutoff",
+        "answer": "3.5x"
+      }
+    ],
+    "perturbations": [
+      {
+        "input": "alpha_2027 -1.5% (band low)",
+        "answer": "2.5x"
+      },
+      {
+        "input": "alpha_2027 +1.5% (band high)",
+        "answer": "2.5x"
+      },
+      {
+        "input": "kappa_eq -3.0% (band low)",
+        "answer": "2.5x"
+      },
+      {
+        "input": "kappa_eq +3.0% (band high)",
+        "answer": "2.5x"
+      },
+      {
+        "input": "M_esc curve -3.0%",
+        "answer": "2.5x"
+      },
+      {
+        "input": "M_esc curve +3.0%",
+        "answer": "2.5x"
+      }
+    ]
+  },
+  "factorial": {
+    "profile": "each",
+    "golden_answer": "2.5x",
+    "reflex_route": {
+      "answer": "3.5x"
+    },
+    "pairs": [
+      {
+        "steps": [
+          "Step1",
+          "Step2"
+        ],
+        "answer": "3.5x"
+      },
+      {
+        "steps": [
+          "Step1",
+          "Step3"
+        ],
+        "answer": "3.0x"
+      },
+      {
+        "steps": [
+          "Step2",
+          "Step3"
+        ],
+        "answer": "3.5x"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "S1",
+        "name": "Stambaugh-Nickell panel predictive bias",
+        "kind": "stump",
+        "step": "Step1",
+        "precedent": [
+          "L03",
+          "N02"
+        ],
+        "dropped": {
+          "answer": "2.0x",
+          "results_moved": [
+            "R1",
+            "R2"
+          ]
+        },
+        "alone": {
+          "answer": "3.5x",
+          "results_rescued": [
+            "R1",
+            "R2"
+          ]
+        }
+      },
+      {
+        "id": "S2",
+        "name": "ETF co-holding cascade vs passive flow shock",
+        "kind": "stump",
+        "step": "Step2",
+        "precedent": [
+          "L01",
+          "N01"
+        ],
+        "dropped": {
+          "answer": "3.5x",
+          "results_moved": [
+            "R3",
+            "R4"
+          ]
+        },
+        "alone": {
+          "answer": "3.0x",
+          "results_rescued": [
+            "R3",
+            "R4"
+          ]
+        }
+      },
+      {
+        "id": "S3",
+        "name": "Margin-tier incidental parameters vs correlated fragility",
+        "kind": "stump",
+        "step": "Step3",
+        "precedent": [
+          "L05",
+          "N03"
+        ],
+        "dropped": {
+          "answer": "3.5x",
+          "results_moved": [
+            "R5",
+            "R6"
+          ]
+        },
+        "alone": {
+          "answer": "3.5x",
+          "results_rescued": [
+            "R5",
+            "R6"
+          ]
+        }
+      },
+      {
+        "id": "J4",
+        "name": "Corporate-action total return, FX/OMS unit cutover, CUSIP join",
+        "kind": "reflex",
+        "precedent": [
+          "R01",
+          "R02"
+        ]
+      }
+    ]
+  }
+}

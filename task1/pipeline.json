@@ -1,0 +1,57 @@
+{
+  "task": "task1",
+  "status": "READY",
+  "stage": 5,
+  "doctrine": "throughout",
+  "v4_hardened": true,
+  "domain": "quantitative-finance",
+  "subdomain": "portfolio-construction-risk",
+  "objective": "opportunity-sizing-decision",
+  "architecture": 1,
+  "loops": 0,
+  "call": "2.5x gross exposure multiple",
+  "chain": "R1 (25, hard: S1) + R2 (25, hard: S2) + R3 (25, hard: S3) + REC (15) + IF (10) = 100",
+  "precut": {
+    "exit": 0,
+    "date": "2026-12-16"
+  },
+  "template_check": {
+    "exit": 0,
+    "blocks": 0,
+    "date": "2026-12-16"
+  },
+  "effort": {
+    "exit": 0,
+    "careful_score": 16.3,
+    "date": "2026-12-16"
+  },
+  "leak": {
+    "mechanical": "REVIEW",
+    "reader": "CLEAN",
+    "pass": 2,
+    "date": "2026-12-16"
+  },
+  "duplicate_check": {
+    "heart": "PASS",
+    "surface": "PASS",
+    "date": "2026-12-16"
+  },
+  "judge": {
+    "mode": "determinism",
+    "verdict": "DETERMINISTIC",
+    "disposition": "APPROVE",
+    "pass": 2,
+    "report": "determinism_check_report_pass2.md",
+    "date": "2026-12-16"
+  },
+  "holistic": null,
+  "runs": {
+    "files": [],
+    "history": []
+  },
+  "returned": [],
+  "prompt_rewritten": false,
+  "approved": false,
+  "submitted": false,
+  "resume": "READY for author voice rewrite (voice-check.py task1 --rewrite) and platform upload"
+}

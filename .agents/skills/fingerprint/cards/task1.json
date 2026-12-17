@@ -1,0 +1,136 @@
+{
+  "task": "task1",
+  "project": "sulfur",
+  "architecture": "v1",
+  "drawn": "2026-12-16",
+  "slot_note": "Level 5 quantitative finance gross exposure multiple optimization across three independent all-hard steps",
+  "domain": "quantitative-finance",
+  "subdomain": "portfolio-construction-risk",
+  "niche": "systematic equity-neutral gross exposure multiple sizing across dynamic valuation-carry alpha, ETF co-holding market impact, and prime-brokerage margin escalation",
+  "objective": "opportunity-sizing-decision",
+  "shape": "04",
+  "decision_type": "dial_setting",
+  "answer_unit": "named_option",
+  "answer": "2.5x gross exposure multiple (707.8 bps/yr expected net economic surplus)",
+  "answer_source": "generator/core.py V(L) maximization across {1.5x, 2.0x, 2.5x, 3.0x, 3.5x}",
+  "gap": [
+    "objective",
+    "time"
+  ],
+  "pattern": [
+    "none"
+  ],
+  "generators": [
+    "G16",
+    "G17",
+    "G2"
+  ],
+  "gate_g": "method_or_model_selection",
+  "calibration_form": "existing_book_actuals",
+  "stump_strategy": "forecast_method_backtest",
+  "decisive_rule_filed": true,
+  "official_decoy": false,
+  "validated_decoy": false,
+  "context_artifact": "filed_standard",
+  "stump_class": "analytical",
+  "analyst_test": "After cleaning corporate-action return bases, multi-currency execution notionals, and multi-sheet margin books, a careful but hurried analyst fits standard panel fixed effects on carry returns, non-network OLS or spatial-error GLS on execution shortfall, and pooled or random-effects ordered logit on margin tiers, landing on 3.5x gross exposure instead of 2.5x.",
+  "domain_test": "Sizing a systematic fund's gross exposure multiple requires correcting Stambaugh-Nickell predictive-regression bias where price sits in both return numerator and yield denominator, inverting simultaneous ETF-arbitrage co-holding impact cascades separately from passive ETF flows, and estimating ordered prime-brokerage margin-tier escalation without Neyman-Scott incidental-parameters inflation; swapping nouns into another field breaks all three financial market mechanisms.",
+  "layer2_family": "estimation_fit",
+  "layer2_pattern": "own:stambaugh_sarar_cre_quant_dial",
+  "layer1": [
+    "corporate-action split and dividend total-return basis adjustment in sleeve_carry_returns_2022_2026.csv",
+    "multi-currency ADR and local-equity notional conversion to USD with mid-2024 OMS shortfall-unit cutover (decimal vs bps) in execution_parent_orders_2023_2026.csv",
+    "multi-sheet prime-brokerage stress-episode consolidation with CUSIP-to-book reconciliation in pb_margin_stress_history.xlsx",
+    "two unlabelled financial distractors in XML and TSV (regulatory_form_pf_filings_2024_2025.xml and prime_broker_stock_loan_rebates_2026.tsv)"
+  ],
+  "stakeholder_role": "Investment Committee",
+  "role_family": "portfolio_manager",
+  "scoring_unit": "index points",
+  "spine": {
+    "file": "execution_parent_orders_2023_2026.csv",
+    "rows": 28800,
+    "entity": "one row is one equity parent execution order in a quarterly rebalance wave",
+    "grain": "equity x parent_order x rebalance_wave",
+    "source": "synthetic"
+  },
+  "forum": "committee_or_panel",
+  "forcing_event": "budget_or_appropriation",
+  "org_family": "financial_institution",
+  "world": {
+    "geography": "United States",
+    "currency": "USD",
+    "org_type": "systematic multi-strategy equity asset manager",
+    "invented_names": [
+      "Vespera Quantitative Partners"
+    ],
+    "people": [
+      "Bianca Lee",
+      "Tanner Alvarado",
+      "Keith Schwartz"
+    ]
+  },
+  "deliverables": [
+    "vespera_2027_exposure_outputs.csv",
+    "vespera_2027_exposure_model.xlsx"
+  ],
+  "opening_move": "question-first",
+  "question_form": "what",
+  "driver": "The optimal discrete operating dial is fixed by combining three independent structural estimators on disjoint archives: removing finite-horizon negative innovation-correlation bias in a persistent predictive panel, separating endogenous multi-hop network propagation from shared network disturbances via simultaneous-equation MLE or multi-hop IV, and separating correlated unit heterogeneity from incidental-parameters inflation in a short ordered-response panel.",
+  "driver_concrete": "Vespera's optimal 2027 gross exposure multiple (2.5x vs naive 3.5x and over-corrected 2.0x) turns jointly on Amihud-Hurvich dynamic-panel alpha yield (642.5 bps/yr), SARAR/GS2SLS ETF co-holding equilibrium execution impact (140.9 bps/yr at 1.0x^1.5), and Chamberlain-Mundlak CRE/BUC ordered margin-escalation charges (540.7 bps/yr at 3.5x).",
+  "stump": "Standard panel fixed effects on carry alpha, non-network OLS or pure spatial-error GLS on execution shortfall, and pooled or random-effects ordered logit on margin tiers recommend 3.5x gross exposure (while concentrated SAR-MLE and unconditional FE ordered logit over-correct to 2.0x), missing the true 2.5x optimum.",
+  "answer_shape": "scenarios-flip",
+  "weight": "modeling",
+  "chain_signature": [
+    "forecasting",
+    "modeling",
+    "modeling",
+    "validation",
+    "synthesis"
+  ],
+  "results": "R1 predictive carry slope b_carry (113.7 bps/unit) and 2027 forward signal alpha yield (642.5 bps/yr), R2 ETF co-holding cascade parameter rho (0.511) and equilibrium execution impact kappa_eq (140.9 bps/yr), R3 structural margin-tier leverage sensitivity theta (2.197) and expected 3.5x margin escalation charge (540.7 bps/yr), R4 2027 optimal gross exposure multiple 2.5x (Combine recommendation)",
+  "one_fact_test": "Telling a solver about any single step's mechanism leaves an afternoon of multi-record structural estimation and rescues at most 2 of 6 graded figures (one-third of step weight) while the other two hard steps still force a wrong exposure multiple.",
+  "strategy_label": "WORKS",
+  "mechanism_source": "design_note",
+  "differentiation": {},
+  "lineage": [],
+  "notes": "Three brand-new quantitative-finance-native lessons registered in skeleton_vocab.json; zero OS-55 closed strategies; policy_dial_or_rule_optimization with 6 input file formats.",
+  "skeleton": {
+    "decision_form": "dial_or_cap_setting",
+    "combination_structure": "policy_dial_or_rule_optimization",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "lessons": [
+      "stambaugh_panel_predictive_bias",
+      "etf_coholding_cascade_vs_flow_shock",
+      "margin_tier_incidental_parameters_bias"
+    ],
+    "mechanisms": [
+      "predetermined_carry_spread_stambaugh_nickell_panel",
+      "sarar_leontief_etf_arbitrage_vs_passive_flow",
+      "short_t_ordered_margin_tier_neyman_scott_vs_cre"
+    ],
+    "detection": [
+      "naive_depends_on_what_it_should_not",
+      "layout_or_physics",
+      "residual_by_subgroup"
+    ],
+    "moves": [
+      "amihud_hurvich_dynamic_panel_iv",
+      "sarar_mle_and_multihop_gs2sls",
+      "cre_gauss_hermite_and_buc_ologit"
+    ],
+    "file_roles": [
+      "governing_standard",
+      "primary_record",
+      "second_grain_source",
+      "quotes_or_costs",
+      "schedule_or_plan",
+      "unused_distractor"
+    ]
+  },
+  "registered": "2026-12-16T23:31:27Z",
+  "shell": {
+    "question form": "what",
+    "second-sentence opener": "the",
+    "deliverable set": "csv+xlsx"
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "task": "task1",
+  "organization": "Vespera Quantitative Partners",
+  "as_of": "2026-12-31",
+  "decision": "Select the 2027 gross exposure multiple from {1.5x, 2.0x, 2.5x, 3.0x, 3.5x} maximizing expected net economic surplus",
+  "deliverables": [
+    "vespera_2027_exposure_outputs.csv",
+    "vespera_2027_exposure_model.xlsx"
+  ],
+  "distractor_files": [
+    "regulatory_form_pf_filings_2024_2025.xml",
+    "prime_broker_stock_loan_rebates_2026.tsv"
+  ],
+  "stated_inputs": [
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    3.5,
+    65.0,
+    1.82,
+    -1.22,
+    0.25,
+    0,
+    80,
+    360,
+    1360,
+    400,
+    420,
+    120,
+    1500,
+    36,
+    8,
+    3
+  ],
+  "field_terms": [
+    "gross exposure",
+    "NAV",
+    "carry spread",
+    "rebalance wave",
+    "implementation shortfall",
+    "ETF co-holding",
+    "margin tier",
+    "haircut",
+    "CUSIP",
+    "Form PF",
+    "stock-loan rebate",
+    "turnover"
+  ],
+  "files": [
+    {
+      "file": "vespera_2027_leverage_mandate.pdf",
+      "source": "Vespera Quantitative Partners Investment Committee",
+      "pull_date": "2026-12-18",
+      "license": "Internal governance document (proprietary simulation)",
+      "how_made": "Generated via officepdf.py from mandate specification"
+    },
+    {
+      "file": "sleeve_carry_returns_2022_2026.csv",
+      "source": "Vespera Portfolio Accounting and Research System",
+      "pull_date": "2026-12-31",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Simulated multi-sleeve bi-weekly return and valuation-carry ledger"
+    },
+    {
+      "file": "signal_universe_2027.json",
+      "source": "Vespera Signal Research Production Store",
+      "pull_date": "2026-12-31",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Year-end 2026 sleeve valuation-carry snapshot"
+    },
+    {
+      "file": "research_factor_benchmark.tsv",
+      "source": "Vespera Equity Research Factor Desk",
+      "pull_date": "2026-12-21",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Quarterly factor benchmark and corporate-action schedule"
+    },
+    {
+      "file": "execution_parent_orders_2023_2026.csv",
+      "source": "Vespera Execution OMS Archive",
+      "pull_date": "2026-12-31",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Simulated equity parent-order tape with FX and OMS schema transition"
+    },
+    {
+      "file": "etf_coholding_network.sqlite",
+      "source": "Vespera ETF Constituents and Market Structure Store",
+      "pull_date": "2026-12-26",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "SQLite store of equity master, institutional ETFs, and normalized co-holding weights"
+    },
+    {
+      "file": "broker_fee_schedule.tsv",
+      "source": "Vespera Execution and Broker Relations Desk",
+      "pull_date": "2026-12-28",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "2027 equity weights, reference participation schedule, and FX rates"
+    },
+    {
+      "file": "pb_margin_stress_history.xlsx",
+      "source": "Vespera Treasury and Prime Brokerage Reporting",
+      "pull_date": "2026-12-29",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Multi-sheet prime-brokerage stress episode workbook scrubbed via postprocess.py"
+    },
+    {
+      "file": "pb_haircut_tariff_2027.json",
+      "source": "Vespera Prime Brokerage Credit Agreements",
+      "pull_date": "2026-12-29",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Filed 2027 margin-tier annual charges and book exposure baselines"
+    },
+    {
+      "file": "collateral_reconciliation_log.txt",
+      "source": "Vespera Margin Operations Reconciliation Engine",
+      "pull_date": "2026-12-30",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "End-of-day episode reconciliation log across active spread sub-portfolios"
+    },
+    {
+      "file": "regulatory_form_pf_filings_2024_2025.xml",
+      "source": "Vespera Compliance Regulatory Archive",
+      "pull_date": "2026-12-22",
+      "license": "Internal compliance copy (proprietary simulation)",
+      "how_made": "Historical SEC Form PF summary XML extract"
+    },
+    {
+      "file": "prime_broker_stock_loan_rebates_2026.tsv",
+      "source": "Vespera Treasury Stock-Loan Desk",
+      "pull_date": "2026-12-23",
+      "license": "Internal extract (proprietary simulation)",
+      "how_made": "Historical general-collateral stock-loan rebate schedule"
+    }
+  ]
+}
