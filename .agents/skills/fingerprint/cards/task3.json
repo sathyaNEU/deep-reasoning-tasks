@@ -30,7 +30,7 @@
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "filed_standard",
+  "context_artifact": "filed_model",
   "stump_class": "analytical",
   "analyst_test": "A careful but hurried analyst fits causal AR(2) or AR(2)-t to queue telemetry, pools production HMC chains or applies local Laplace Hessian weighting on disconnected posterior basins, and applies a source-calibrated classifier or covariate-shift importance weighting to the unlabeled Q3 2027 shadow stream, landing on Tier 1 for Pulse-Nowcast, Tier 1 or Tier 2 for Strata-Batch, and Tier 2 or Tier 3 for Sentinel-Stream (earning 10/100).",
   "domain_test": "Every deciding step is a mathematical-statistics judgment on estimators themselves (noncausal MAR(1,1) Blaschke-root identification, multi-state MBAR normalizing-constant integration across disconnected non-Gaussian MCMC basins, and anticausal BCTS-MLLS label-shift inversion), so swapping domain nouns breaks the task because the data objects are literally time-series likelihoods, posterior log-densities, and classifier logits.",
@@ -46,12 +46,12 @@
   "scoring_unit": "per active unit per period",
   "spine": {
     "file": "queue_pressure_telemetry_2023_2027.csv",
-    "rows": 24000,
+    "rows": 24024,
     "entity": "one row is one pipeline daily normalized queue-pressure telemetry reading",
     "grain": "pipeline x day",
     "source": "synthetic"
   },
-  "forum": "committee_or_panel",
+  "forum": "operations_desk",
   "forcing_event": "launch_or_rollout",
   "org_family": "research_or_statistics_office",
   "world": {
@@ -80,8 +80,8 @@
   "driver": "Three multiplicative forward risk factors are each mis-estimated by standard in-file methods: causal autoregressive fits miss heavy-tailed noncausal surge paths despite identical autocorrelation, chain pooling and local Hessian approximations miss relative normalizing constants of disconnected curved posterior basins bridged by power-scaled chains, and source classifiers plus covariate-shift weights miss unobserved prior shifts in an anticausal unlabeled stream.",
   "driver_concrete": "Each production inference pipeline's Q3 2027 SLA tier is governed by the multiplicative product of MAR(1,1) five-day surge exceedance probability, 7-state MBAR posterior unit recovery cost across disconnected 4D basins, and BCTS-MLLS anticausal shifted severe-workload volume against USD 180k and USD 420k cutoffs.",
   "stump": "Standard causal AR(2)/AR(2)-t forecasting, production HMC chain pooling or local Laplace Hessian mode weighting, and source-calibrated classification or covariate-shift importance weighting assign Pulse-Nowcast to Tier 1, Strata-Batch to Tier 1 or Tier 2, and Sentinel-Stream to Tier 2 or Tier 3 instead of (Tier 2, Tier 3, Tier 1).",
-  "answer_shape": "scenarios-flip",
-  "weight": "modeling",
+  "answer_shape": "forecast-bands-drivers",
+  "weight": "validation",
   "chain_signature": [
     "modeling",
     "forecasting",

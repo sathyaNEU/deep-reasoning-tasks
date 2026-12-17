@@ -1,7 +1,7 @@
 {
   "task": "task3",
-  "status": "DESIGN",
-  "stage": 2,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "domain": "general-statistics-data-science",
   "subdomain": "regression-classification-model-diagnostics",
@@ -10,26 +10,45 @@
   "loops": 0,
   "call": "Pulse-Nowcast Tier 2 (Buffered), Strata-Batch Tier 3 (Dedicated-Failover), Sentinel-Stream Tier 1 (Standard)",
   "chain": "modeling -> forecasting -> uncertainty -> validation -> synthesis",
-  "resume": "/build task3 from 3",
+  "resume": "Author rewrites prompt.txt (voice-check.py task3 --rewrite), uploads with target.zip, runs platform evaluation, then /triage-runs task3",
   "precut": {
     "status": "PASS",
     "date": "2026-12-17",
-    "summary": "PASS task3: 122 checks, 0 FAIL, 2 WARN (corelib: level 5)"
+    "summary": "PASS task3: 122 checks, 0 FAIL, 0 WARN (corelib: level 5)"
   },
   "template_check": {
     "status": "PASS",
     "date": "2026-12-17",
     "summary": "PASS template_check (task3 v1): 0 BLOCK, 0 WARN; 0/6 axes matched against task1 and task2"
   },
-  "leak": null,
+  "leak": {
+    "status": "REVIEW_CLEAN",
+    "date": "2026-12-17",
+    "summary": "0 LEAK; leak-reader pass 2 clean (none on Q1-Q4/Q6, all realism tells resolved, all REVIEW lines harmless)"
+  },
   "duplicate_check": {
     "status": "PASS",
     "date": "2026-12-17",
-    "summary": "guard.py check PASS (0 BLOCK, 0 WARN; nearest driver 0.02); skeleton.py check PASS"
+    "summary": "guard.py check/heart/surface PASS (0 BLOCK, 0 WARN; nearest driver 0.02); skeleton.py check PASS"
   },
-  "judge": null,
+  "judge": {
+    "status": "DETERMINISTIC",
+    "disposition": "APPROVE",
+    "date": "2026-12-17",
+    "report": "task3/determinism_check_report_pass2.md",
+    "md5": {
+      "prompt.txt": "7d518014e6ad9ea11ea465bc9108e32b",
+      "target.zip": "7a5a45d83e507b83dfcb9af6324250bc",
+      "submission.md": "c37e83074df3812abca1a80bca50c73b"
+    },
+    "summary": "Pass-2 Holistic Audit v6 determinism mode: DETERMINISTIC / APPROVE (0 unpinned forks across 22 forks, 0 FIX_NOW, 0 SEND_BACK)"
+  },
   "holistic": null,
-  "effort": null,
+  "effort": {
+    "status": "PASS",
+    "date": "2026-12-17",
+    "summary": "Level 5 (3 independent all-hard steps): quick 10.0, reflex 10.0, two-hard-lost 35.0, thorough 100.0"
+  },
   "runs": {},
   "returned": [],
   "prompt_rewritten": false,

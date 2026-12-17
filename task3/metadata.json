@@ -1,0 +1,138 @@
+{
+  "task": "task3",
+  "organization": "Alderbrook Statistical Computing Lab",
+  "decision": "Assign Q3 2027 SLA provisioning tiers for active production inference pipelines under USD 180,000 and USD 420,000 quarterly exposure cutoffs.",
+  "as_of": "2027-06-30",
+  "deliverables": [
+    "q3_2027_sla_tier_schedule.csv",
+    "alderbrook_q3_2027_forecast_certification.xlsx"
+  ],
+  "distractor_files": [
+    "v2_hyperparam_sweep_archive.xlsx",
+    "cluster_gpu_thermal_events.log",
+    "legacy_feature_drift_notes.tsv"
+  ],
+  "stated_inputs": [
+    "180000",
+    "180,000",
+    "420000",
+    "420,000",
+    "3.85",
+    "3.60",
+    "3.10",
+    "0.00",
+    "0.25",
+    "1.0",
+    "1.00",
+    "3.50",
+    "485",
+    "830",
+    "1000",
+    "1,000",
+    "2.50",
+    "0.04",
+    "0.14",
+    "0.30",
+    "0.52",
+    "0.76"
+  ],
+  "field_terms": [
+    "Pulse-Nowcast",
+    "Strata-Batch",
+    "Sentinel-Stream",
+    "queue_pressure_telemetry",
+    "sensitivity_draws",
+    "shadow_stream",
+    "Alderbrook",
+    "SLA",
+    "Tier 1",
+    "Tier 2",
+    "Tier 3"
+  ],
+  "files": [
+    {
+      "name": "alderbrook_q3_2027_release_policy.pdf",
+      "source": "Alderbrook Statistical Computing Lab internal operations policy",
+      "pull_date": "2027-06-22",
+      "license": "CC-BY-4.0",
+      "construction": "Word-processor policy document exported via LibreOffice Writer"
+    },
+    {
+      "name": "queue_pressure_telemetry_2023_2027.csv",
+      "source": "Alderbrook cluster telemetry store export",
+      "pull_date": "2027-06-30",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded stochastic time-series simulation"
+    },
+    {
+      "name": "cluster_capacity_schedules.tsv",
+      "source": "Alderbrook capacity engineering schedule registry",
+      "pull_date": "2027-06-27",
+      "license": "CC-BY-4.0",
+      "construction": "Programmatic schedule table export"
+    },
+    {
+      "name": "bayesian_severity_mcmc_draws.csv",
+      "source": "Alderbrook hierarchical severity sampler archive",
+      "pull_date": "2027-06-29",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded 4D Metropolis-Hastings posterior simulation"
+    },
+    {
+      "name": "power_scaling_sensitivity.sqlite",
+      "source": "Alderbrook prior-likelihood sensitivity database",
+      "pull_date": "2027-06-28",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded equilibrium tempered MCMC database"
+    },
+    {
+      "name": "classifier_benchmark_history.csv",
+      "source": "Alderbrook model evaluation benchmark warehouse",
+      "pull_date": "2027-06-26",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded multi-epoch multivariate benchmark simulation"
+    },
+    {
+      "name": "q3_2027_shadow_stream.jsonl",
+      "source": "Alderbrook pre-release v4.0 shadow traffic collector",
+      "pull_date": "2027-06-30",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded unlabeled shadow workload stream"
+    },
+    {
+      "name": "q3_traffic_forecast.xlsx",
+      "source": "Alderbrook capacity forecasting desk workbook",
+      "pull_date": "2027-06-25",
+      "license": "CC-BY-4.0",
+      "construction": "Normalized OOXML spreadsheet export"
+    },
+    {
+      "name": "model_registry_metadata.json",
+      "source": "Alderbrook v4.0 model registry snapshot",
+      "pull_date": "2027-06-24",
+      "license": "CC-BY-4.0",
+      "construction": "JSON configuration export"
+    },
+    {
+      "name": "v2_hyperparam_sweep_archive.xlsx",
+      "source": "Alderbrook retired v2.8 tuning archive",
+      "pull_date": "2025-11-14",
+      "license": "CC-BY-4.0",
+      "construction": "Normalized OOXML historical benchmark archive"
+    },
+    {
+      "name": "cluster_gpu_thermal_events.log",
+      "source": "Alderbrook Seattle facility hardware telemetry daemon",
+      "pull_date": "2027-06-30",
+      "license": "CC-BY-4.0",
+      "construction": "Seeded operational rack thermal log"
+    },
+    {
+      "name": "legacy_feature_drift_notes.tsv",
+      "source": "Alderbrook v2.4 retired feature monitoring archive",
+      "pull_date": "2026-01-19",
+      "license": "CC-BY-4.0",
+      "construction": "Tab-delimited historical monitoring table"
+    }
+  ]
+}

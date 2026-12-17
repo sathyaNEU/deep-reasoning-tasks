@@ -198,8 +198,8 @@ Variant battery: 18 variants of every modelled transport across all three steps 
 ## Draw
 
 Analysis type: Forecasting & Predictive Modeling (`forecasting`)
-Answer shape: Scenarios with the point where the call flips (`scenarios-flip`)
-Weight: Modeling: specification and diagnostics carry the result (`modeling`)
+Answer shape: A forecast path with bands, plus its drivers (`forecast-bands-drivers`)
+Weight: Validation: distributional closure and out-of-sample model diagnostics carry the result (`validation`)
 Data-native sentence: Each production inference pipeline's Q3 2027 SLA tier is determined by multiplying its noncausal MAR(1,1) five-day surge probability, 7-state MBAR posterior unit recovery cost, and anticausal BCTS-MLLS shifted severe-workload volume against USD 180k and USD 420k cutoffs.
 People: Dana Turner, Jared Reed, Julie Poole, Renee Fletcher (all drawn via `guard.py names --geo "United States" --seed 307`).
 
@@ -208,7 +208,7 @@ People: Dana Turner, Jared Reed, Julie Poole, Renee Fletcher (all drawn via `gua
 Task type: `regression-classification-model-diagnostics` inside `general-statistics-data-science`.
 Domain test: Every deciding judgment is pure mathematical statistics on estimators and likelihoods (noncausal MAR(1,1) Blaschke-root identification, multi-state MBAR normalizing-constant integration across disconnected non-Gaussian MCMC basins, and anticausal BCTS-MLLS prior-shift inversion).
 Swap: Swapping domain nouns into retail, hydrology, or finance breaks the task immediately because the primary input records themselves are time-series innovation processes, 4D MCMC log-likelihood/log-prior chains, and classifier logits.
-Where the weight sits: Modeling specification, identifiability, and cross-archive statistical verification across three disjoint data streams (`modeling`).
+Where the weight sits: Distributional validation, identifiability, and cross-archive statistical verification across three disjoint data streams (`validation`).
 Layer 1: Authentic ML/statistical computing hygiene only: v1-to-v2 JSONL telemetry schema nesting migration, interleaved MCMC warmup (`phase = adapt`) vs sample rows in SQLite/CSV, UTC epoch to Pacific Time daily boundary alignment, pre-2024 metric-scale normalization factor, and provisional vs ratified benchmark checkpoint tags (0 of 4 retired boilerplate tells).
 Not one thing: Three completely disjoint observation processes on three distinct axes (`when`, `against`, `what`), three distinct units (probability, USD/incident, incidents), and three distinct failure classes (`L03`, `L05`, `L01`).
 One-fact test: Handing a solver the single most helpful sentence for any step rescues at most 1 of 3 graded steps (+25 pts -> 35/100) and still leaves the recommendation wrong; even with a hint, every coded 1-step shortcut keeps 0% of its step.

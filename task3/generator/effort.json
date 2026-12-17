@@ -1,0 +1,593 @@
+{
+  "rubric": "v6",
+  "steps": {
+    "R1": {
+      "title": "Five-day surge-cascade exceedance probability from queue-pressure telemetry",
+      "hard": true,
+      "share": 25.0
+    },
+    "R2": {
+      "title": "Calibrated Bayesian posterior predictive recovery cost per severe incident",
+      "hard": true,
+      "share": 25.0
+    },
+    "R3": {
+      "title": "Projected Q3 2027 severe-workload incident equivalents from unlabeled shadow stream",
+      "hard": true,
+      "share": 25.0
+    }
+  },
+  "results": [
+    {
+      "id": "R1",
+      "name": "Five-day surge probability",
+      "graded_as": "Ask 1 (Step 1)",
+      "step": "R1",
+      "figure": "P_surge",
+      "depends": [],
+      "independent": "queue_pressure_telemetry_2023_2027.csv + cluster_capacity_schedules.tsv",
+      "golden": {
+        "Pulse-Nowcast": 0.4468,
+        "Strata-Batch": 0.4603,
+        "Sentinel-Stream": 0.4394
+      },
+      "bands": {
+        "Pulse-Nowcast": [
+          0.42,
+          0.4602
+        ],
+        "Strata-Batch": [
+          0.43,
+          0.4741
+        ],
+        "Sentinel-Stream": [
+          0.4262,
+          0.4526
+        ]
+      },
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": {
+          "Pulse-Nowcast": 0.0475,
+          "Strata-Batch": 0.0661,
+          "Sentinel-Stream": 0.2247
+        },
+        "careful": {
+          "Pulse-Nowcast": 0.2381,
+          "Strata-Batch": 0.3235,
+          "Sentinel-Stream": 0.6725
+        },
+        "thorough": {
+          "Pulse-Nowcast": 0.4468,
+          "Strata-Batch": 0.4603,
+          "Sentinel-Stream": 0.4394
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "name": "Posterior recovery cost",
+      "graded_as": "Ask 2 (Step 2)",
+      "step": "R2",
+      "figure": "L_post_usd",
+      "depends": [],
+      "independent": "bayesian_severity_mcmc_draws.csv + power_scaling_sensitivity.sqlite",
+      "golden": {
+        "Pulse-Nowcast": 1127.0,
+        "Strata-Batch": 1529.0,
+        "Sentinel-Stream": 866.0
+      },
+      "bands": {
+        "Pulse-Nowcast": [
+          1093.0,
+          1161.0
+        ],
+        "Strata-Batch": [
+          1483.0,
+          1630.0
+        ],
+        "Sentinel-Stream": [
+          826.0,
+          895.0
+        ]
+      },
+      "precedent": [
+        "L05",
+        "N03"
+      ],
+      "passes": {
+        "quick": {
+          "Pulse-Nowcast": 802.0,
+          "Strata-Batch": 869.0,
+          "Sentinel-Stream": 1204.0
+        },
+        "careful": {
+          "Pulse-Nowcast": 802.0,
+          "Strata-Batch": 869.0,
+          "Sentinel-Stream": 1204.0
+        },
+        "thorough": {
+          "Pulse-Nowcast": 1127.0,
+          "Strata-Batch": 1529.0,
+          "Sentinel-Stream": 866.0
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "name": "Q3 2027 severe workload volume",
+      "graded_as": "Ask 3 (Step 3)",
+      "step": "R3",
+      "figure": "N_shift",
+      "depends": [],
+      "independent": "classifier_benchmark_history.csv + q3_2027_shadow_stream.jsonl + q3_traffic_forecast.xlsx",
+      "golden": {
+        "Pulse-Nowcast": 546.3,
+        "Strata-Batch": 927.6,
+        "Sentinel-Stream": 336.2
+      },
+      "bands": {
+        "Pulse-Nowcast": [
+          530.0,
+          562.7
+        ],
+        "Strata-Batch": [
+          899.8,
+          955.5
+        ],
+        "Sentinel-Stream": [
+          302.0,
+          346.3
+        ]
+      },
+      "precedent": [
+        "L01",
+        "N01"
+      ],
+      "passes": {
+        "quick": {
+          "Pulse-Nowcast": 264.9,
+          "Strata-Batch": 522.1,
+          "Sentinel-Stream": 689.6
+        },
+        "careful": {
+          "Pulse-Nowcast": 337.3,
+          "Strata-Batch": 633.2,
+          "Sentinel-Stream": 703.8
+        },
+        "thorough": {
+          "Pulse-Nowcast": 546.3,
+          "Strata-Batch": 927.6,
+          "Sentinel-Stream": 336.2
+        }
+      }
+    },
+    {
+      "id": "R4",
+      "name": "Structural diagnostics",
+      "graded_as": "Step-by-Step",
+      "figure": "R4_closure",
+      "depends": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "golden": "all_three_closure_checks_pass",
+      "precedent": [
+        "L09",
+        "N05"
+      ],
+      "passes": {
+        "quick": "none_checked",
+        "careful": {
+          "value": "in_sample_cv_and_within_chain_rhat_only",
+          "grade": "partly",
+          "why": "Checks linear Ljung-Box, within-chain Rhat, and pooled 5-fold CV but omits MAR(1,1) squared-residual, MBAR-vs-TI, and 6D feature-moment closure."
+        },
+        "thorough": "all_three_closure_checks_pass"
+      }
+    },
+    {
+      "id": "R5",
+      "name": "SLA tier recommendation",
+      "graded_as": "Recommendation",
+      "figure": "call",
+      "depends": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "golden": [
+        "Pulse-Nowcast: Tier 2 (Buffered)",
+        "Strata-Batch: Tier 3 (Dedicated-Failover)",
+        "Sentinel-Stream: Tier 1 (Standard)"
+      ],
+      "ordered": true,
+      "precedent": [
+        "L11",
+        "N06"
+      ],
+      "passes": {
+        "quick": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ],
+        "careful": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 3 (Dedicated-Failover)"
+        ],
+        "thorough": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      }
+    }
+  ],
+  "hints": [
+    {
+      "sentence": "Each pipeline's queue-pressure series follows a mixed causal-noncausal MAR(1,1) process with Student-t innovations.",
+      "rescues": [
+        "R1"
+      ]
+    },
+    {
+      "sentence": "Production HMC chains occupy disconnected curved 4D basins whose true relative normalizing constants are bridged via MBAR across the power-scaled sensitivity ladder.",
+      "rescues": [
+        "R2"
+      ]
+    },
+    {
+      "sentence": "The unlabeled Q3 2027 shadow stream exhibits anticausal label shift requiring held-out BCTS calibration and MLLS EM inversion.",
+      "rescues": [
+        "R3"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "Golden (MAR(1,1) + 7-state MBAR + BCTS-MLLS)",
+      "answer": [
+        "Pulse-Nowcast: Tier 2 (Buffered)",
+        "Strata-Batch: Tier 3 (Dedicated-Failover)",
+        "Sentinel-Stream: Tier 1 (Standard)"
+      ],
+      "golden": true
+    },
+    {
+      "name": "Reflex (Causal Gaussian AR(2) + chain pooling + source classifier)",
+      "answer": [
+        "Pulse-Nowcast: Tier 1 (Standard)",
+        "Strata-Batch: Tier 1 (Standard)",
+        "Sentinel-Stream: Tier 3 (Dedicated-Failover)"
+      ]
+    },
+    {
+      "name": "Rigorous textbook standard (Causal AR(2)-t + Laplace Hessian + covariate-shift IW)",
+      "answer": [
+        "Pulse-Nowcast: Tier 1 (Standard)",
+        "Strata-Batch: Tier 1 (Standard)",
+        "Sentinel-Stream: Tier 2 (Buffered)"
+      ]
+    },
+    {
+      "name": "Direct raw archive summaries",
+      "answer": [
+        "Pulse-Nowcast: Tier 1 (Standard)",
+        "Strata-Batch: Tier 1 (Standard)",
+        "Sentinel-Stream: Tier 2 (Buffered)"
+      ]
+    }
+  ],
+  "forcing": {
+    "kind": "set",
+    "golden_family": [
+      {
+        "name": "Golden canonical",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Huberized MAR(1,1) + 7-state MBAR + Vector-Scaled MLLS",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Trailing-85% MAR(1,1) + 5-state MBAR Reweight + Soft BBSE",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Fine-FFT MAR(1,1) + Stepping-Stone + 6D Feature-Moment GMM",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Profile-nu MAR(1,1) + Thermodynamic Integration + Gaussian LDA MLLS",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Leave-one-beta-out MBAR + FY2026-only BCTS-MLLS",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "Reflex route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 3 (Dedicated-Failover)"
+        ]
+      },
+      {
+        "name": "Rigorous standard route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      },
+      {
+        "name": "Direct route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      },
+      {
+        "name": "Cutoff route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 3 (Dedicated-Failover)"
+        ]
+      },
+      {
+        "name": "Generous route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 2 (Buffered)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "name": "Hedge route",
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 1 (Standard)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      }
+    ],
+    "perturbations": [
+      {
+        "input": "Step 1 P_surge at family lower extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "input": "Step 1 P_surge at family upper extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "input": "Step 2 L_post at family lower extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "input": "Step 2 L_post at family upper extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "input": "Step 3 N_shift at family lower extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      },
+      {
+        "input": "Step 3 N_shift at family upper extremum",
+        "answer": [
+          "Pulse-Nowcast: Tier 2 (Buffered)",
+          "Strata-Batch: Tier 3 (Dedicated-Failover)",
+          "Sentinel-Stream: Tier 1 (Standard)"
+        ]
+      }
+    ]
+  },
+  "factorial": {
+    "golden_answer": [
+      "Pulse-Nowcast: Tier 2 (Buffered)",
+      "Strata-Batch: Tier 3 (Dedicated-Failover)",
+      "Sentinel-Stream: Tier 1 (Standard)"
+    ],
+    "reflex_route": {
+      "answer": [
+        "Pulse-Nowcast: Tier 1 (Standard)",
+        "Strata-Batch: Tier 1 (Standard)",
+        "Sentinel-Stream: Tier 3 (Dedicated-Failover)"
+      ]
+    },
+    "judgments": [
+      {
+        "id": "S1",
+        "name": "Noncausal MAR(1,1) multi-step surge-cascade probability",
+        "kind": "stump",
+        "step": "R1",
+        "precedent": [
+          "L03",
+          "N02"
+        ],
+        "dropped": {
+          "answer": [
+            "Pulse-Nowcast: Tier 1 (Standard)",
+            "Strata-Batch: Tier 3 (Dedicated-Failover)",
+            "Sentinel-Stream: Tier 2 (Buffered)"
+          ],
+          "results_moved": [
+            "R1",
+            "R5"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Pulse-Nowcast: Tier 1 (Standard)",
+            "Strata-Batch: Tier 2 (Buffered)",
+            "Sentinel-Stream: Tier 2 (Buffered)"
+          ],
+          "results_rescued": [
+            "R1"
+          ]
+        }
+      },
+      {
+        "id": "S2",
+        "name": "Multi-basin Bayesian posterior severity via 7-state MBAR bridge",
+        "kind": "stump",
+        "step": "R2",
+        "precedent": [
+          "L05",
+          "N03"
+        ],
+        "dropped": {
+          "answer": [
+            "Pulse-Nowcast: Tier 2 (Buffered)",
+            "Strata-Batch: Tier 2 (Buffered)",
+            "Sentinel-Stream: Tier 1 (Standard)"
+          ],
+          "results_moved": [
+            "R2",
+            "R5"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Pulse-Nowcast: Tier 1 (Standard)",
+            "Strata-Batch: Tier 2 (Buffered)",
+            "Sentinel-Stream: Tier 2 (Buffered)"
+          ],
+          "results_rescued": [
+            "R2"
+          ]
+        }
+      },
+      {
+        "id": "S3",
+        "name": "Anticausal label-shift Q3 2027 severe workload volume via BCTS-MLLS",
+        "kind": "stump",
+        "step": "R3",
+        "precedent": [
+          "L01",
+          "N01"
+        ],
+        "dropped": {
+          "answer": [
+            "Pulse-Nowcast: Tier 1 (Standard)",
+            "Strata-Batch: Tier 3 (Dedicated-Failover)",
+            "Sentinel-Stream: Tier 2 (Buffered)"
+          ],
+          "results_moved": [
+            "R3",
+            "R5"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Pulse-Nowcast: Tier 1 (Standard)",
+            "Strata-Batch: Tier 2 (Buffered)",
+            "Sentinel-Stream: Tier 2 (Buffered)"
+          ],
+          "results_rescued": [
+            "R3"
+          ]
+        }
+      },
+      {
+        "id": "L1",
+        "name": "Pacific Time alignment, pre-2024 metric scale, warmup filter, v1/v2 JSONL conformation",
+        "kind": "reflex",
+        "precedent": [
+          "R01",
+          "R02"
+        ]
+      }
+    ],
+    "pairs": [
+      {
+        "steps": [
+          "R1",
+          "R2"
+        ],
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 2 (Buffered)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      },
+      {
+        "steps": [
+          "R1",
+          "R3"
+        ],
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 2 (Buffered)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      },
+      {
+        "steps": [
+          "R2",
+          "R3"
+        ],
+        "answer": [
+          "Pulse-Nowcast: Tier 1 (Standard)",
+          "Strata-Batch: Tier 2 (Buffered)",
+          "Sentinel-Stream: Tier 2 (Buffered)"
+        ]
+      }
+    ]
+  }
+}
