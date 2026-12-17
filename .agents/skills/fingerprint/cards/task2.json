@@ -1,130 +1,189 @@
 {
   "task": "task2",
   "project": "sulfur",
-  "architecture": "v1",
-  "drawn": "2026-12-16",
-  "slot_note": "Waikato-Taupo geothermal caprock integrity anomaly diagnostics: multiplicative three-factor index combining 400m block-support lognormal surface heat flux (W/m^2), boiling-invariant hyperbolic deep-brine aquifer mass intrusion fraction, and 3D tensorial borehole octahedral deviatoric shear strain rate (microstrain/yr).",
+  "architecture": "v2",
+  "architecture_spent": false,
+  "drawn": "2026-12-17",
+  "slot_note": "Skjoldafjord deep-basin hypoxia compliance timing (2027-Q2 to 2028-Q1): nonlinear forward trajectory combining super-Nyquist de-aliased baseline oxygen deficit (umol/kg), conservative-tracer PDE-inverted biological oxygen consumption (umol/kg/yr), and bioturbation-deconvolved benthic phosphorus deposition flux (g P/m^2/yr) against the 1.00 consecutive-quarter activation rule.",
   "domain": "physical-environmental-sciences",
-  "subdomain": "inverse-problems-data-assimilation",
-  "niche": "geothermal injection caprock integrity anomaly diagnostics across spatial support regularization, boiling-invariant fluid unmixing, and 3D borehole strain tensor inversion",
+  "subdomain": "environmental-monitoring-exceedance",
+  "niche": "stratified fjord deep-basin hypoxia exceedance timing across sub-Nyquist tidal aliasing, conservative-tracer PDE oxygen budgets, and radionuclide-constrained sediment bioturbation deconvolution",
   "objective": "anomaly-detection",
-  "shape": "18",
-  "decision_type": "designation_set",
-  "answer_unit": "set_of_items",
-  "answer": "Flag Kauri Flats (Phi = 1.196) and Miro Basin (Phi = 1.647) for mandatory 2027 injection curtailment; hold Rimu Terrace (Phi = 0.750) and Tawa Ridge (Phi = 0.796) below the 1.00 caprock integrity anomaly index.",
-  "answer_source": "generator/core.py (CORE PASS level 5; multiplicative 3-factor Caprock Integrity Anomaly Index Phi_i across 400m block heat flux, pre-flash brine fraction, and 3D octahedral shear strain rate)",
+  "shape": "17",
+  "decision_type": "date_or_period",
+  "answer_unit": "date_or_period",
+  "answer": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4 (two consecutive breaching quarters: Psi_2027Q3 = 1.354 and Psi_2027Q4 = 1.107 > 1.00; 2027-Q2 = 0.899 and 2028-Q1 = 0.716 remain below threshold).",
+  "answer_source": "generator/core.py (CORE PASS level 5; nonlinear quarterly Hypoxic-Stress Exceedance Ratio Psi_q = (D_base_q + tau_res_q * R_bio_q * (J_P(t_q) / J_ref)^0.65) / O_crit across 2027-Q2 to 2028-Q1)",
   "gap": [
-    "population",
+    "time",
     "objective"
   ],
   "pattern": [
-    "D",
     "none"
   ],
   "generators": [
-    "G2",
-    "G16",
+    "G13",
+    "G3",
     "G17"
   ],
-  "gate_g": "decomposition_attribution",
-  "calibration_form": "physical_verification",
-  "stump_strategy": "decomposition_attribution",
+  "gate_g": "forecasting",
+  "calibration_form": "parallel_run_overlap",
+  "stump_strategy": "other",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "monitoring_export",
+  "context_artifact": "operations_log",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst who cleans every survey, lab unit, and borehole azimuth still runs spatial Kriging or raw point quantiles on heat flux, multi-ion raw-concentration NNLS on flashed water samples, and scalar gauge RMS or 2D horizontal fits on deviated borehole strain rates, inverting the flagged set to Rimu Terrace and Tawa Ridge instead of Kauri Flats and Miro Basin.",
-  "domain_test": "Only physical-sciences inverse modeling across lognormal block-support variogram regularization, boiling-invariant Langmuir hyperbolic compositional mixing, and 3D symmetric strain-tensor deviatoric decomposition recovers the anomaly set; swapping geothermal nouns for finance or retail breaks the physics of Fubini block integration, solvent phase flashing, and octahedral shear invariants.",
-  "layer2_family": "field_method",
-  "layer2_pattern": "own:geothermal_support_boiling_tensor_inversion",
+  "analyst_test": "A careful but hurried analyst who cleans every cast timestamp, oxygen unit conversion, and sediment slice dry-density record still fits nonparametric splines or gradient-boosted trees on fixed-hour synoptic transects, regresses apparent oxygen drawdown on moored oxygen gradients, and maps buried phosphorus cores directly from deep 210Pb sedimentation rates, concluding 2027-Q2 is an isolated breach (1, 0, 0, 0) and recommending no mandatory oxygenation activation instead of 2027-Q3 through 2027-Q4.",
+  "domain_test": "Only physical-oceanographic and radiogeochemical inverse modeling across super-Nyquist lunar internal-tide harmonic separation, finite-volume conservative-tracer (S, T, TA) advection-diffusion oxygen budgets, and 210Pb/137Cs-constrained sediment bioturbation Fredholm deconvolution recovers the true consecutive breach window; swapping fjord oceanography nouns for business or finance breaks baroclinic tidal phase quadrature, diapycnal Fickian transport closure, and radionuclide impulse broadening.",
+  "layer2_family": "estimation_fit",
+  "layer2_pattern": "own:fjord_aliasing_pde_bioturbation_inversion",
   "layer1": [
-    "laboratory unit harmonization converting mmol/kg and meq/L solute assays to mg/L using brine density and molar masses from the regional reference workbook",
-    "NZTM2000 coordinate kilometer-offset normalization across SQLite grid polygons and CSV surface probe campaigns",
-    "magnetic declination correction (+22.4 deg East to NZTM Grid North) and plunge-from-horizontal versus inclination-from-vertical conversion in XML borehole orientation logs",
-    "domain-native unlabelled distractors in non-CSV formats (regional_rainfall_normals_2015_2026.xlsx and seismic_station_maintenance_log.txt)"
+    "dissolved-oxygen unit harmonization converting mL/L (STP) and mg/L readings from Winkler titrations and autonomous optodes into umol/kg using seawater potential density from UNESCO EOS-80",
+    "mixed Norwegian local CET/CEST timestamps with daylight-saving transitions reconciled to UTC across SQLite hourly tide gauges, NDJSON ferrybox casts, and synoptic CTD transects",
+    "salinity practical-scale (PSU) sensor drift re-zeroing against bottle-calibrated moorings and depth-compaction dry-bulk-density reconciliation across seabed core slices",
+    "domain-native unlabelled distractors in non-CSV formats (vestland_precipitation_runoff_normals.xlsx and vessel_acoustic_maintenance_log.txt)"
   ],
-  "stakeholder_role": "Chief Reservoir Integrity Geophysicist",
-  "role_family": "field_unit_lead",
-  "scoring_unit": "index points",
+  "stakeholder_role": "Director of Coastal Hydrography Operations",
+  "role_family": "operations_director",
+  "scoring_unit": "other",
   "spine": {
-    "file": "surface_heatflux_surveys.csv",
-    "rows": 24000,
-    "entity": "one row is one borehole or surface probe thermal flux measurement at a timestamped NZTM2000 coordinate",
-    "grain": "probe_station x survey_campaign",
+    "file": "synoptic_ctd_transects_2023_2026.csv",
+    "rows": 24832,
+    "entity": "one row is one depth-resolved CTD sensor observation from a fixed-hour 15-day synoptic transect cast across Skjoldafjord",
+    "grain": "transect_station x depth_bin x campaign_date",
     "source": "synthetic"
   },
-  "forum": "regulator_or_inspector",
-  "forcing_event": "statutory_or_regulatory_filing",
-  "org_family": "government_agency",
+  "forum": "executive_team",
+  "forcing_event": "season_or_peak",
+  "org_family": "research_or_statistics_office",
   "world": {
-    "geography": "New Zealand",
-    "currency": "NZD",
-    "org_type": "regional environmental geoscience monitoring authority",
+    "geography": "Norway",
+    "currency": "NOK",
+    "org_type": "coastal marine hydrography and environmental observatory",
     "invented_names": [
-      "Waikato Geothermal Integrity Directorate",
-      "Kauri Flats",
-      "Miro Basin",
-      "Rimu Terrace",
-      "Tawa Ridge"
+      "Vestland Fjord Environmental Directorate",
+      "Skjoldafjord Marine Observatory",
+      "Inner Trough",
+      "Central Sump",
+      "Outer Slope"
     ],
     "people": [
-      "Patrick Shailer",
-      "Kaia Turner",
-      "Rachel Simonsen",
-      "Blake Muir"
+      "Harald Kristoffersen",
+      "Martine Helland",
+      "Kjetil Johansen",
+      "Laila Danielsen"
     ]
   },
   "deliverables": [
-    "caprock_anomaly_flags_2027.csv",
-    "waikato_caprock_integrity_audit.xlsx",
-    "caprock_integrity_board_brief.pptx"
+    "oxygenation_schedule_2027_2028.csv",
+    "skjoldafjord_hypoxia_diagnostics.xlsx",
+    "skjoldafjord_oxygenation_brief.pptx"
   ],
   "opening_move": "question-first",
-  "question_form": "which",
-  "driver": "Three orthogonal physical inverse problems on disjoint measurement systems (macroscopic block-support regularization of a skewed spatial field, phase-separation-invariant hyperbolic compositional unmixing, and 3D directional-cosine tensor deviatoric inversion) multiply into a dimensionless threshold index, so standard point/smoothed spatial predictions, raw-concentration regressions, and scalar or 2D directional summaries invert the flagged set.",
-  "driver_concrete": "Each geothermal compartment's 2027 Caprock Integrity Anomaly Index multiplies its 400m block-regularized 95th-percentile conductive heat flux (W/m^2), boiling-invariant pre-flash deep-brine intrusion fraction, and 3D octahedral deviatoric shear strain rate (microstrain/yr) against statutory norms; standard Kriging smoothing, raw-ion NNLS, and scalar borehole RMS flip Kauri Flats and Miro Basin out and Rimu Terrace and Tawa Ridge in.",
-  "stump": "The reflex route flags Rimu Terrace (Phi = 1.484) and Tawa Ridge (Phi = 2.011) while clearing Kauri Flats (0.361) and Miro Basin (0.471) because Kriging smoothing deflates Kauri Flats' 400m block tail, raw-ion NNLS mistakes Tawa Ridge's 45% steam flashing for deep brine, and scalar borehole RMS cancels Miro Basin's pure shear while counting Rimu Terrace's isotropic compaction as shear.",
-  "answer_shape": "flagged-set",
-  "weight": "hard-to-measure",
+  "question_form": "when",
+  "driver": "Three orthogonal physical-oceanographic inverse problems on disjoint measurement systems (sub-Nyquist internal-tide aliasing in fixed-hour synoptic transects masked at lag-0 by 90-degree baroclinic quadrature, continuous vertical diapycnal diffusion and lateral sill entrainment masking biological oxygen consumption under oxycline simultaneity, and seabed bioturbation smoothing diluting contemporary phosphorus deposition fluxes) combine nonlinearly into a four-quarter hypoxia exceedance trajectory, causing primary-table CV-winning splines, Ridge, and gradient-boosted trees to shift the peak falsely to 2027-Q2 and miss the mandatory 2027-Q3 through 2027-Q4 activation window.",
+  "driver_concrete": "Each forward quarter's Hypoxic-Stress Exceedance Ratio combines de-aliased deep-basin baseline oxygen deficit (umol/kg), conservative-tracer PDE-inverted seasonal biological oxygen consumption (umol/kg/yr), and bioturbation-deconvolved benthic phosphorus flux (g P/m^2/yr) against the 1.00 consecutive-quarter trigger; standard splines, Ridge, and HistGBT flag only 2027-Q2 (1, 0, 0, 0) and miss the consecutive 2027-Q3 and 2027-Q4 compliance breach (0, 1, 1, 0).",
+  "stump": "Every standard and frontier ML route (OLS, pooled+tide, Cubic-Spline GAM, Ridge, and HistGBT) lands on breach vector (1, 0, 0, 0) instead of golden (0, 1, 1, 0) because aliased M2/S2/K1 internal tides inflate 2027-Q2 baseline deficit from 153.5 to 208-243 umol/kg while remaining orthogonal to lag-0 outer-pier sea level, apparent oxygen drawdown and direct O2-gradient regressions understate Q3-Q4 respiration by 56% while beating PDE transport on 5-fold CV, and depth-age splines understate surface phosphorus loading by 41% while matching PDE core-CV.",
+  "answer_shape": "timeline",
+  "weight": "validation",
   "chain_signature": [
     "missingness-measurement",
     "modeling",
-    "decomposition-attribution",
     "validation",
+    "forecasting",
     "uncertainty",
     "synthesis"
   ],
-  "results": "R1 2027 400m block Q95 conductive heat flux per compartment (W/m^2), R2 nested 400m cluster dispersion verification ratio, R3 2027 pre-flash deep-brine mass intrusion fraction per compartment, R4 quartz-enthalpy steam-fraction closure check, R5 3D octahedral deviatoric shear strain rate per compartment (microstrain/yr), R6 2027 Caprock Integrity Anomaly Index and mandatory curtailment flag set.",
-  "one_fact_test": "Naming any one physical mechanism (block-support spatial regularization, steam-flashing hyperbolic unmixing, or 3D borehole tensor projection) rescues at most 4 of 12 graded figures (1/3) and still leaves 4 dependent estimation steps per mechanism.",
+  "results": "R1 de-aliased sub-sill baseline oxygen deficit across 2027-Q2 to 2028-Q1 (umol/kg) verified by cross-platform lunar-phase invariance, R2 conservative-tracer PDE-inverted seasonal biological oxygen consumption (umol/kg/yr) verified by independent Total Alkalinity conservation closure, R3 bioturbation-deconvolved benthic phosphorus deposition flux by zone and forward quarter (g P/m^2/yr) verified by 1986 137Cs impulse broadening, Combine quarterly Hypoxic-Stress Exceedance Ratio Psi_q and mandatory Tier-2 Oxygenation activation window.",
+  "one_fact_test": "Naming any single physical mechanism (internal-tide aliasing, physical oxygen resupply, or seabed bioturbation) rescues 0% of its own step under a one-step fix (single lagged tide-gauge control, salinity-only diffusivity, or top-6 cm truncation) and leaves 4 dependent multi-record PDE/harmonic inversion steps.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
   "differentiation": {},
-  "lineage": [],
-  "notes": "Fresh Level 5 Physical & Environmental Sciences anomaly-detection architecture with zero OS-55 closed strategies and zero overlap with task1.",
+  "lineage": [
+    {
+      "architecture": "v1",
+      "fate": "RETIRED after Platform Run 1 (33 min) landed golden call and cracked Steps 2 and 3 via R16 per-sample steam_fraction_quartz oracle and R15 telegraphed 6-parameter linear tensor OLS",
+      "domain": "physical-environmental-sciences",
+      "objective": "anomaly-detection",
+      "gate_g": "decomposition_attribution",
+      "decision_type": "designation_set",
+      "gap": [
+        "population",
+        "objective"
+      ],
+      "pattern": [
+        "D",
+        "none"
+      ],
+      "driver": "Three orthogonal physical inverse problems on disjoint measurement systems (macroscopic block-support regularization of a skewed spatial field, phase-separation-invariant hyperbolic compositional unmixing, and 3D directional-cosine tensor deviatoric inversion) multiply into a dimensionless threshold index, so standard point/smoothed spatial predictions, raw-concentration regressions, and scalar or 2D directional summaries invert the flagged set.",
+      "stump": "The reflex route flags Rimu Terrace (Phi = 1.484) and Tawa Ridge (Phi = 2.011) while clearing Kauri Flats (0.361) and Miro Basin (0.471) because Kriging smoothing deflates Kauri Flats' 400m block tail, raw-ion NNLS mistakes Tawa Ridge's 45% steam flashing for deep brine, and scalar borehole RMS cancels Miro Basin's pure shear while counting Rimu Terrace's isotropic compaction as shear.",
+      "skeleton": {
+        "decision_form": "per_unit_diagnosis",
+        "combination_structure": "multiplicative_or_ratio_composition",
+        "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+        "lessons": [
+          "spatial_support_regularization_bias",
+          "geochemical_boiling_hyperbolic_unmixing",
+          "tensorial_strain_projection_and_norm_bias"
+        ],
+        "mechanisms": [
+          "lognormal_400m_block_variogram_regularization",
+          "steam_flashing_langmuir_hyperbolic_clr_unmixing",
+          "deviated_borehole_3d_octahedral_shear_tensor"
+        ],
+        "detection": [
+          "second_source_at_other_grain",
+          "conservation_residual_sign",
+          "layout_or_physics"
+        ],
+        "moves": [
+          "lognormal_change_of_support_variogram",
+          "boiling_invariant_hyperbolic_logratio_mle",
+          "secular_3d_strain_tensor_deviatoric_inversion"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "reference_register",
+          "exogenous_long_record",
+          "unused_distractor"
+        ]
+      }
+    }
+  ],
+  "lineage_shells": [
+    {
+      "question form": "which",
+      "second-sentence opener": "dispatch",
+      "deliverable set": "csv+pptx+xlsx"
+    }
+  ],
+  "notes": "Architecture 2 full re-root for task2 after v1 failed Platform Run 1. Enforces all three Iron Laws: strict 5-fold CV/marginal inversion on all 3 independent ALL-HARD steps, zero R16 per-record companion oracles, zero R15 telegraphed linear formulas, zero OS-55 closed strategies, full 2^3 anti-cancellation, zero free partial-credit figures (0/15 on reflex/direct/rigorous), stump_strategy=other (physical-oceanographic inverse PDE and harmonic deconvolution), and scoring_unit is dimensionless quarterly Hypoxic-Stress Exceedance Ratio Psi_q.",
   "skeleton": {
-    "decision_form": "per_unit_diagnosis",
-    "combination_structure": "multiplicative_or_ratio_composition",
-    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+    "decision_form": "timing_or_schedule_choice",
+    "combination_structure": "multi_period_trajectory_or_timing",
+    "answer_pattern": "naive_choice_wrong_window",
     "lessons": [
-      "spatial_support_regularization_bias",
-      "geochemical_boiling_hyperbolic_unmixing",
-      "tensorial_strain_projection_and_norm_bias"
+      "sub_nyquist_tidal_aliasing_bias",
+      "conservative_tracer_pde_budget_inversion",
+      "sediment_bioturbation_pde_deconvolution"
     ],
     "mechanisms": [
-      "lognormal_400m_block_variogram_regularization",
-      "steam_flashing_langmuir_hyperbolic_clr_unmixing",
-      "deviated_borehole_3d_octahedral_shear_tensor"
+      "super_nyquist_internal_tide_quadrature_aliasing",
+      "conservative_st_ta_pde_oxygen_resupply_budget",
+      "radionuclide_210pb_137cs_bioturbation_fredholm_deconvolution"
     ],
     "detection": [
-      "second_source_at_other_grain",
+      "naive_depends_on_what_it_should_not",
       "conservation_residual_sign",
-      "layout_or_physics"
+      "measurement_at_another_network_point"
     ],
     "moves": [
-      "lognormal_change_of_support_variogram",
-      "boiling_invariant_hyperbolic_logratio_mle",
-      "secular_3d_strain_tensor_deviatoric_inversion"
+      "super_nyquist_harmonic_quadrature_inversion",
+      "multi_tracer_advection_diffusion_budget_inversion",
+      "radionuclide_constrained_bioturbation_deconvolution"
     ],
     "file_roles": [
       "governing_standard",
@@ -135,10 +194,10 @@
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-16T23:51:22Z",
+  "registered": "2026-12-17T02:20:00Z",
   "shell": {
-    "question form": "which",
-    "second-sentence opener": "dispatch",
+    "question form": "when",
+    "second-sentence opener": "activation",
     "deliverable set": "csv+pptx+xlsx"
   }
 }

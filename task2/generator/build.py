@@ -1,1574 +1,2508 @@
 #!/usr/bin/env python3
-"""task2/generator/build.py: Builds the complete Waikato Geothermal Integrity Directorate
-input pack (target/), recomputes all golden and rival figures from the cut pack, writes
-figures.json, effort.json, metadata.json, golden deliverables (CSV, XLSX, PPTX under golden/),
-target.zip, and waikato_caprock_integrity_golden.zip.
+"""Stage-3 pack, golden deliverables, figures, effort, and submission generator for task2 (Arch 2).
 
-Supports `--out <dir>` for standalone byte-identical target/ rebuild verification.
+World: Skjoldafjord Marine Observatory (Vestland Fjord Environmental Directorate, Western Norway).
+Imports generator/core.py directly so every golden figure, rival figure, variant family, and physical
+process reproduces identically from the shipped input pack under target/.
+
+Usage:
+    python3 task2/generator/build.py                 # full build into task2/ (target/, golden/, zips, json, submission.md)
+    python3 task2/generator/build.py --out <dir>     # cut only the 12 input pack files into <dir> (for byte-identical rebuilds)
 """
 import argparse
 import csv
 import datetime as dt
+import io
 import json
 import math
 import os
 import shutil
 import sqlite3
 import sys
-import xml.etree.ElementTree as ET
+import tempfile
+from zoneinfo import ZoneInfo
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
-from reportlab.lib import colors
+from reportlab.lib import colors as rl_colors
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, Spacer, Table
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TASK_DIR = os.path.abspath(os.path.join(HERE, ".."))
-REPO = os.path.abspath(os.path.join(TASK_DIR, ".."))
-WRITERS = os.path.join(REPO, ".agents", "skills", "reduce-house-fixes", "scripts", "writers")
 sys.path.insert(0, HERE)
-sys.path.insert(0, WRITERS)
+sys.path.insert(0, os.path.join(HERE, "writers"))
 
 import core  # noqa: E402
 import officepdf  # noqa: E402
 import postprocess  # noqa: E402
 
-ORG = "Waikato Geothermal Integrity Directorate"
-AS_OF = "2026-12-31"
-DECLINATION_DEG = 22.4
-BRINE_DENSITY = 1.012  # kg/L
-
-# Exact IUPAC molar masses (g/mol) and ionic charge equivalents for lab unit harmonization
-MOLAR_MASS = {"Cl": 35.453, "Li": 6.941, "Br": 79.904, "B": 10.811, "SO4": 96.060}
-ION_VALENCE = {"Cl": 1.0, "Li": 1.0, "Br": 1.0, "B": 1.0, "SO4": 2.0}  # B as monovalent B(OH)4-
-
-# NZTM2000 southwest corner origins (m) per compartment
-COMP_ORIGINS = {
-    "Kauri Flats": (1862000.0, 5718000.0),
-    "Miro Basin": (1874000.0, 5709000.0),
-    "Rimu Terrace": (1881000.0, 5724000.0),
-    "Tawa Ridge": (1868000.0, 5731000.0),
-}
-CONTRACTOR_OFFSETS = {
-    "Rotorua GeoThermal Field Services": (0.0, 0.0),
-    "Waikato Thermal Surveys Ltd": (12.500, -8.250),  # km offset to subtract when aligning to NZTM2000
-}
-
-PACK_TIMESTAMPS = {
-    "caprock_integrity_protocol_2027.pdf": dt.datetime(2026, 12, 17, 2, 14, 20, tzinfo=dt.timezone.utc),
-    "operating_plan_notice_2027.pdf": dt.datetime(2026, 12, 21, 4, 38, 12, tzinfo=dt.timezone.utc),
-    "regional_rainfall_normals_2015_2026.xlsx": dt.datetime(2026, 12, 22, 1, 15, 0, tzinfo=dt.timezone.utc),
-    "seismic_station_maintenance_log.txt": dt.datetime(2026, 12, 23, 5, 42, 18, tzinfo=dt.timezone.utc),
-    "endmember_reference_assays.xlsx": dt.datetime(2026, 12, 24, 3, 25, 0, tzinfo=dt.timezone.utc),
-    "compliance_grid_registry.sqlite": dt.datetime(2026, 12, 26, 6, 11, 40, tzinfo=dt.timezone.utc),
-    "borehole_survey_orientations.xml": dt.datetime(2026, 12, 27, 2, 54, 16, tzinfo=dt.timezone.utc),
-    "thermoelastic_ground_temp.log": dt.datetime(2026, 12, 28, 7, 19, 34, tzinfo=dt.timezone.utc),
-    "weirbox_enthalpy_logs.tsv": dt.datetime(2026, 12, 29, 4, 48, 22, tzinfo=dt.timezone.utc),
-    "borehole_strain_telemetry.ndjson": dt.datetime(2026, 12, 30, 8, 33, 50, tzinfo=dt.timezone.utc),
-    "surface_heatflux_surveys.csv": dt.datetime(2026, 12, 31, 3, 17, 44, tzinfo=dt.timezone.utc),
-    "aquifer_water_chemistry_2023_2026.csv": dt.datetime(2026, 12, 31, 5, 52, 10, tzinfo=dt.timezone.utc),
-}
-
-GOLDEN_TIMESTAMPS = {
-    "caprock_anomaly_flags_2027.csv": dt.datetime(2027, 1, 5, 3, 12, 40, tzinfo=dt.timezone.utc),
-    "waikato_caprock_integrity_audit.xlsx": dt.datetime(2027, 1, 5, 4, 48, 0, tzinfo=dt.timezone.utc),
-    "caprock_integrity_board_brief.pptx": dt.datetime(2027, 1, 5, 6, 15, 0, tzinfo=dt.timezone.utc),
+ORG = "Vestland Fjord Environmental Directorate"
+OBS_NAME = "Skjoldafjord Marine Observatory"
+AS_OF_DATE = "2027-01-22"
+O2_SAT_REF = 310.0           # umol/kg statutory deep-basin saturation reference
+O2_ML_TO_UMOL = 44.6596      # umol O2 per mL O2 (STP)
+O2_MG_TO_UMOL = 31.2512      # umol O2 per mg O2
+EPOCH_2023 = dt.datetime(2023, 1, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
+OSLO_TZ = ZoneInfo("Europe/Oslo")
+ZONES = ("Inner Trough", "Central Sump", "Outer Slope")
+ZONE_WEIGHTS = {"Inner Trough": 0.35, "Central Sump": 0.40, "Outer Slope": 0.25}
+ZONE_AREAS_KM2 = {"Inner Trough": 14.70, "Central Sump": 16.80, "Outer Slope": 10.50}
+ZONE_DEPTHS_M = {"Inner Trough": 186.0, "Central Sump": 190.0, "Outer Slope": 168.0}
+ZONE_CODES = {"Inner Trough": "IT", "Central Sump": "CS", "Outer Slope": "OS"}
+QUARTER_MID_DATES = {
+    "2027-Q2": "2027-05-15",
+    "2027-Q3": "2027-08-15",
+    "2027-Q4": "2027-11-15",
+    "2028-Q1": "2028-02-15",
 }
 
 
-def _nonseq_ids(prefix, n, seed, start=1020, step_lo=1, step_hi=7):
-    rng = np.random.default_rng(seed)
-    gaps = rng.integers(step_lo, step_hi + 1, size=n)
-    nums = start + np.cumsum(gaps)
-    order = rng.permutation(n)
-    return [f"{prefix}{int(nums[idx])}" for idx in order]
+def eos80_rho_kg_l(S, T):
+    """Exact 1-atm UNESCO EOS-80 seawater density (Millero & Poisson 1981) in kg/L."""
+    T = np.asarray(T, dtype=float)
+    S = np.asarray(S, dtype=float)
+    rho_w = (
+        999.842594
+        + 6.793952e-2 * T
+        - 9.095290e-3 * T ** 2
+        + 1.001685e-4 * T ** 3
+        - 1.120083e-6 * T ** 4
+        + 6.536332e-9 * T ** 5
+    )
+    A = 8.24493e-1 - 4.0899e-3 * T + 7.6438e-5 * T ** 2 - 8.2467e-7 * T ** 3 + 5.3875e-9 * T ** 4
+    B = -5.72466e-3 + 1.0227e-4 * T - 1.6546e-6 * T ** 2
+    C = 4.8314e-4
+    rho = rho_w + A * S + B * (S ** 1.5) + C * (S ** 2)
+    return rho / 1000.0
 
 
-def _t_yr_to_date(t_yr):
-    d0 = dt.date(2023, 1, 1)
-    days = int(round(float(t_yr) * 365.25))
-    d = d0 + dt.timedelta(days=days)
-    if d > dt.date(2026, 12, 31):
-        d = dt.date(2026, 12, 31)
-    return d.isoformat()
+def _iso_utc(t_days):
+    sec = int(round(float(t_days) * 86400.0))
+    return (EPOCH_2023 + dt.timedelta(seconds=sec)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def write_protocol_pdf(out_path):
-    st_title = ParagraphStyle("Title", fontName="Helvetica-Bold", fontSize=13.5, spaceBefore=0, spaceAfter=4,
-                              textColor=colors.HexColor("#143D3A"))
-    st_sub = ParagraphStyle("Sub", fontName="Helvetica-Oblique", fontSize=9.0, spaceBefore=0, spaceAfter=10,
-                            textColor=colors.HexColor("#475569"))
-    st_h2 = ParagraphStyle("H2", fontName="Helvetica-Bold", fontSize=10.5, spaceBefore=9, spaceAfter=4,
-                           textColor=colors.HexColor("#143D3A"))
-    st_body = ParagraphStyle("Body", fontName="Helvetica", fontSize=9.1, spaceBefore=0, spaceAfter=5.5)
-    st_note = ParagraphStyle("Note", fontName="Helvetica-Oblique", fontSize=8.3, spaceBefore=2, spaceAfter=5,
-                             textColor=colors.HexColor("#475569"))
+def _oslo_local(t_days):
+    sec = int(round(float(t_days) * 86400.0))
+    u = EPOCH_2023 + dt.timedelta(seconds=sec)
+    loc = u.astimezone(OSLO_TZ)
+    return loc.strftime("%Y-%m-%d %H:%M:%S"), loc.tzname()
 
-    story = [
-        Paragraph("WAIKATO GEOTHERMAL INTEGRITY DIRECTORATE", st_title),
-        Paragraph("Caprock Integrity Monitoring and Annual Curtailment Protocol  |  Standard WGID-STD-2027-04", st_sub),
-        Paragraph(
-            "<b>Author:</b> Patrick Shailer, Principal Reservoir Integrity Engineer<br/>"
-            "<b>Reviewed by:</b> Rachel Simonsen (Hydrogeochemistry) and Blake Muir (Geomechanics)<br/>"
-            "<b>Effective As-Of Date:</b> 31 December 2026  |  <b>Statutory Operating Season:</b> 2027 (Midpoint 1 July 2027)",
-            st_body,
-        ),
-        Spacer(1, 3),
-        Paragraph("1. Scope and Regulated Injection Compartments", st_h2),
-        Paragraph(
-            "This statutory protocol governs annual caprock integrity certification across the four active Waikato "
-            "geothermal injection compartments registered in the compliance grid database: Kauri Flats, Miro Basin, "
-            "Rimu Terrace, and Tawa Ridge. Each compartment covers a 4,000 m by 4,000 m surface lease partitioned "
-            "into one hundred 400 m by 400 m statutory compliance blocks. All certification metrics are evaluated "
-            "at the 2027 Operating Season midpoint (1 July 2027, corresponding to t = 4.50 years elapsed since "
-            "1 January 2023) using complete historical monitoring records closed on 31 December 2026.",
-            st_body,
-        ),
-        Paragraph("2. Caprock Integrity Anomaly Index and Mandatory Curtailment Rule", st_h2),
-        Paragraph(
-            "Each compartment's 2027 Caprock Integrity Anomaly Index Phi_i (dimensionless) combines three independent "
-            "physical diagnostic ratios multiplicatively without cross-compartment netting:",
-            st_body,
-        ),
-        Paragraph(
-            "<b>Phi_i = (Q95_block_i / 12.0) * (f_brine_i / 0.15) * (gamma_oct_i / 45.0)</b>",
-            st_body,
-        ),
-        Paragraph(
-            "A compartment is flagged for mandatory 2027 winter injection curtailment if and only if its anomaly index "
-            "strictly exceeds 1.00 (Phi_i &gt; 1.00). Compartments with Phi_i at or below 1.00 are cleared for normal "
-            "2027 injection dispatch. Intermediate physical ratios are carried unrounded into Phi_i.",
-            st_body,
-        ),
-        KeepTogether([
-            Paragraph("Statutory Reference Norms (2027 Operating Season)", st_h2),
-            Table(
-                [
-                    ["Physical Diagnostic Term", "Reference Norm", "Target Support / Basis"],
-                    ["Surface conductive heat flux (Q95_block)", "12.0 W/m^2", "95th percentile of 400 m x 400 m arithmetic block means at 2027-07-01"],
-                    ["Deep-brine intrusion fraction (f_brine)", "0.15 mass fraction", "Pre-flash deep-brine mass fraction of mixed shallow fluid at 2027-07-01"],
-                    ["3D octahedral deviatoric shear (gamma_oct)", "45.0 microstrain/yr", "Steady annual 3D deviatoric shear rate of caprock strain tensor"],
-                    ["Statutory curtailment threshold (Phi_crit)", "1.00 dimensionless", "Mandatory curtailment if Phi_i > 1.00"],
-                ],
-                colWidths=[165, 105, 220],
-            ),
-        ]),
-        Paragraph("3.1 Surface Conductive Heat Flux (Q95_block)", st_h2),
-        Paragraph(
-            "Statutory thermal compliance is defined strictly as the 95th percentile of the 400 m by 400 m arithmetic "
-            "block-averaged conductive surface heat flux (W/m^2) across each 4,000 m by 4,000 m compartment lease at "
-            "1 July 2027. Field thermal-probe repeatability error is below 2%, so short-range dispersion between nearby "
-            "probe readings reflects genuine sub-grid surface heterogeneity averaged arithmetically within each 400 m "
-            "compliance block rather than instrument noise. Survey coordinates must be placed on a common NZTM2000 "
-            "meter grid by applying the contractor datum offsets registered in the compliance database before analysis, "
-            "and repeated insertions at a given station visit are consolidated to the station's visit measurement.",
-            st_body,
-        ),
-        Paragraph("3.2 Pre-Flash Deep-Brine Aquifer Mass Intrusion Fraction (f_brine)", st_h2),
-        Paragraph(
-            "Geochemical integrity is defined strictly as the 1 July 2027 compartment-level pre-flash deep-brine mass "
-            "fraction of total mixed shallow-aquifer fluid prior to any subsurface vapor or steam separation. Shallow "
-            "and deep reference end-member compositions for five non-volatile conservative solutes (Cl, Li, Br, B, SO4) "
-            "are filed per compartment in the end-member reference workbook. Laboratory assays reported in mmol/kg or "
-            "meq/L must be converted to mg/L using the filed IUPAC molar masses, ionic equivalent factors, and reference "
-            "brine density (1.012 kg/L) before analysis, and duplicate split aliquots from the same sample are averaged "
-            "to one assay per well-quarter sample. Pre-flash deep-brine intrusion estimates must remain physically "
-            "consistent with field discharge fluid-state records.",
-            st_body,
-        ),
-        Paragraph("3.3 Steady 3D Octahedral Deviatoric Shear Strain Rate (gamma_oct)", st_h2),
-        Paragraph(
-            "Geomechanical caprock deformation is defined strictly as the steady annual 3D octahedral deviatoric shear "
-            "strain rate gamma_oct (microstrain/yr) of the compartment's symmetric 3D caprock strain-rate tensor E, "
-            "excluding isotropic volumetric compaction: gamma_oct = sqrt((4/3) * sum_{a,b} S_{ab}^2), where S = E - "
-            "(trace(E)/3) * I is the deviatoric part of E. All directional borehole survey coordinates must be converted "
-            "to NZTM2000 Grid North using the filed magnetic declination (+22.4 deg East) and plunge-below-horizontal "
-            "convention before projecting uniaxial optical-fiber gauge rates across the 36-month archive (2024 through "
-            "2026). Annual shallow-soil thermoelastic cycles must be removed before evaluating the steady multi-year "
-            "caprock deformation rate.",
-            st_body,
-        ),
-        Paragraph("4. Statutory Filing Deliverables", st_h2),
-        Paragraph(
-            "Dispatch and engineering review require three synchronized deliverables carrying identical figures: "
-            "(1) a dispatch CSV listing each compartment's 2027 Q95_block (W/m^2), f_brine, gamma_oct (microstrain/yr), "
-            "anomaly index Phi_i, and curtailment status; (2) an engineering Excel workbook documenting each diagnostic "
-            "stream and opening on the flagged compartments; and (3) a concise slide deck opening on the flagged "
-            "compartments for winter ramp-up review.",
-            st_body,
-        ),
-        Paragraph(
-            "Issued by Waikato Geothermal Integrity Directorate, Hamilton, New Zealand (WGID-STD-2027-04).",
-            st_note,
-        ),
-    ]
-    ts = PACK_TIMESTAMPS["caprock_integrity_protocol_2027.pdf"]
-    officepdf.build(
-        out_path,
-        story,
-        title="Waikato 2027 Caprock Integrity Monitoring and Curtailment Protocol",
-        author="Patrick Shailer",
-        subject="Statutory 2027 Caprock Integrity Definitions and Anomaly Index Threshold",
-        footer="Waikato Geothermal Integrity Directorate  |  WGID-STD-2027-04  |  Statutory Standard",
-        created=ts,
-        modified=ts + dt.timedelta(minutes=19),
-        producer="LibreOffice 26.2",
-        header="Waikato Geothermal Integrity Directorate  |  2027 Protocol",
-        page_of=True,
+
+def generate_raw_core_arrays():
+    """Reproduce the exact Step 1, Step 2, and Step 3 simulation arrays of core.py (seeds 202711, 202722, 202733)."""
+    # ---------------- STEP 1 ----------------
+    rng1 = np.random.default_rng(202711)
+    mu0_true, beta_true = 115.0, 2.80
+    c_ann_true, s_ann_true = -14.0, 15.0
+    c_semi_true, s_semi_true = 4.2, -5.0
+    t_last_syn = 5.0 + 15.0 * 96.0 + 10.0 / 24.0
+    t_q2_syn = 120.0 + 10.0 / 24.0
+    phi_m2_true = (2.0 * np.pi * core.F_M2 * t_last_syn - 0.55) % (2.0 * np.pi)
+    phi_o1_true = (2.0 * np.pi * core.F_O1 * t_last_syn - 0.48) % (2.0 * np.pi)
+    phi_s2_true = (2.0 * np.pi * core.F_S2 * (10.0 / 24.0)) % (2.0 * np.pi)
+    phi_k1_true = (2.0 * np.pi * core.F_K1 * t_q2_syn) % (2.0 * np.pi)
+    phi_n2_true = 1.45
+    A_m2, A_s2, A_k1, A_o1, A_n2 = 35.0, 25.0, 46.0, 5.0, 0.4
+    H_m2, H_s2, H_o1, H_k1 = 72.0, 20.0, 15.0, 16.0
+    phi_m2_surf = phi_m2_true - 0.50 * np.pi
+    phi_s2_surf = phi_s2_true - 0.50 * np.pi
+    phi_o1_surf = phi_o1_true - 0.50 * np.pi
+    phi_k1_surf = phi_k1_true - 0.50 * np.pi
+
+    def eval_sec(t_yr):
+        return (
+            mu0_true + beta_true * t_yr
+            + c_ann_true * np.cos(2.0 * np.pi * t_yr) + s_ann_true * np.sin(2.0 * np.pi * t_yr)
+            + c_semi_true * np.cos(4.0 * np.pi * t_yr) + s_semi_true * np.sin(4.0 * np.pi * t_yr)
+        )
+
+    def eval_itide(t_d):
+        return (
+            A_m2 * np.cos(2.0 * np.pi * core.F_M2 * t_d - phi_m2_true)
+            + A_s2 * np.cos(2.0 * np.pi * core.F_S2 * t_d - phi_s2_true)
+            + A_k1 * np.cos(2.0 * np.pi * core.F_K1 * t_d - phi_k1_true)
+            + A_o1 * np.cos(2.0 * np.pi * core.F_O1 * t_d - phi_o1_true)
+            + A_n2 * np.cos(2.0 * np.pi * core.F_N2 * t_d - phi_n2_true)
+        )
+
+    def eval_stide(t_d):
+        return (
+            H_m2 * np.cos(2.0 * np.pi * core.F_M2 * t_d - phi_m2_surf)
+            + H_s2 * np.cos(2.0 * np.pi * core.F_S2 * t_d - phi_s2_surf)
+            + H_o1 * np.cos(2.0 * np.pi * core.F_O1 * t_d - phi_o1_surf)
+            + H_k1 * np.cos(2.0 * np.pi * core.F_K1 * t_d - phi_k1_surf)
+        )
+
+    camp_days = np.arange(5.0, 1455.0, 15.0)
+    n_st = 8
+    t_syn_list, st_syn_list, camp_idx_list = [], [], []
+    for ci, d in enumerate(camp_days):
+        for s_idx in range(n_st):
+            jitter_hr = rng1.normal(0.0, 0.10)
+            t_syn_list.append(d + (10.0 + (s_idx - 3.5) * 0.05 + jitter_hr) / 24.0)
+            st_syn_list.append(s_idx)
+            camp_idx_list.append(ci)
+    t_syn = np.array(t_syn_list)
+    st_syn = np.array(st_syn_list)
+    camp_idx = np.array(camp_idx_list)
+    st_eff = np.array([-2.1, -1.3, -0.6, -0.1, 0.3, 0.8, 1.3, 1.7])
+    y_syn = eval_sec(t_syn / core.YR_DAYS) + eval_itide(t_syn) + st_eff[st_syn] + rng1.normal(0.0, 4.2, len(t_syn))
+    _ = eval_stide(t_syn) + rng1.normal(0.0, 4.5, len(t_syn))
+    t_ferry = np.sort(rng1.uniform(10.0, 1455.0, 420))
+    y_ferry = eval_sec(t_ferry / core.YR_DAYS) - 34.0 + eval_itide(t_ferry) + rng1.normal(0.0, 4.5, len(t_ferry))
+    _ = eval_stide(t_ferry) + rng1.normal(0.0, 4.5, len(t_ferry))
+
+    raw1 = {
+        "camp_days": camp_days,
+        "camp_idx": camp_idx,
+        "t_syn": t_syn,
+        "st_syn": st_syn,
+        "y_syn": y_syn,
+        "t_ferry": t_ferry,
+        "y_ferry": y_ferry,
+        "eval_stide": eval_stide,
+    }
+
+    # ---------------- STEP 2 ----------------
+    rng2 = np.random.default_rng(202722)
+    n_weeks = 208
+    t_wk = np.arange(n_weeks) / 52.0
+    wk_in_yr = np.arange(n_weeks) % 52
+    q_idx = np.where(wk_in_yr < 13, 3, np.where(wk_in_yr < 26, 0, np.where(wk_in_yr < 39, 1, 2)))
+    Kz_true = 8200.0
+    qin_true = np.array([1.15, 0.85, 1.35, 2.20])
+    Rbio_true = np.array([62.0, 210.0, 178.0, 48.0])
+    ang = 2.0 * np.pi * t_wk
+    D_S = -1.85e-4 - 0.55e-4 * np.sin(ang - 0.4) + rng2.normal(0.0, 0.22e-4, n_weeks)
+    Del_S = 0.72 + 0.24 * np.cos(ang - 0.9) + rng2.normal(0.0, 0.14, n_weeks)
+    dS_dt = Kz_true * D_S + qin_true[q_idx] * Del_S + rng2.normal(0.0, 0.042, n_weeks)
+    D_T = 2.10e-4 * np.sin(ang - 1.1) + 0.60e-4 + rng2.normal(0.0, 0.35e-4, n_weeks)
+    Del_T = 0.55 - 0.35 * np.cos(ang - 0.3) + rng2.normal(0.0, 0.16, n_weeks)
+    dT_dt = Kz_true * D_T + qin_true[q_idx] * Del_T + rng2.normal(0.0, 0.052, n_weeks)
+    idx_ta = np.linspace(2, n_weeks - 3, 64).astype(int)
+    D_TA = -3.4e-3 - 1.2e-3 * np.cos(ang[idx_ta]) + rng2.normal(0.0, 0.4e-3, len(idx_ta))
+    Del_TA = 18.5 + 5.0 * np.sin(ang[idx_ta] + 0.5) + rng2.normal(0.0, 2.5, len(idx_ta))
+    dTA_dt = Kz_true * D_TA + qin_true[q_idx[idx_ta]] * Del_TA + rng2.normal(0.0, 1.35, len(idx_ta))
+    eta_bio = rng2.normal(0.0, 9.5, n_weeks)
+    spike_wks = np.array([8, 57, 109, 161, 44, 96, 148, 200])
+    for s_i in range(4):
+        m_s = (q_idx == s_i) & (~np.isin(np.arange(n_weeks), spike_wks))
+        eta_bio[m_s] -= np.mean(eta_bio[m_s])
+    D_O2 = np.array([2.4e-3, 1.05e-2, 7.6e-3, 1.6e-3])[q_idx] + 5.8e-5 * eta_bio + rng2.normal(0.0, 0.25e-3, n_weeks)
+    Del_O2 = np.array([12.0, 38.0, 28.0, 8.5])[q_idx] + 0.30 * eta_bio + rng2.normal(0.0, 1.4, n_weeks)
+    flush_spike = np.zeros(n_weeks)
+    flush_spike[spike_wks] = rng2.uniform(55.0, 95.0, len(spike_wks))
+    dq_flush = flush_spike / np.maximum(Del_O2, 5.0)
+    dS_dt_obs = dS_dt + dq_flush * Del_S
+    dT_dt_obs = dT_dt + dq_flush * Del_T
+    dO2_dt_obs = (
+        Kz_true * D_O2
+        + (qin_true[q_idx] + dq_flush) * Del_O2
+        - (Rbio_true[q_idx] + eta_bio)
+        + rng2.normal(0.0, 2.2, n_weeks)
     )
 
+    # On the 8 excluded episodic sill-overflow flushing weeks ONLY, inject realistic winter dense coastal
+    # inflow recharge so the continuous 208-week moored time series stays physically bounded across 4 years
+    # while every single one of the 200 stagnant weeks remains byte-for-byte identical to core.py!
+    dt_wk = 7.0 / core.YR_DAYS
+    dO2_cont = dO2_dt_obs.copy()
+    dS_cont = dS_dt_obs.copy()
+    dT_cont = dT_dt_obs.copy()
+    for yr in range(4):
+        w0, w1 = yr * 52, (yr + 1) * 52
+        yr_spikes = [int(w) for w in spike_wks if w0 <= w < w1]
+        st_m = np.ones(52, dtype=bool)
+        for sw in yr_spikes:
+            st_m[sw - w0] = False
+        net_o2 = float(np.sum(dO2_dt_obs[w0:w1][st_m]) * dt_wk)
+        net_s = float(np.sum(dS_dt_obs[w0:w1][st_m]) * dt_wk)
+        net_t = float(np.sum(dT_dt_obs[w0:w1][st_m]) * dt_wk)
+        for j, sw in enumerate(yr_spikes):
+            share = 0.58 if j == 0 else (0.37 if yr == 3 else 0.42)
+            dO2_cont[sw] = (-net_o2 * share) / dt_wk
+            dS_cont[sw] = (-net_s * share) / dt_wk
+            dT_cont[sw] = (-net_t * share) / dt_wk
 
-def write_notice_pdf(out_path):
-    st_title = ParagraphStyle("Title", fontName="Helvetica-Bold", fontSize=13, spaceBefore=0, spaceAfter=4,
-                              textColor=colors.HexColor("#143D3A"))
-    st_sub = ParagraphStyle("Sub", fontName="Helvetica-Oblique", fontSize=9.0, spaceBefore=0, spaceAfter=10,
-                            textColor=colors.HexColor("#475569"))
-    st_body = ParagraphStyle("Body", fontName="Helvetica", fontSize=9.3, spaceBefore=0, spaceAfter=6)
-    st_note = ParagraphStyle("Note", fontName="Helvetica-Oblique", fontSize=8.4, spaceBefore=4, spaceAfter=4,
-                             textColor=colors.HexColor("#475569"))
+    raw2 = {
+        "n_weeks": n_weeks,
+        "q_idx": q_idx,
+        "spike_wks": spike_wks,
+        "D_S": D_S, "Del_S": Del_S, "dS_cont": dS_cont,
+        "D_T": D_T, "Del_T": Del_T, "dT_cont": dT_cont,
+        "D_O2": D_O2, "Del_O2": Del_O2, "dO2_cont": dO2_cont,
+        "idx_ta": idx_ta, "D_TA": D_TA, "Del_TA": Del_TA, "dTA_dt": dTA_dt,
+    }
+
+    # ---------------- STEP 3 ----------------
+    rng3 = np.random.default_rng(202733)
+    z_centers = np.arange(0.25, 25.0, 0.5)
+    years_grid = np.arange(1951, 2027, 1)
+    zone_params = {
+        "Inner Trough": {"w": 0.46, "Lb": 6.2, "Db": 3.4, "rho_d": 0.48, "j0": 1.35, "t_on": 2016.0, "slope": 0.34, "f210": 145.0, "q86": 960.0, "ra226": 24.2, "porosity": 0.81},
+        "Central Sump": {"w": 0.40, "Lb": 5.8, "Db": 2.9, "rho_d": 0.52, "j0": 1.15, "t_on": 2016.0, "slope": 0.28, "f210": 130.0, "q86": 860.0, "ra226": 22.8, "porosity": 0.79},
+        "Outer Slope":  {"w": 0.35, "Lb": 5.2, "Db": 2.4, "rho_d": 0.58, "j0": 0.90, "t_on": 2016.0, "slope": 0.22, "f210": 115.0, "q86": 760.0, "ra226": 25.6, "porosity": 0.77},
+    }
+    raw3 = {"z_centers": z_centers, "zones": {}}
+    for z in ZONES:
+        zp = zone_params[z]
+        rho_eff = 10.0 * zp["rho_d"]
+        _, _, g210 = core._forward_sediment_matrix(z_centers, years_grid, zp["w"], zp["Lb"], zp["Db"], 1.0, core.LAMBDA_PB210, taper="step")
+        pb_true = zp["f210"] * g210
+        pb_obs = np.maximum(pb_true * np.exp(rng3.normal(0.0, 0.025, len(z_centers))) + rng3.normal(0.0, 0.25, len(z_centers)), 0.5)
+        G137, _, _ = core._forward_sediment_matrix(z_centers, years_grid, zp["w"], zp["Lb"], zp["Db"], 1.0, core.LAMBDA_CS137, taper="step")
+        j137 = np.zeros(len(years_grid))
+        j137[years_grid == 1963] = 0.25 * zp["q86"]
+        j137[years_grid == 1986] = zp["q86"]
+        cs_true = G137 @ j137
+        cs_obs = np.maximum(cs_true + rng3.normal(0.0, 1.3, len(z_centers)), 0.0)
+        Gp, p_pre, _ = core._forward_sediment_matrix(z_centers, years_grid, zp["w"], zp["Lb"], zp["Db"], rho_eff, 0.0, taper="step")
+        dt_r = years_grid.astype(float) - 0.5 - zp["t_on"]
+        j_hist = zp["j0"] + zp["slope"] * 1.2 * np.log1p(np.exp(dt_r / 1.2))
+        cp_true = Gp @ j_hist + p_pre * zp["j0"]
+        cp_reps = np.array([cp_true * np.exp(rng3.normal(0.0, 0.025, len(z_centers))) for _ in range(5)])
+        raw3["zones"][z] = {
+            "rho_d": zp["rho_d"],
+            "porosity": zp["porosity"],
+            "ra226": zp["ra226"],
+            "pb_obs": pb_obs,
+            "cs_obs": cs_obs,
+            "cp_reps": cp_reps,
+        }
+
+    return raw1, raw2, raw3
+
+
+# ---------------------------------------------------------------------------
+# Input Pack Writers (12 usable files across 4 categories, zero R16 oracles)
+# ---------------------------------------------------------------------------
+def write_protocol_pdf(out_dir):
+    """Write the 2-page governing statutory protocol PDF (pure WHAT, zero HOW) via officepdf.py."""
+    path = os.path.join(out_dir, "skjoldafjord_hypoxia_compliance_protocol_2027.pdf")
+    title_st = ParagraphStyle("T", fontName="Helvetica-Bold", fontSize=14, spaceBefore=0, spaceAfter=6,
+                              textColor=rl_colors.HexColor("#10375C"))
+    sub_st = ParagraphStyle("Sub", fontName="Helvetica-Oblique", fontSize=9.2, spaceBefore=0, spaceAfter=10,
+                            textColor=rl_colors.HexColor("#44546A"))
+    h_st = ParagraphStyle("H", fontName="Helvetica-Bold", fontSize=10.5, spaceBefore=9, spaceAfter=3,
+                          textColor=rl_colors.HexColor("#10375C"))
+    b_st = ParagraphStyle("B", fontName="Helvetica", fontSize=9.2, spaceBefore=0, spaceAfter=4.5, leading=12.5)
+    c_st = ParagraphStyle("C", fontName="Helvetica", fontSize=8.5, spaceBefore=0, spaceAfter=2)
+    ch_st = ParagraphStyle("CH", fontName="Helvetica-Bold", fontSize=8.5, spaceBefore=0, spaceAfter=2,
+                           textColor=rl_colors.HexColor("#10375C"))
 
     story = [
-        Paragraph("WAIKATO GEOTHERMAL INTEGRITY DIRECTORATE", st_title),
-        Paragraph("2027 Operating Season Statutory Filing Notice  |  Notice Ref: WGID-OPN-2026-19", st_sub),
+        Paragraph("VESTLAND FJORD ENVIRONMENTAL DIRECTORATE", sub_st),
+        Paragraph("Skjoldafjord Deep-Basin Hypoxia Compliance Protocol (2027-2028 Cycle)", title_st),
         Paragraph(
-            "<b>To:</b> Field Reservoir Engineering and Injection Dispatch Control<br/>"
-            "<b>From:</b> Kaia Turner, Director of Regulatory Operations<br/>"
-            "<b>Date:</b> 21 December 2026",
-            st_body,
+            "<b>Directive Ref:</b> VFED-CH-2027-04   |   <b>Effective:</b> 12 January 2027   |   "
+            "<b>Issuing Officer:</b> Harald Kristoffersen, Director of Coastal Hydrography Operations",
+            b_st,
         ),
-        Spacer(1, 6),
+        Paragraph("1. Scope, Basin Geometry, and Observation Cutoff", h_st),
         Paragraph(
-            "Pursuant to Standard WGID-STD-2027-04, the monitoring data cut-off for the 2027 Operating Season "
-            "(1 January 2027 through 31 December 2027) is fixed at 31 December 2026. All surface thermal-probe surveys, "
-            "shallow-aquifer water-chemistry laboratory assays, weir-box silica-enthalpy logs, and deviated-borehole "
-            "optical-fiber strain records closed on or before 31 December 2026 constitute the official statutory archive.",
-            st_body,
+            "This directive governs the scheduling of Mandatory Tier-2 Deep-Basin Oxygenation for "
+            "Skjoldafjord Marine Observatory across the four-quarter planning cycle running from "
+            "2027-Q2 through 2028-Q1. Skjoldafjord is a silled western Norwegian fjord with an outer sill "
+            "at 65 m and a deep basin reaching 190 m. All compliance assessments are anchored on historical "
+            "monitoring archives closed on 31 December 2026.",
+            b_st,
+        ),
+        Paragraph("2. Compliance Stratum, Measurement Units, and Clock Alignment", h_st),
+        Paragraph(
+            "All statutory deep-basin dissolved-oxygen compliance metrics apply strictly to the "
+            "<b>85 to 160 m deep compliance stratum</b> (vertical arithmetic mean across sampled depths within "
+            "85 to 160 m inclusive). Dissolved oxygen must be expressed in micromoles per kilogram of seawater "
+            "(umol/kg). Sensor records reported in mL/L (STP) are converted using 44.6596 umol/mL divided by "
+            "UNESCO EOS-80 seawater potential density (kg/L); sensor records reported in mg/L are converted "
+            "using 31.2512 umol/mg divided by EOS-80 potential density (kg/L). Moored optical sensors must be "
+            "adjusted using the zero-drift calibration tables logged in the observatory station registry.",
+            b_st,
         ),
         Paragraph(
-            "All compartment anomaly indices must be evaluated at the 2027 Operating Season midpoint of 1 July 2027 "
-            "(t = 4.50 years from the 1 January 2023 monitoring baseline). Any compartment whose 2027 anomaly index "
-            "exceeds 1.00 enters mandatory winter injection curtailment prior to May 2027 ramp-up. Field teams require "
-            "the dispatch CSV, engineering workbook, and summary presentation deck for the pre-winter operational review.",
-            st_body,
+            "Deep-basin oxygen deficit D (umol/kg) is defined relative to the statutory deep-basin oxygen "
+            "saturation reference O2_sat_ref = 310.0 umol/kg as D = 310.0 - O2. All timestamps across vessel "
+            "transects, underway towed profiles, shore gauges, and subsurface moorings must be aligned to "
+            "Coordinated Universal Time (UTC) using the Norwegian CET (UTC+1) and CEST (UTC+2) schedule in "
+            "observatory metadata. Where underway profiling systems operate outside the 85 to 160 m compliance "
+            "stratum, baseline compliance deficits must still be evaluated at the 85 to 160 m deep compliance "
+            "stratum level.",
+            b_st,
         ),
-        Paragraph("Kaia Turner, Director of Regulatory Operations, Hamilton, New Zealand.", st_note),
+        Paragraph("3. Hypoxic-Stress Exceedance Ratio and Mandatory Activation Rule", h_st),
+        Paragraph(
+            "For each planning quarter q in 2027-Q2 through 2028-Q1, evaluated at exact calendar quarter "
+            "midpoints (2027-05-15, 2027-08-15, 2027-11-15, and 2028-02-15), the Hypoxic-Stress Exceedance "
+            "Ratio is defined from unrounded physical diagnostics as:",
+            b_st,
+        ),
+        Paragraph(
+            "<b>Psi_q = (D_base_q + tau_res_q * R_bio_q * (J_P(t_q) / 2.50)^0.65) / 190.0</b>",
+            b_st,
+        ),
+        Paragraph(
+            "where D_base_q is the deep-basin baseline oxygen deficit (umol/kg), R_bio_q is the quarterly "
+            "in-situ deep-basin biological oxygen consumption rate (umol/kg/yr), J_P(t_q) is the area-weighted "
+            "basin benthic phosphorus deposition flux (g P/m^2/yr) at the quarter midpoint, O_crit = 190.0 "
+            "umol/kg is the statutory hypoxia deficit ceiling, J_ref = 2.50 g P/m^2/yr is the reference benthic "
+            "flux, and gamma = 0.65 is the statutory benthic-respiration scaling exponent.",
+            b_st,
+        ),
     ]
-    ts = PACK_TIMESTAMPS["operating_plan_notice_2027.pdf"]
+
+    t_rows = [
+        [Paragraph("Planning Quarter", ch_st), Paragraph("Evaluation Midpoint (UTC)", ch_st),
+         Paragraph("Hydraulic Residence Factor tau_res (yr)", ch_st), Paragraph("Exceedance Line", ch_st)],
+        [Paragraph("2027-Q2", c_st), Paragraph("2027-05-15", c_st), Paragraph("0.20", c_st), Paragraph("Psi_q > 1.00", c_st)],
+        [Paragraph("2027-Q3", c_st), Paragraph("2027-08-15", c_st), Paragraph("0.45", c_st), Paragraph("Psi_q > 1.00", c_st)],
+        [Paragraph("2027-Q4", c_st), Paragraph("2027-11-15", c_st), Paragraph("0.38", c_st), Paragraph("Psi_q > 1.00", c_st)],
+        [Paragraph("2028-Q1", c_st), Paragraph("2028-02-15", c_st), Paragraph("0.16", c_st), Paragraph("Psi_q > 1.00", c_st)],
+    ]
+    story.append(KeepTogether([Table(t_rows, colWidths=[105, 130, 165, 95])]))
+    story.append(Spacer(1, 5))
+    story.append(Paragraph(
+        "<b>Activation Trigger:</b> A quarter breaches when Psi_q strictly exceeds 1.00. Mandatory Tier-2 "
+        "Deep-Basin Oxygenation activates at the opening quarter of any run of two or more consecutive "
+        "breaching quarters and continues through the final consecutive breaching quarter of that run. "
+        "An isolated single-quarter exceedance does not trigger Mandatory Tier-2 barge activation.",
+        b_st,
+    ))
+    story.append(Paragraph("4. Physical Validity Standards for Water-Column Diagnostics", h_st))
+    story.append(Paragraph(
+        "<b>Baseline Oxygen Deficit (D_base_q):</b> Baseline deficit estimates represent the underlying "
+        "non-tidal deep-basin state at each evaluation midpoint. Accepted baseline estimates must leave "
+        "no systematic residual tidal variation across the observatory water-column records.",
+        b_st,
+    ))
+    story.append(Paragraph(
+        "<b>Biological Oxygen Consumption (R_bio_q):</b> Quarterly biological consumption represents true "
+        "in-situ biochemical oxygen uptake in the deep basin during stagnant non-flushing periods, "
+        "excluding the episodic deep-water sill-overflow renewal weeks logged by the observatory. "
+        "Weekly hydrographic intervals are assigned to calendar quarters by their mid-week UTC date "
+        "(Q1 Jan to Mar, Q2 Apr to Jun, Q3 Jul to Sep, Q4 Oct to Dec). Accepted consumption estimates must "
+        "separate physical water-column exchange from biochemical uptake using transport behavior that "
+        "closes mass conservation on independent chemically conservative seawater tracers.",
+        b_st,
+    ))
+    story.append(Paragraph("5. Benthic Phosphorus Loading and Seabed Zone Weights", h_st))
+    story.append(Paragraph(
+        "Basin benthic phosphorus deposition flux J_P(t_q) is the bathymetric area-weighted average across "
+        "the three mapped seabed depositional zones: <b>Inner Trough (0.35)</b>, <b>Central Sump (0.40)</b>, "
+        "and <b>Outer Slope (0.25)</b>. Contemporary surface loading trajectories must represent actual "
+        "deposition rates at the sediment-water interface (g P/m^2/yr) reconstructed from a zone-specific "
+        "seabed chronology consistent with historical nuclear fallout tracer depth profiles in the "
+        "radiometric archive.",
+        b_st,
+    ))
+    story.append(Paragraph("6. Required Statutory Filing Package", h_st))
+    story.append(Paragraph(
+        "The compliance filing consists of three reconciled artifacts carrying one consistent set of "
+        "diagnostic figures: (1) an operational CSV dispatch schedule covering 2027-Q2 through 2028-Q1 "
+        "for oxygenation barge mobilization, (2) an Excel diagnostic workbook presenting the activation "
+        "call, quarterly water-column diagnostics, seabed zone fluxes, and compliance trajectory, and "
+        "(3) a concise briefing slide deck opening with the Mandatory Tier-2 activation call.",
+        b_st,
+    ))
+
+    created = dt.datetime(2027, 1, 12, 9, 15, 0, tzinfo=dt.timezone.utc)
+    modified = dt.datetime(2027, 1, 12, 14, 40, 0, tzinfo=dt.timezone.utc)
     officepdf.build(
-        out_path,
+        path,
         story,
-        title="2027 Operating Season Statutory Filing Notice",
-        author="Kaia Turner",
-        subject="As-Of Cutoff and 2027 Operating Season Schedule",
-        footer="Waikato Geothermal Integrity Directorate  |  WGID-OPN-2026-19",
-        created=ts,
-        modified=ts + dt.timedelta(minutes=11),
-        producer="LibreOffice 26.2",
-        header="Waikato Geothermal Integrity Directorate  |  Filing Notice",
+        title="Skjoldafjord Deep-Basin Hypoxia Compliance Protocol 2027-2028",
+        author="Harald Kristoffersen",
+        subject="Vestland Fjord Environmental Directorate Statutory Compliance Standard",
+        footer="VFED-CH-2027-04  |  Skjoldafjord Marine Observatory",
+        created=created,
+        modified=modified,
+        producer="LibreOffice 26.8",
+        header="Vestland Fjord Environmental Directorate  |  Coastal Hydrography Division",
         page_of=True,
     )
+    return path
 
 
-def build_pack(out_dir):
-    os.makedirs(out_dir, exist_ok=True)
-    rng = np.random.default_rng(core.SEED)
-    d1, _ = core._simulate_step1(rng)
-    d2, _ = core._simulate_step2(rng)
-    d3, _ = core._simulate_step3(rng)
+def write_synoptic_ctd_csv(out_dir, raw1):
+    """Write synoptic_ctd_transects_2023_2026.csv (~24,832 rows, mixed EOS-80 O2 units & CET/CEST timestamps)."""
+    path = os.path.join(out_dir, "synoptic_ctd_transects_2023_2026.csv")
+    rng = np.random.default_rng(202741)
+    depths = np.arange(5.0, 165.0, 5.0)  # 32 depth bins; 16 bins in [85, 160]
+    deep_mask = depths >= 85.0
+    n_deep = int(np.sum(deep_mask))      # 16
+    deep_depths = depths[deep_mask]
+    mean_deep_z = float(np.mean(deep_depths))  # 122.5 m
 
-    write_protocol_pdf(os.path.join(out_dir, "caprock_integrity_protocol_2027.pdf"))
-    write_notice_pdf(os.path.join(out_dir, "operating_plan_notice_2027.pdf"))
+    station_meta = [
+        ("ST01", "umol/kg", "SBE-43"),
+        ("ST02", "umol/kg", "SBE-43"),
+        ("ST03", "umol/kg", "SBE-43"),
+        ("ST04", "umol/kg", "SBE-43"),
+        ("ST05", "mL/L", "Winkler-CTD"),
+        ("ST06", "mL/L", "Winkler-CTD"),
+        ("ST07", "mg/L", "Optode-4330"),
+        ("ST08", "mg/L", "Optode-4330"),
+    ]
 
-    # -------------------------------------------------------------------------
-    # STEP 1 FILES: surface_heatflux_surveys.csv (~24,100 rows) + compliance_grid_registry.sqlite
-    # -------------------------------------------------------------------------
-    rng1 = np.random.default_rng(60101)
-    db_path = os.path.join(out_dir, "compliance_grid_registry.sqlite")
-    if os.path.exists(db_path):
-        os.remove(db_path)
-    conn = sqlite3.connect(db_path)
-    cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE compartments (
-            compartment TEXT PRIMARY KEY,
-            origin_easting_m REAL NOT NULL,
-            origin_northing_m REAL NOT NULL,
-            lease_side_m REAL NOT NULL,
-            block_side_m REAL NOT NULL,
-            statutory_q_ref_wm2 REAL NOT NULL
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE compliance_blocks_400m (
-            block_id TEXT PRIMARY KEY,
-            compartment TEXT NOT NULL,
-            block_col INTEGER NOT NULL,
-            block_row INTEGER NOT NULL,
-            center_easting_m REAL NOT NULL,
-            center_northing_m REAL NOT NULL
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE nested_cluster_registry (
-            station_id TEXT PRIMARY KEY,
-            compartment TEXT NOT NULL,
-            cluster_id TEXT NOT NULL,
-            cluster_scale_m REAL NOT NULL
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE contractor_datum_offsets (
-            contractor_name TEXT PRIMARY KEY,
-            easting_offset_km REAL NOT NULL,
-            northing_offset_km REAL NOT NULL,
-            datum_note TEXT NOT NULL
-        )
-    """)
-    for comp in core.COMPARTMENTS:
-        oe, on = COMP_ORIGINS[comp]
-        cur.execute("INSERT INTO compartments VALUES (?, ?, ?, ?, ?, ?)", (comp, oe, on, 4000.0, 400.0, 12.0))
-        for br in range(10):
-            for bc in range(10):
-                bid = f"{core.SHORT[comp][:3].upper()}-B{br}{bc}"
-                cur.execute(
-                    "INSERT INTO compliance_blocks_400m VALUES (?, ?, ?, ?, ?, ?)",
-                    (bid, comp, bc, br, oe + bc * 400.0 + 200.0, on + br * 400.0 + 200.0),
-                )
-    for cname, (ek, nk) in CONTRACTOR_OFFSETS.items():
-        note = "Aligned directly to NZTM2000" if ek == 0.0 else "Subtract offset_km * 1000 to align to NZTM2000"
-        cur.execute("INSERT INTO contractor_datum_offsets VALUES (?, ?, ?, ?)", (cname, ek, nk, note))
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow([
+            "campaign_id", "station_id", "timestamp_local", "local_tz",
+            "depth_m", "salinity_psu", "temperature_c", "oxygen_value", "oxygen_unit", "sensor_channel",
+        ])
+        for i in range(len(raw1["t_syn"])):
+            ci = int(raw1["camp_idx"][i])
+            si = int(raw1["st_syn"][i])
+            st_code, unit, chan = station_meta[si]
+            ts_loc, tz_name = _oslo_local(raw1["t_syn"][i])
+            t_yr = raw1["t_syn"][i] / core.YR_DAYS
+            camp_id = f"SKJ-CTD-{ci + 1:03d}"
 
-    contractors = list(CONTRACTOR_OFFSETS.keys())
-    csv1_rows = []
-    cluster_rows = []
-    total_st = sum(len(d1[c]["xy"]) for c in core.COMPARTMENTS)
-    st_ids = _nonseq_ids("THP-", total_st, seed=60102, start=3040, step_lo=1, step_hi=6)
-    st_ptr = 0
-    for comp in core.COMPARTMENTS:
-        d = d1[comp]
-        oe, on = COMP_ORIGINS[comp]
-        n_main = d["n_main"]
-        n_tot = len(d["xy"])
-        for k in range(n_tot):
-            sid = st_ids[st_ptr]
-            st_ptr += 1
-            is_cl = (k >= n_main)
-            if is_cl:
-                ci = k - n_main
-                cluster_rows.append((sid, comp, f"{core.SHORT[comp][:3].upper()}-CL{int(d['cl_ids'][ci]):02d}", float(d["cl_scales"][ci])))
-            cname = contractors[int(rng1.integers(0, 2))]
-            ek, nk = CONTRACTOR_OFFSETS[cname]
-            rep_e = oe + float(d["xy"][k, 0]) + ek * 1000.0
-            rep_n = on + float(d["xy"][k, 1]) + nk * 1000.0
-            s_date = _t_yr_to_date(d["t_yr"][k])
-            t_yr_val = float(d["t_yr"][k])
-            y_target = float(d["y"][k])
+            # Zero-sum realistic depth jitter inside 85..160 m so vertical mean == raw1["y_syn"][i] EXACTLY
+            eps = rng.normal(0.0, 1.8, n_deep)
+            eps -= np.mean(eps)
+            d_deep = raw1["y_syn"][i] + 0.14 * (deep_depths - mean_deep_z) + eps
 
-            # 10 to 14 repeated probe insertions per station visit (<1.5% repeatability) whose mean log(q) == y_target exact
-            n_rep = int(rng1.integers(10, 15))
-            jit = rng1.normal(0.0, 0.011, size=n_rep)
-            jit -= float(np.mean(jit))
-            y_reps = y_target + jit
-            q_reps = np.exp(y_reps)
-            # Fine-tune last replicate so exact log-mean matches y_target to <1e-6 after rounding
-            q_round = np.round(q_reps, 5)
-            log_diff = y_target * n_rep - float(np.sum(np.log(q_round[:-1])))
-            q_round[-1] = round(float(np.exp(log_diff)), 5)
-            probe_type = "TP-400" if (k % 3 != 0) else "TP-410X"
-            for r_i in range(n_rep):
-                csv1_rows.append([
-                    f"{sid}-R{r_i + 1:02d}", sid, comp, s_date, f"{t_yr_val:.6f}",
-                    cname, probe_type, f"{rep_e:.2f}", f"{rep_n:.2f}",
-                    f"{q_round[r_i]:.5f}", AS_OF,
+            # Surface & pycnocline bins (5..80 m) realistic fjord profile
+            s_surf = 29.2 + 0.8 * np.cos(2.0 * np.pi * t_yr)
+            t_surf = 10.5 - 4.2 * np.cos(2.0 * np.pi * (t_yr - 0.12))
+
+            d_surf = float(max(6.0, 14.0 + 4.0 * np.sin(2.0 * np.pi * t_yr) + rng.normal(0.0, 1.5)))
+            d_85 = float(d_deep[0])
+            deep_j = 0
+            for z in depths:
+                frac = 1.0 / (1.0 + math.exp(-(z - 42.0) / 11.0))
+                sal = s_surf * (1.0 - frac) + (34.45 + 0.005 * (z - 122.5)) * frac + rng.normal(0.0, 0.03)
+                temp = t_surf * (1.0 - frac) + (7.45 - 0.004 * (z - 122.5)) * frac + rng.normal(0.0, 0.04)
+                rho = float(eos80_rho_kg_l(sal, temp))
+                if z >= 85.0:
+                    d_val = float(d_deep[deep_j])
+                    deep_j += 1
+                else:
+                    # Smooth continuous transition from 5 m surface into 85 m deep-stratum top (zero step cliff at 80->85 m)
+                    u_z = (z - 5.0) / 80.0
+                    blend = u_z ** 1.35
+                    d_val = float(max(4.0, d_surf + (d_85 - d_surf) * blend + rng.normal(0.0, 2.1)))
+                o2_umol = O2_SAT_REF - d_val
+                if unit == "umol/kg":
+                    o2_out = o2_umol
+                elif unit == "mL/L":
+                    o2_out = o2_umol * rho / O2_ML_TO_UMOL
+                else:
+                    o2_out = o2_umol * rho / O2_MG_TO_UMOL
+                w.writerow([
+                    camp_id, st_code, ts_loc, tz_name,
+                    f"{z:.1f}", f"{sal:.4f}", f"{temp:.4f}", f"{o2_out:.5f}", unit, chan,
                 ])
+    return path
 
-    cur.executemany("INSERT INTO nested_cluster_registry VALUES (?, ?, ?, ?)", cluster_rows)
+
+def write_ferrybox_ndjson(out_dir, raw1):
+    """Write opportunistic_ferrybox_profiles.ndjson (420 irregular-hour mid-depth casts in UTC)."""
+    path = os.path.join(out_dir, "opportunistic_ferrybox_profiles.ndjson")
+    rng = np.random.default_rng(202742)
+    vessels = ("MS Fjordbris", "MS Vestkyst")
+    with open(path, "w", encoding="utf-8") as fh:
+        for i in range(len(raw1["t_ferry"])):
+            td = float(raw1["t_ferry"][i])
+            ty = td / core.YR_DAYS
+            sal = round(33.42 + 0.18 * np.cos(2.0 * np.pi * ty) + float(rng.normal(0.0, 0.06)), 4)
+            temp = round(8.35 - 1.15 * np.cos(2.0 * np.pi * (ty - 0.14)) + float(rng.normal(0.0, 0.08)), 4)
+            tow_d = round(52.0 + float(rng.normal(0.0, 0.45)), 2)
+            o2_val = round(O2_SAT_REF - float(raw1["y_ferry"][i]), 5)
+            rec = {
+                "cast_id": f"FB-{i + 1:04d}",
+                "vessel": vessels[i % 2],
+                "timestamp_utc": _iso_utc(td),
+                "gear_type": "underway_towed_ctd",
+                "tow_depth_m": tow_d,
+                "salinity_psu": sal,
+                "temperature_c": temp,
+                "o2_umol_kg": o2_val,
+            }
+            fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
+    return path
+
+
+def write_tide_gauge_sqlite(out_dir, raw1):
+    """Write outer_pier_tide_gauge_hourly.sqlite (35,064 hourly sea-level rows, byte-deterministic)."""
+    path = os.path.join(out_dir, "outer_pier_tide_gauge_hourly.sqlite")
+    if os.path.exists(path):
+        os.remove(path)
+    rng = np.random.default_rng(202743)
+    n_hrs = 4 * 365 * 24 + 24  # 2023-01-01 00:00 through 2026-12-31 23:00 (2024 leap year -> 35,064 hrs)
+    t_hrs = np.arange(n_hrs, dtype=float) / 24.0
+    eta = raw1["eval_stide"](t_hrs) + rng.normal(0.0, 4.5, n_hrs)
+
+    conn = sqlite3.connect(path)
+    conn.execute("PRAGMA page_size = 4096;")
+    conn.execute("PRAGMA journal_mode = DELETE;")
+    conn.execute("""
+        CREATE TABLE gauge_metadata (
+            station_code TEXT PRIMARY KEY,
+            location_name TEXT NOT NULL,
+            latitude_deg REAL NOT NULL,
+            longitude_deg REAL NOT NULL,
+            vertical_datum TEXT NOT NULL,
+            sampling_interval_min INTEGER NOT NULL,
+            timezone TEXT NOT NULL
+        );
+    """)
+    conn.execute(
+        "INSERT INTO gauge_metadata VALUES (?, ?, ?, ?, ?, ?, ?);",
+        ("SKJ-TG01", "Skjoldafjord Outer Pier", 60.8421, 5.1184, "NN2000", 60, "UTC"),
+    )
+    conn.execute("""
+        CREATE TABLE hourly_sea_level (
+            hour_index INTEGER PRIMARY KEY,
+            timestamp_utc TEXT NOT NULL,
+            sea_level_cm REAL NOT NULL,
+            qc_flag TEXT NOT NULL
+        );
+    """)
+    rows = [
+        (int(h), (EPOCH_2023 + dt.timedelta(hours=int(h))).strftime("%Y-%m-%dT%H:%M:%SZ"), round(float(eta[h]), 3), "GOOD")
+        for h in range(n_hrs)
+    ]
+    conn.executemany("INSERT INTO hourly_sea_level VALUES (?, ?, ?, ?);", rows)
     conn.commit()
+    conn.execute("VACUUM;")
     conn.close()
+    return path
 
-    csv1_rows.sort(key=lambda r: (r[3], r[0]))
-    with open(os.path.join(out_dir, "surface_heatflux_surveys.csv"), "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow([
-            "reading_id", "station_id", "compartment", "survey_date", "t_yr_since_2023",
-            "survey_contractor", "probe_model", "reported_easting_m", "reported_northing_m",
-            "heat_flux_wm2", "extract_date",
+
+def _build_mooring_state_series(raw2):
+    """Integrate continuous 208-week daily trajectories for O2, S, T so forward diffs == core.py exactly."""
+    n_weeks = raw2["n_weeks"]
+    dt_wk = 7.0 / core.YR_DAYS
+    # Start states chosen so basin remains physically realistic throughout 2023-2026
+    O2_start = np.zeros(n_weeks + 1)
+    S_start = np.zeros(n_weeks + 1)
+    T_start = np.zeros(n_weeks + 1)
+    O2_start[0] = 196.0
+    S_start[0] = 34.82
+    T_start[0] = 7.15
+    for w in range(n_weeks):
+        O2_start[w + 1] = O2_start[w] + raw2["dO2_cont"][w] * dt_wk
+        S_start[w + 1] = S_start[w] + raw2["dS_cont"][w] * dt_wk
+        T_start[w + 1] = T_start[w] + raw2["dT_cont"][w] * dt_wk
+    return O2_start, S_start, T_start
+
+
+def _optode_servicing_schedule():
+    """Realistic semi-annual optode servicing dates and linear biofouling zero-drift coefficients."""
+    service_days = [0, 182, 364, 546, 728, 910, 1092, 1274]
+    mooring_cfg = {
+        "BM-01": {"role": "basin", "unit": "umol/kg", "spatial_off": -1.8, "a0": 0.15, "a1": -0.0110},
+        "BM-02": {"role": "basin", "unit": "umol/kg", "spatial_off": -0.6, "a0": -0.10, "a1": -0.0085},
+        "BM-03": {"role": "basin", "unit": "mg/L",    "spatial_off": +0.7, "a0": 0.22, "a1": -0.0125},
+        "BM-04": {"role": "basin", "unit": "mg/L",    "spatial_off": +1.7, "a0": -0.08, "a1": -0.0095},
+        "SM-01": {"role": "sill",  "unit": "umol/kg", "spatial_off": -0.9, "a0": 0.12, "a1": -0.0075},
+        "SM-02": {"role": "sill",  "unit": "mg/L",    "spatial_off": +0.9, "a0": -0.14, "a1": -0.0090},
+    }
+    return service_days, mooring_cfg
+
+
+def write_mooring_oxygen_and_thermohaline(out_dir, raw2):
+    """Write moored_basin_oxygen_profiles_2023_2026.csv (20,398 rows) and sill_boundary_thermohaline_moorings.tsv (5,828 rows)."""
+    o2_path = os.path.join(out_dir, "moored_basin_oxygen_profiles_2023_2026.csv")
+    tsv_path = os.path.join(out_dir, "sill_boundary_thermohaline_moorings.tsv")
+
+    O2_start, S_start, T_start = _build_mooring_state_series(raw2)
+    service_days, mooring_cfg = _optode_servicing_schedule()
+    base_date = dt.datetime(2023, 1, 2, 0, 0, 0, tzinfo=dt.timezone.utc)
+    n_weeks = raw2["n_weeks"]
+    n_days = n_weeks * 7 + 1  # 1,457 days: 2023-01-02 through 2026-12-28 inclusive
+
+    rng_m = np.random.default_rng(202747)
+    dz = 50.0
+    depths_basin = (72.5, 122.5, 172.5)
+    level_labels = {72.5: "upper_pycnocline", 122.5: "compliance_basin", 172.5: "deep_lower"}
+    basin_mids = [m for m, cfg in mooring_cfg.items() if cfg["role"] == "basin"]
+    sill_mids = [m for m, cfg in mooring_cfg.items() if cfg["role"] == "sill"]
+
+    # Realistic weekly sub-weekly excursion amplitudes (vanish at Monday d_in_w=0 and d_in_w=7 -> exact Mon-to-Mon dC/dt!)
+    wob_o2 = rng_m.normal(0.0, 0.45, n_weeks)
+    wob_s = rng_m.normal(0.0, 0.008, n_weeks)
+    wob_t = rng_m.normal(0.0, 0.015, n_weeks)
+
+    def days_since_service(day_idx):
+        last = 0
+        for sd in service_days:
+            if sd <= day_idx:
+                last = sd
+        return day_idx - last
+
+    with open(o2_path, "w", newline="", encoding="utf-8") as fo2, \
+         open(tsv_path, "w", newline="", encoding="utf-8") as ftsv:
+        wo2 = csv.writer(fo2)
+        wo2.writerow([
+            "timestamp_utc", "week_index", "mooring_id", "position_zone",
+            "depth_m", "salinity_psu", "temperature_c", "o2_raw_value", "o2_unit",
         ])
-        w.writerows(csv1_rows)
+        wtsv = csv.writer(ftsv, delimiter="\t")
+        wtsv.writerow([
+            "timestamp_utc", "week_index", "boundary_level", "depth_m",
+            "salinity_psu", "potential_temperature_c",
+        ])
 
-    # -------------------------------------------------------------------------
-    # STEP 2 FILES: aquifer_water_chemistry_2023_2026.csv (~23,040 rows), endmember_reference_assays.xlsx, weirbox_enthalpy_logs.tsv
-    # -------------------------------------------------------------------------
-    rng2 = np.random.default_rng(60202)
-    labs = [
-        ("Hamilton Environmental Lab", "mg/L"),
-        ("Taupo Geochem Analytics", "mmol/kg"),
-        ("Auckland Ion Labs", "meq/L"),
-    ]
-    well_ids_all = _nonseq_ids("WGT-", 4 * 36, seed=60203, start=2010, step_lo=1, step_hi=8)
-    well_map = {}
-    w_ptr = 0
-    well_reg_rows = []
-    for comp in core.COMPARTMENTS:
-        for w_i in range(36):
-            wid = well_ids_all[w_ptr]
-            w_ptr += 1
-            well_map[(comp, w_i)] = wid
-            depth_m = round(float(rng2.uniform(185.0, 440.0)), 1)
-            comp_yr = int(rng2.integers(2016, 2023))
-            well_reg_rows.append([wid, comp, depth_m, f"{comp_yr}-{int(rng2.integers(1,13)):02d}-15", "Active"])
+        for day_idx in range(n_days):
+            w = min(day_idx // 7, n_weeks - 1)
+            d_in_w = day_idx - w * 7
+            ts = (base_date + dt.timedelta(days=day_idx)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            frac_yr = d_in_w / core.YR_DAYS
+            sub_wave = math.sin(math.pi * d_in_w / 7.0)  # 0.0 on Mondays -> exact endpoint differences, non-linear mid-week
 
-    csv2_rows = []
-    weir_rows = []
-    samp_seq = 50400
-    for comp in core.COMPARTMENTS:
-        d = d2[comp]
-        n = len(d["t_yr"])
-        for k in range(n):
-            samp_seq += int(rng2.integers(1, 5))
-            sid = f"AQ-{samp_seq}"
-            wid = well_map[(comp, int(d["well_id"][k]))]
-            t_yr_val = float(d["t_yr"][k])
-            s_date = _t_yr_to_date(t_yr_val)
-            lab_name, unit_str = labs[int(rng2.integers(0, 3))]
-            t_weir = float(d["t_weir"][k])
-            y_q = float(d["y_quartz"][k])
+            o2_mid = O2_start[w] + raw2["dO2_cont"][w] * frac_yr + wob_o2[w] * sub_wave
+            s_mid = S_start[w] + raw2["dS_cont"][w] * frac_yr + wob_s[w] * sub_wave
+            t_mid = T_start[w] + raw2["dT_cont"][w] * frac_yr + wob_t[w] * sub_wave
 
-            # Record weir-box quartz-enthalpy log (for all samples or rich monitoring subset: every sample gives clean closure)
-            # Realistic quartz silica and fluid enthalpy matching y_q
-            h_kj = round(418.0 + y_q * 2257.0, 1)
-            sio2 = round(140.0 + 380.0 * y_q + float(rng2.normal(0.0, 8.5)), 1)
-            weir_rows.append([
-                sid, wid, comp, s_date, f"{t_yr_val:.6f}",
-                f"{t_weir:.2f}", f"{sio2:.1f}", f"{h_kj:.1f}", f"{y_q:.5f}",
-            ])
+            # Day-varying vertical linear gradients (cancel identically in (C_72.5 - 2*C_122.5 + C_172.5)/50^2!)
+            ang_d = 2.0 * math.pi * day_idx / core.YR_DAYS
+            g1_O2 = -0.75 + 0.14 * math.sin(ang_d - 0.5) + float(rng_m.normal(0.0, 0.055))
+            g1_S = +0.015 + 0.003 * math.cos(ang_d - 0.3) + float(rng_m.normal(0.0, 0.0012))
+            g1_T = -0.018 + 0.004 * math.sin(ang_d - 0.9) + float(rng_m.normal(0.0, 0.0016))
 
-            for j, ion in enumerate(core.SOLUTES):
-                c_mg_l = float(d["c_obs"][k, j])
-                # 2 split analytical aliquots per sample-analyte whose mean equals c_mg_l exact
-                j_al = float(rng2.normal(0.0, 0.006))
-                mg_pair = [c_mg_l * (1.0 + j_al), c_mg_l * (1.0 - j_al)]
-                for al_i, mg_v in enumerate(mg_pair, 1):
-                    if unit_str == "mg/L":
-                        rep_val = mg_v
-                    elif unit_str == "mmol/kg":
-                        rep_val = mg_v / (MOLAR_MASS[ion] * BRINE_DENSITY)
-                    else:  # meq/L
-                        rep_val = (mg_v / MOLAR_MASS[ion]) * ION_VALENCE[ion]
-                    csv2_rows.append([
-                        f"{sid}-{ion}-A{al_i}", sid, wid, comp, s_date, f"{t_yr_val:.6f}",
-                        lab_name, ion, f"{rep_val:.6f}", unit_str, f"{t_weir:.2f}", AS_OF,
+            o2_by_z = {
+                72.5:  o2_mid + g1_O2 * (-dz) + 0.5 * raw2["D_O2"][w] * (dz ** 2),
+                122.5: o2_mid,
+                172.5: o2_mid + g1_O2 * (+dz) + 0.5 * raw2["D_O2"][w] * (dz ** 2),
+                65.0:  o2_mid + raw2["Del_O2"][w],
+            }
+            s_by_z = {
+                72.5:  s_mid + g1_S * (-dz) + 0.5 * raw2["D_S"][w] * (dz ** 2),
+                122.5: s_mid,
+                172.5: s_mid + g1_S * (+dz) + 0.5 * raw2["D_S"][w] * (dz ** 2),
+                65.0:  s_mid + raw2["Del_S"][w],
+            }
+            t_by_z = {
+                72.5:  t_mid + g1_T * (-dz) + 0.5 * raw2["D_T"][w] * (dz ** 2),
+                122.5: t_mid,
+                172.5: t_mid + g1_T * (+dz) + 0.5 * raw2["D_T"][w] * (dz ** 2),
+                65.0:  t_mid + raw2["Del_T"][w],
+            }
+
+            # Write TSV rows (4 levels per day)
+            for z, lbl in ((72.5, "upper_pycnocline"), (122.5, "compliance_basin"),
+                           (172.5, "deep_lower"), (65.0, "outer_sill")):
+                wtsv.writerow([ts, w if day_idx < n_weeks * 7 else n_weeks, lbl, f"{z:.1f}",
+                               f"{s_by_z[z]:.6f}", f"{t_by_z[z]:.6f}"])
+
+            # Zero-sum per-mooring daily sensor noise (realistic per-sensor spread while basin mean stays EXACT!)
+            d_serv = days_since_service(day_idx)
+            jit_basin_o2 = {z: rng_m.normal(0.0, 0.65, len(basin_mids)) for z in depths_basin}
+            jit_basin_s = {z: rng_m.normal(0.0, 0.018, len(basin_mids)) for z in depths_basin}
+            jit_basin_t = {z: rng_m.normal(0.0, 0.025, len(basin_mids)) for z in depths_basin}
+            for z in depths_basin:
+                jit_basin_o2[z] -= np.mean(jit_basin_o2[z])
+                jit_basin_s[z] -= np.mean(jit_basin_s[z])
+                jit_basin_t[z] -= np.mean(jit_basin_t[z])
+            jit_sill_o2 = rng_m.normal(0.0, 0.55, len(sill_mids))
+            jit_sill_o2 -= np.mean(jit_sill_o2)
+            jit_sill_s = rng_m.normal(0.0, 0.015, len(sill_mids))
+            jit_sill_s -= np.mean(jit_sill_s)
+            jit_sill_t = rng_m.normal(0.0, 0.022, len(sill_mids))
+            jit_sill_t -= np.mean(jit_sill_t)
+
+            for mid, cfg in mooring_cfg.items():
+                drift = cfg["a0"] + cfg["a1"] * d_serv
+                if cfg["role"] == "basin":
+                    mi = basin_mids.index(mid)
+                    for z in depths_basin:
+                        sal_v = s_by_z[z] + float(jit_basin_s[z][mi])
+                        tmp_v = t_by_z[z] + float(jit_basin_t[z][mi])
+                        rho = float(eos80_rho_kg_l(sal_v, tmp_v))
+                        o2_rec_umol = o2_by_z[z] + cfg["spatial_off"] + float(jit_basin_o2[z][mi]) + drift
+                        val_out = o2_rec_umol if cfg["unit"] == "umol/kg" else o2_rec_umol * rho / O2_MG_TO_UMOL
+                        wo2.writerow([
+                            ts, w if day_idx < n_weeks * 7 else n_weeks, mid, level_labels[z],
+                            f"{z:.1f}", f"{sal_v:.4f}", f"{tmp_v:.4f}", f"{val_out:.5f}", cfg["unit"],
+                        ])
+                else:
+                    mi = sill_mids.index(mid)
+                    z = 65.0
+                    sal_v = s_by_z[z] + float(jit_sill_s[mi])
+                    tmp_v = t_by_z[z] + float(jit_sill_t[mi])
+                    rho = float(eos80_rho_kg_l(sal_v, tmp_v))
+                    o2_rec_umol = o2_by_z[z] + cfg["spatial_off"] + float(jit_sill_o2[mi]) + drift
+                    val_out = o2_rec_umol if cfg["unit"] == "umol/kg" else o2_rec_umol * rho / O2_MG_TO_UMOL
+                    wo2.writerow([
+                        ts, w if day_idx < n_weeks * 7 else n_weeks, mid, "outer_sill",
+                        f"{z:.1f}", f"{sal_v:.4f}", f"{tmp_v:.4f}", f"{val_out:.5f}", cfg["unit"],
                     ])
+    return o2_path, tsv_path
 
-    csv2_rows.sort(key=lambda r: (r[4], r[0]))
-    with open(os.path.join(out_dir, "aquifer_water_chemistry_2023_2026.csv"), "w", newline="", encoding="utf-8") as fh:
+
+def _style_header(ws, row_idx, n_cols, fill_hex="10375C"):
+    fill = PatternFill("solid", fgColor=fill_hex)
+    font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    thin = Side(style="thin", color="D0D7DE")
+    border = Border(bottom=Side(style="medium", color="10375C"), left=thin, right=thin, top=thin)
+    for c in range(1, n_cols + 1):
+        cell = ws.cell(row=row_idx, column=c)
+        cell.fill = fill
+        cell.font = font
+        cell.border = border
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+
+def _autosize_sheet(ws, min_w=11, max_w=38):
+    for col_cells in ws.columns:
+        col_letter = get_column_letter(col_cells[0].column)
+        best = min_w
+        for cell in col_cells:
+            v = cell.value
+            if v is None:
+                continue
+            s = str(v)
+            if s.startswith("="):
+                best = max(best, 14)
+            else:
+                best = max(best, min(max_w, len(s) + 3))
+        ws.column_dimensions[col_letter].width = best
+
+
+def write_alkalinity_xlsx(out_dir, raw2):
+    """Write basin_alkalinity_tracer_surveys.xlsx (de-pivoted raw bottle casts + CRM titration QA only)."""
+    path = os.path.join(out_dir, "basin_alkalinity_tracer_surveys.xlsx")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Bottle Casts"
+
+    headers = [
+        "bottle_id", "survey_id", "sample_date_utc", "station_zone",
+        "depth_m", "ta_umol_kg", "crm_batch",
+    ]
+    ws.append(headers)
+    _style_header(ws, 1, len(headers))
+
+    rng_ta = np.random.default_rng(202748)
+    base_date = dt.datetime(2023, 1, 2, 0, 0, 0, tzinfo=dt.timezone.utc)
+    dt_wk = 7.0 / core.YR_DAYS
+    dz = 50.0
+
+    for i, wi in enumerate(raw2["idx_ta"]):
+        wi_int = int(wi)
+        sid = f"TA-{i + 1:03d}"
+        d0 = base_date + dt.timedelta(days=wi_int * 7)
+        d1 = d0 + dt.timedelta(days=7)
+        # Profile cast occurs on an asymmetric day k_day in {2, 3, 4, 5} so mid cast != (start+end)/2!
+        k_day = int(rng_ta.choice([2, 3, 4, 5]))
+        d_prof = d0 + dt.timedelta(days=k_day)
+
+        # Non-periodic basin baseline + survey-varying linear vertical gradient (no constant 55.00000!)
+        ta_base = (
+            2286.0
+            + 4.5 * math.sin(2.0 * math.pi * wi_int / 52.0)
+            + 1.6 * math.cos(0.31 * wi_int + 0.7)
+            + float(rng_ta.normal(0.0, 2.1))
+        )
+        ta_start = ta_base - 0.5 * raw2["dTA_dt"][i] * dt_wk
+        ta_end = ta_base + 0.5 * raw2["dTA_dt"][i] * dt_wk
+        ta_prof_mid = ta_start + raw2["dTA_dt"][i] * (k_day / core.YR_DAYS)
+        g1_ta = 0.55 + 0.14 * math.sin(2.0 * math.pi * wi_int / 52.0 + 0.4) + float(rng_ta.normal(0.0, 0.08))
+        ta_up = ta_prof_mid + g1_ta * (-dz) + 0.5 * raw2["D_TA"][i] * (dz ** 2)
+        ta_low = ta_prof_mid + g1_ta * (+dz) + 0.5 * raw2["D_TA"][i] * (dz ** 2)
+        ta_ext = ta_prof_mid + raw2["Del_TA"][i]
+
+        cast_rows = [
+            (f"{sid}-B1", sid, d0.strftime("%Y-%m-%d"), "deep_basin", 122.5, round(ta_start, 4), 204),
+            (f"{sid}-B2", sid, d_prof.strftime("%Y-%m-%d"), "deep_basin", 72.5, round(ta_up, 4), 204),
+            (f"{sid}-B3", sid, d_prof.strftime("%Y-%m-%d"), "deep_basin", 122.5, round(ta_prof_mid, 4), 204),
+            (f"{sid}-B4", sid, d_prof.strftime("%Y-%m-%d"), "deep_basin", 172.5, round(ta_low, 4), 204),
+            (f"{sid}-B5", sid, d_prof.strftime("%Y-%m-%d"), "outer_sill", 65.0, round(ta_ext, 4), 204),
+            (f"{sid}-B6", sid, d1.strftime("%Y-%m-%d"), "deep_basin", 122.5, round(ta_end, 4), 204),
+        ]
+        for r in cast_rows:
+            ws.append(list(r))
+    _autosize_sheet(ws)
+
+    ws2 = wb.create_sheet("Titration QA")
+    ws2.append(["crm_batch", "standard_name", "certified_ta_umol_kg", "analytical_precision_umol_kg", "active_period"])
+    _style_header(ws2, 1, 5)
+    ws2.append([204, "Dickson Scripps CO2 CRM Batch 204", 2218.4, 0.8, "2023-01 to 2026-12"])
+    _autosize_sheet(ws2)
+
+    wb.save(path)
+    postprocess.normalize_ooxml(
+        path,
+        creator="Kjetil Johansen",
+        last_by="Kjetil Johansen",
+        created="2027-01-06T08:40:00Z",
+        modified="2027-01-08T11:25:00Z",
+        excel=True,
+        company=ORG,
+    )
+    return path
+
+
+def write_sediment_core_csv(out_dir, raw3):
+    """Write fjord_sediment_core_geochemistry.csv (15 cores x 50 slices x 3 ICP-OES splits = 2,250 rows)."""
+    path = os.path.join(out_dir, "fjord_sediment_core_geochemistry.csv")
+    rng = np.random.default_rng(202744)
+    z_centers = raw3["z_centers"]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow([
-            "aliquot_id", "sample_id", "well_id", "compartment", "sample_date", "t_yr_since_2023",
-            "analytical_lab", "analyte", "reported_concentration", "reporting_unit",
-            "weir_temp_c", "extract_date",
+            "zone_name", "core_id", "collection_date_utc", "slice_idx",
+            "z_top_cm", "z_bot_cm", "z_mid_cm", "dry_bulk_density_g_cm3",
+            "porosity", "analytical_split", "total_p_mg_per_g_dry",
         ])
-        w.writerows(csv2_rows)
+        for z in ZONES:
+            zd = raw3["zones"][z]
+            zc = ZONE_CODES[z]
+            for c_idx in range(5):
+                cid = f"{zc}-C{c_idx + 1:02d}"
+                for k, zm in enumerate(z_centers):
+                    base_cp = float(zd["cp_reps"][c_idx, k])
+                    jitter = rng.normal(0.0, 0.008 * base_cp, 3)
+                    jitter -= np.mean(jitter)  # exact zero-sum across A, B, C splits
+                    por_k = max(0.65, zd["porosity"] - 0.0014 * zm + float(rng.normal(0.0, 0.003)))
+                    for s_i, sp_lbl in enumerate(("A", "B", "C")):
+                        w.writerow([
+                            z, cid, "2026-07-01", k + 1,
+                            f"{zm - 0.25:.2f}", f"{zm + 0.25:.2f}", f"{zm:.2f}",
+                            f"{zd['rho_d']:.3f}", f"{por_k:.3f}",
+                            sp_lbl, f"{base_cp + jitter[s_i]:.6f}",
+                        ])
+    return path
 
-    weir_rows.sort(key=lambda r: (r[3], r[0]))
-    with open(os.path.join(out_dir, "weirbox_enthalpy_logs.tsv"), "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh, delimiter="\t")
-        w.writerow([
-            "sample_id", "well_id", "compartment", "sample_date", "t_yr_since_2023",
-            "weir_temp_c", "quartz_sio2_mg_l", "fluid_enthalpy_kj_kg", "steam_fraction_quartz",
-        ])
-        w.writerows(weir_rows)
 
-    # Write endmember_reference_assays.xlsx
-    wb_em = openpyxl.Workbook()
-    hdr_fill = PatternFill("solid", fgColor="143D3A")
-    hdr_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-    body_font = Font(name="Calibri", size=10)
-    thin = Side(style="thin", color="CBD5E1")
-    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
+def write_radionuclide_xlsx(out_dir, raw3):
+    """Write radionuclide_core_chronology.xlsx (gamma-spectrometry profiles + zone bathymetry + half-lives)."""
+    path = os.path.join(out_dir, "radionuclide_core_chronology.xlsx")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Zone Radiometry Profiles"
 
-    def _fill_ws(ws, hdrs, rdata, widths, nfmts):
-        ws.append(hdrs)
-        for ci in range(1, len(hdrs) + 1):
-            c = ws.cell(1, ci)
-            c.fill = hdr_fill
-            c.font = hdr_font
-            c.alignment = Alignment(horizontal="center", vertical="center")
-            c.border = bdr
-        for rd in rdata:
-            ws.append(rd)
-        for ri in range(2, len(rdata) + 2):
-            for ci in range(1, len(hdrs) + 1):
-                c = ws.cell(ri, ci)
-                c.font = body_font
-                if ci in nfmts:
-                    c.number_format = nfmts[ci]
-        ws.freeze_panes = "A2"
-        for ci, wd in enumerate(widths, 1):
-            ws.column_dimensions[get_column_letter(ci)].width = wd
-
-    ws_em = wb_em.active
-    ws_em.title = "Compartment_Endmembers"
-    em_rows = []
-    for comp in core.COMPARTMENTS:
-        c0, c1 = core.ENDMEMBERS[comp]
-        em_rows.append([comp, "Shallow_Meteoric_C0", "mg/L"] + [float(x) for x in c0])
-        em_rows.append([comp, "Deep_Brine_C1", "mg/L"] + [float(x) for x in c1])
-    _fill_ws(
-        ws_em,
-        ["compartment", "endmember_type", "unit", "Cl", "Li", "Br", "B", "SO4"],
-        em_rows, [16, 22, 10, 12, 10, 10, 10, 12],
-        {4: "0.00", 5: "0.000", 6: "0.000", 7: "0.000", 8: "0.00"},
-    )
-
-    ws_conv = wb_em.create_sheet("Lab_Unit_Conversions")
-    conv_rows = [
-        [ion, MOLAR_MASS[ion], ION_VALENCE[ion], BRINE_DENSITY,
-         "mg/L = mmol/kg * molar_mass * brine_density_kg_l; mg/L = meq/L * molar_mass / ion_valence"]
-        for ion in core.SOLUTES
+    headers = [
+        "zone_name", "slice_idx", "z_top_cm", "z_bot_cm", "z_mid_cm",
+        "dry_bulk_density_g_cm3", "total_pb210_bq_kg", "supported_ra226_bq_kg",
+        "cs137_bq_kg", "pb210_1sigma_bq_kg", "cs137_1sigma_bq_kg",
     ]
-    _fill_ws(
-        ws_conv,
-        ["analyte", "molar_mass_g_mol", "ion_valence_eq_mol", "reference_brine_density_kg_l", "conversion_identity"],
-        conv_rows, [12, 18, 20, 26, 68], {2: "0.000", 3: "0", 4: "0.000"},
-    )
+    ws.append(headers)
+    _style_header(ws, 1, len(headers))
 
-    ws_wreg = wb_em.create_sheet("Well_Registry")
-    _fill_ws(
-        ws_wreg,
-        ["well_id", "compartment", "completion_depth_m", "commissioning_date", "status"],
-        well_reg_rows, [14, 16, 20, 18, 12], {3: "0.0"},
-    )
-    em_path = os.path.join(out_dir, "endmember_reference_assays.xlsx")
-    wb_em.save(em_path)
-    em_ts = PACK_TIMESTAMPS["endmember_reference_assays.xlsx"]
-    postprocess.normalize_ooxml(
-        em_path,
-        creator="Rachel Simonsen",
-        last_by="Rachel Simonsen",
-        created=(em_ts - dt.timedelta(hours=4, minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        modified=em_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        title="Waikato Aquifer End-Member Reference Assays and Lab Unit Conversions",
-        excel=True,
-        company=ORG,
-    )
-
-    # -------------------------------------------------------------------------
-    # STEP 3 FILES: borehole_strain_telemetry.ndjson, borehole_survey_orientations.xml, thermoelastic_ground_temp.log
-    # -------------------------------------------------------------------------
-    rng3 = np.random.default_rng(60303)
-    bh_ids_all = _nonseq_ids("OBH-", 4 * 24, seed=60304, start=4100, step_lo=2, step_hi=9)
-    bh_ptr = 0
-
-    xml_root = ET.Element(
-        "BoreholeSurveyOrientations",
-        attrib={
-            "directorate": ORG,
-            "asOfDate": AS_OF,
-            "gridDatum": "NZTM2000_Grid_North",
-            "magneticDeclinationDegEast": f"{DECLINATION_DEG:.1f}",
-            "azimuthFormula": "grid_azimuth_deg = (magnetic_azimuth_deg + 22.4) mod 360",
-            "plungeFormula": "plunge_below_horizontal_deg = 90.0 - inclination_from_vertical_deg",
-        },
-    )
-    ndjson_lines = []
-    # Monthly epochs: 2024-01-15 through 2026-12-15 (36 months -> t_mo = 0/12 .. 35/12)
-    epoch_dates = [f"{2024 + m // 12:04d}-{(m % 12) + 1:02d}-15" for m in range(36)]
-
-    for comp in core.COMPARTMENTS:
-        d = d3[comp]
-        for g in range(len(d["az"])):
-            bhid = bh_ids_all[bh_ptr]
-            bh_ptr += 1
-            az_grid = float(d["az"][g])
-            pl_deg = float(d["pl"][g])
-            az_mag = (az_grid - DECLINATION_DEG) % 360.0
-            inc_vert = 90.0 - pl_deg
-            bh_el = ET.SubElement(xml_root, "Borehole", attrib={"boreholeId": bhid, "compartment": comp})
-            ET.SubElement(bh_el, "MagneticAzimuthDeg").text = f"{az_mag:.4f}"
-            ET.SubElement(bh_el, "InclinationFromVerticalDeg").text = f"{inc_vert:.4f}"
-            ET.SubElement(bh_el, "CollarElevationM").text = f"{rng3.uniform(310.0, 520.0):.1f}"
-            ET.SubElement(bh_el, "FiberGaugeDepthM").text = f"{rng3.uniform(480.0, 740.0):.1f}"
-
-            for m_i in range(36):
-                rec = {
-                    "compartment": comp,
-                    "borehole_id": bhid,
-                    "epoch_idx": m_i,
-                    "epoch_date": epoch_dates[m_i],
-                    "t_yr": round(float(d["t_mo"][m_i]), 6),
-                    "uniaxial_strain_ue": round(float(d["e_obs"][g, m_i]), 4),
-                    "optical_snr_db": round(float(rng3.uniform(24.5, 34.2)), 1),
-                }
-                ndjson_lines.append(json.dumps(rec))
-
-    ET.indent(xml_root, space="  ")
-    ET.ElementTree(xml_root).write(
-        os.path.join(out_dir, "borehole_survey_orientations.xml"),
-        encoding="utf-8",
-        xml_declaration=True,
-    )
-    with open(os.path.join(out_dir, "borehole_strain_telemetry.ndjson"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(ndjson_lines) + "\n")
-
-    # Write thermoelastic_ground_temp.log (semicolon-delimited text log)
-    gt_ref = d3[core.COMPARTMENTS[0]]["ground_temp"]
-    log_lines = [
-        "# Waikato Geothermal Integrity Directorate - Shallow Soil Thermoelastic Reference Log",
-        "# Logged by: Blake Muir | Depth: 2.5m Reference Array | As-Of: 2026-12-31",
-        "epoch_idx;epoch_date;t_yr;soil_temp_anom_norm;soil_temp_c;station_status",
-    ]
-    for m_i in range(36):
-        anom = float(gt_ref[m_i])
-        temp_c = 15.8 + 4.6 * anom
-        log_lines.append(f"{m_i};{epoch_dates[m_i]};{m_i / 12.0:.6f};{anom:.6f};{temp_c:.2f};NOMINAL")
-    with open(os.path.join(out_dir, "thermoelastic_ground_temp.log"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(log_lines) + "\n")
-
-    # -------------------------------------------------------------------------
-    # TWO UNLABELLED NON-CSV DISTRACTORS: regional_rainfall_normals_2015_2026.xlsx & seismic_station_maintenance_log.txt
-    # -------------------------------------------------------------------------
-    rng_d = np.random.default_rng(60404)
-    wb_rain = openpyxl.Workbook()
-    ws_rn = wb_rain.active
-    ws_rn.title = "Catchment_Rainfall_Normals"
-    rain_gauges = ["Taupo-Aero", "Reporoa-South", "Broadlands-East", "Wairakei-Hill", "Kinleith-West", "Mangakino-Dam"]
-    rain_rows = []
-    for gname in rain_gauges:
-        for mo in range(1, 13):
-            base_mm = 115.0 + 35.0 * math.cos(2 * math.pi * (mo - 7) / 12.0)
-            rain_rows.append([
-                gname, mo, round(base_mm + float(rng_d.normal(0.0, 9.0)), 1),
-                round(float(rng_d.uniform(9.0, 16.5)), 1), "2015-2026",
+    rng = np.random.default_rng(202745)
+    z_centers = raw3["z_centers"]
+    for z in ZONES:
+        zd = raw3["zones"][z]
+        for k, zm in enumerate(z_centers):
+            ra = round(zd["ra226"] + float(rng.normal(0.0, 0.45)), 3)
+            pb_ex = float(zd["pb_obs"][k])
+            tot_pb = round(ra + pb_ex, 4)
+            cs = round(float(zd["cs_obs"][k]), 4)
+            pb_err = round(max(0.4, 0.029 * pb_ex + 0.12), 2)
+            cs_err = round(max(0.8, 0.025 * cs + 0.9), 2)
+            ws.append([
+                z, k + 1, round(float(zm - 0.25), 2), round(float(zm + 0.25), 2), round(float(zm), 2),
+                zd["rho_d"], tot_pb, ra, cs, pb_err, cs_err,
             ])
-    _fill_ws(
-        ws_rn,
-        ["gauge_station", "calendar_month", "mean_monthly_rain_mm", "wet_days_mean", "normal_period"],
-        rain_rows, [20, 16, 22, 16, 14], {2: "0", 3: "0.0", 4: "0.0"},
-    )
-    rain_path = os.path.join(out_dir, "regional_rainfall_normals_2015_2026.xlsx")
-    wb_rain.save(rain_path)
-    rn_ts = PACK_TIMESTAMPS["regional_rainfall_normals_2015_2026.xlsx"]
+    _autosize_sheet(ws)
+
+    ws2 = wb.create_sheet("Seabed Zone Bathymetry")
+    ws2.append(["zone_name", "zone_code", "area_km2", "area_weight", "mean_basin_depth_m", "cores_collected"])
+    _style_header(ws2, 1, 6)
+    for z in ZONES:
+        ws2.append([z, ZONE_CODES[z], ZONE_AREAS_KM2[z], ZONE_WEIGHTS[z], ZONE_DEPTHS_M[z], 5])
+    _autosize_sheet(ws2)
+
+    ws3 = wb.create_sheet("Radiometric Standards")
+    ws3.append(["isotope", "half_life_yr", "decay_constant_per_yr", "gamma_line_kev", "core_reference_date"])
+    _style_header(ws3, 1, 5)
+    ws3.append(["Pb-210", 22.23, round(core.LAMBDA_PB210, 7), 46.5, "2026-07-01"])
+    ws3.append(["Cs-137", 30.17, round(core.LAMBDA_CS137, 7), 661.7, "2026-07-01"])
+    ws3.append(["Ra-226 (via Bi-214)", 1600.0, 0.0004332, 609.3, "2026-07-01"])
+    _autosize_sheet(ws3)
+
+    wb.save(path)
     postprocess.normalize_ooxml(
-        rain_path,
-        creator="Kaia Turner",
-        last_by="Kaia Turner",
-        created=(rn_ts - dt.timedelta(hours=2, minutes=45)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        modified=rn_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        title="Waikato Catchment Regional Rainfall Normals 2015-2026",
+        path,
+        creator="Laila Danielsen",
+        last_by="Laila Danielsen",
+        created="2027-01-05T10:12:00Z",
+        modified="2027-01-07T15:08:00Z",
         excel=True,
         company=ORG,
     )
-
-    seis_lines = [
-        "WAIKATO BROADBAND SEISMIC ARRAY - FIELD MAINTENANCE TICKET LOG (2025-2026)",
-        "Exported: 2026-12-23T05:42:18Z | Network Ops: Waikato Geothermal Integrity Directorate",
-        "--------------------------------------------------------------------------------",
-        "2025-03-14 | WBS-02 | Replaced 12V solar charge controller and AGM battery bank; telemetry nominal.",
-        "2025-06-28 | WBS-05 | Cleared winter vegetation shading PV array; GPS clock lock restored within 4 ms.",
-        "2025-09-09 | WBS-01 | Re-leveled surface vault tri-axial geophone after heavy rainfall runoff.",
-        "2025-11-22 | WBS-04 | Replaced cellular modem antenna cable; packet loss dropped from 1.8% to 0.0%.",
-        "2026-02-17 | WBS-03 | Annual digitizer gain calibration verified within +/-0.4% specification.",
-        "2026-05-30 | WBS-06 | Replaced weathered enclosure gasket and desiccant pack prior to winter.",
-        "2026-08-19 | WBS-02 | Firmware patch v4.12 applied to surface telemetry logger; zero data gap.",
-        "2026-11-11 | WBS-05 | Replaced faulty thermistor on battery box; seismic channels unaffected.",
-    ]
-    with open(os.path.join(out_dir, "seismic_station_maintenance_log.txt"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(seis_lines) + "\n")
-
-    postprocess.own_mtimes(out_dir, PACK_TIMESTAMPS)
+    return path
 
 
-def recompute_from_pack(target_dir):
-    """Independently reads the cut pack under target_dir, applies all physical hygiene
-    (NZTM offsets, multi-lab unit harmonization, magnetic declination & plunge conversion),
-    and reconstructs exact d1, d2, d3 structures for core.py's solvers."""
-    # --- Step 1 from target/ ---
-    conn = sqlite3.connect(os.path.join(target_dir, "compliance_grid_registry.sqlite"))
-    comp_orig = {r[0]: (float(r[1]), float(r[2])) for r in conn.execute("SELECT compartment, origin_easting_m, origin_northing_m FROM compartments")}
-    c_offs = {r[0]: (float(r[1]), float(r[2])) for r in conn.execute("SELECT contractor_name, easting_offset_km, northing_offset_km FROM contractor_datum_offsets")}
-    cl_reg = {r[0]: (r[1], r[2], float(r[3])) for r in conn.execute("SELECT station_id, compartment, cluster_id, cluster_scale_m FROM nested_cluster_registry")}
-    conn.close()
+def write_station_registry_json(out_dir, raw2):
+    """Write observatory_station_registry.json (factual station metadata, optode servicing, flushing log)."""
+    path = os.path.join(out_dir, "observatory_station_registry.json")
+    service_days, mooring_cfg = _optode_servicing_schedule()
+    base_date = dt.datetime(2023, 1, 2, 0, 0, 0, tzinfo=dt.timezone.utc)
+    service_dates = [(base_date + dt.timedelta(days=sd)).strftime("%Y-%m-%d") for sd in service_days]
 
-    st_acc = {}
-    with open(os.path.join(target_dir, "surface_heatflux_surveys.csv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            sid = row["station_id"]
-            comp = row["compartment"]
-            ek, nk = c_offs[row["survey_contractor"]]
-            oe, on = comp_orig[comp]
-            lx = float(row["reported_easting_m"]) - ek * 1000.0 - oe
-            ly = float(row["reported_northing_m"]) - nk * 1000.0 - on
-            t_yr = float(row["t_yr_since_2023"])
-            ly_val = math.log(float(row["heat_flux_wm2"]))
-            if sid not in st_acc:
-                st_acc[sid] = [comp, lx, ly, t_yr, []]
-            st_acc[sid][4].append(ly_val)
+    flushing_events = []
+    for idx_e, sw in enumerate(sorted(int(x) for x in raw2["spike_wks"])):
+        d0 = base_date + dt.timedelta(days=sw * 7)
+        d1 = d0 + dt.timedelta(days=7)
+        flushing_events.append({
+            "episode_id": f"SILL-REN-{idx_e + 1:02d}",
+            "week_index": sw,
+            "start_date_utc": d0.strftime("%Y-%m-%d"),
+            "end_date_utc": d1.strftime("%Y-%m-%d"),
+            "classification": "episodic_sill_overflow_renewal",
+        })
 
-    d1_cut = {}
-    for comp in core.COMPARTMENTS:
-        main_list, cl_list = [], []
-        for sid, (c, lx, ly, t_yr, lvals) in sorted(st_acc.items()):
-            if c != comp:
-                continue
-            ym = float(np.mean(lvals))
-            if sid in cl_reg:
-                _, cid_str, cscale = cl_reg[sid]
-                cid_int = int(cid_str.split("-CL")[1])
-                cl_list.append((cid_int, sid, lx, ly, t_yr, ym, cscale))
-            else:
-                main_list.append((sid, lx, ly, t_yr, ym))
-        cl_list.sort(key=lambda x: (x[0], x[1]))
-        xy = np.array([[x[1], x[2]] for x in main_list] + [[x[2], x[3]] for x in cl_list], dtype=float)
-        t_arr = np.array([x[3] for x in main_list] + [x[4] for x in cl_list], dtype=float)
-        y_arr = np.array([x[4] for x in main_list] + [x[5] for x in cl_list], dtype=float)
-        d1_cut[comp] = {
-            "xy": xy, "t_yr": t_arr, "y": y_arr, "q_obs": np.exp(y_arr),
-            "n_main": len(main_list),
-            "cl_ids": np.array([x[0] for x in cl_list]),
-            "cl_scales": np.array([x[6] for x in cl_list]),
-        }
-
-    # --- Step 2 from target/ ---
-    wb_em = openpyxl.load_workbook(os.path.join(target_dir, "endmember_reference_assays.xlsx"), read_only=True, data_only=True)
-    mm_map, val_map, dens_map = {}, {}, {}
-    for r in wb_em["Lab_Unit_Conversions"].iter_rows(min_row=2, values_only=True):
-        mm_map[str(r[0])] = float(r[1])
-        val_map[str(r[0])] = float(r[2])
-        dens_map[str(r[0])] = float(r[3])
-    wb_em.close()
-
-    weir_q = {}
-    with open(os.path.join(target_dir, "weirbox_enthalpy_logs.tsv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh, delimiter="\t"):
-            weir_q[row["sample_id"]] = float(row["steam_fraction_quartz"])
-
-    samp_acc = {}
-    with open(os.path.join(target_dir, "aquifer_water_chemistry_2023_2026.csv"), encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            sid = row["sample_id"]
-            ion = row["analyte"]
-            val = float(row["reported_concentration"])
-            u = row["reporting_unit"]
-            if u == "mg/L":
-                mg = val
-            elif u == "mmol/kg":
-                mg = val * mm_map[ion] * dens_map[ion]
-            else:
-                mg = val * mm_map[ion] / val_map[ion]
-            if sid not in samp_acc:
-                samp_acc[sid] = {
-                    "comp": row["compartment"], "wid": row["well_id"],
-                    "t_yr": float(row["t_yr_since_2023"]), "t_weir": float(row["weir_temp_c"]),
-                    "ions": {s: [] for s in core.SOLUTES},
-                }
-            samp_acc[sid]["ions"][ion].append(mg)
-
-    d2_cut = {}
-    for comp in core.COMPARTMENTS:
-        rows_c = [(sid, v) for sid, v in sorted(samp_acc.items()) if v["comp"] == comp]
-        c_mat = np.array([[float(np.mean(v["ions"][ion])) for ion in core.SOLUTES] for _, v in rows_c], dtype=float)
-        d2_cut[comp] = {
-            "t_yr": np.array([v["t_yr"] for _, v in rows_c], dtype=float),
-            "c_obs": c_mat,
-            "t_weir": np.array([v["t_weir"] for _, v in rows_c], dtype=float),
-            "y_quartz": np.array([weir_q[sid] for sid, _ in rows_c], dtype=float),
-        }
-
-    # --- Step 3 from target/ ---
-    tree = ET.parse(os.path.join(target_dir, "borehole_survey_orientations.xml"))
-    xroot = tree.getroot()
-    decl = float(xroot.attrib["magneticDeclinationDegEast"])
-    bh_geom = {}
-    for el in xroot.findall("Borehole"):
-        bhid = el.attrib["boreholeId"]
-        comp = el.attrib["compartment"]
-        az_mag = float(el.find("MagneticAzimuthDeg").text)
-        inc_v = float(el.find("InclinationFromVerticalDeg").text)
-        bh_geom[bhid] = (comp, (az_mag + decl) % 360.0, 90.0 - inc_v)
-
-    gt_vals = []
-    with open(os.path.join(target_dir, "thermoelastic_ground_temp.log"), encoding="utf-8") as fh:
-        for line in fh:
-            if line.startswith("#") or line.startswith("epoch_idx"):
-                continue
-            parts = line.strip().split(";")
-            gt_vals.append((int(parts[0]), float(parts[2]), float(parts[3])))
-    gt_vals.sort()
-    t_mo = np.array([x[1] for x in gt_vals], dtype=float)
-    gt_arr = np.array([x[2] for x in gt_vals], dtype=float)
-
-    bh_ts = {}
-    with open(os.path.join(target_dir, "borehole_strain_telemetry.ndjson"), encoding="utf-8") as fh:
-        for line in fh:
-            rec = json.loads(line)
-            bh_ts.setdefault(rec["borehole_id"], {})[int(rec["epoch_idx"])] = float(rec["uniaxial_strain_ue"])
-
-    d3_cut = {}
-    for comp in core.COMPARTMENTS:
-        bhs = sorted(bid for bid, v in bh_geom.items() if v[0] == comp)
-        az = np.array([bh_geom[b][1] for b in bhs], dtype=float)
-        pl = np.array([bh_geom[b][2] for b in bhs], dtype=float)
-        D = np.vstack([core._design_row(az[i], pl[i]) for i in range(len(bhs))])
-        e_obs = np.array([[bh_ts[b][m] for m in range(36)] for b in bhs], dtype=float)
-        d3_cut[comp] = {"az": az, "pl": pl, "D": D, "t_mo": t_mo, "e_obs": e_obs, "ground_temp": gt_arr}
-
-    return d1_cut, d2_cut, d3_cut
-
-
-def compute_all_results(d1, d2, d3):
-    gold_q, p1_fit = core._step1_golden(d1, model="exp", method="reml")
-    gold_f, gold_y = core._step2_golden(d2)
-    gold_g, _ = core._step3_golden(d3, weighted=True, debias=True, seas_mode="harmonic1")
-    gold_phi = core.phi_index(gold_q, gold_f, gold_g)
-
-    hur_q = core._step1_kriging_smoother(d1, p1_fit)
-    dir_q = core._step1_direct_point_q95(d1, p1_fit)
-    ofs_q = core._step1_geometric_block_shortcut(p1_fit)
-
-    hur_f = core._step2_raw_nnls(d2)
-    dir_f = core._step2_direct_cl(d2)
-    ofs_f = core._step2_linear_ratio_shortcut(d2)
-
-    hur_g = core._step3_direct_scalar_rms(d3)
-    rig_g = core._step3_2d_horizontal(d3)
-    over_g = core._step3_monthly_increment_avg(d3)
-
-    # Valid routes (matching DESIGN_NOTE.md)
-    v_q_wls = core._step1_golden(d1, model="exp", method="wls", n_bins=18)[0]
-    v_q_mat = core._step1_golden(d1, model="matern15", method="reml")[0]
-    v_q_mc = core._step1_golden(d1, model="exp", method="reml", mc_sim=True)[0]
-    v_f_l1 = core._step2_golden(d2, norm_p=1, agg="ols_trend")[0]
-    v_f_med = core._step2_golden(d2, norm_p=2, agg="well_means_trend")[0]
-    v_g_ols = core._step3_golden(d3, weighted=False, debias=True, seas_mode="harmonic1")[0]
-    v_g_hub = core._step3_golden(d3, weighted=True, debias=True, robust=True)[0]
-    v_g_tmp = core._step3_golden(d3, weighted=True, debias=True, seas_mode="temp")[0]
-
-    # Orthogonal diagnostics
-    chk1 = core._step1_cluster_dispersion_check(d1, p1_fit)
-    y_q_emp = {c: float(np.mean(d2[c]["y_quartz"])) for c in core.COMPARTMENTS}
-    chk2_gold = float(np.mean([abs(gold_y[c] - y_q_emp[c]) for c in core.COMPARTMENTS]))
-    chk2_raw = float(np.mean([abs(0.0 - y_q_emp[c]) for c in core.COMPARTMENTS]))
-    # Per-sample steam-fraction MAE across all 2,304 samples
-    sample_y_errs = []
-    for c in core.COMPARTMENTS:
-        c0, c1 = core.ENDMEMBERS[c]
-        for k_s in range(len(d2[c]["c_obs"])):
-            _, y_k = core._invert_clr_sample(d2[c]["c_obs"][k_s], c0, c1)
-            sample_y_errs.append(abs(y_k - float(d2[c]["y_quartz"][k_s])))
-    chk2_sample_mae = float(np.mean(sample_y_errs))
-
-    s3_res_g, s3_res_2d, s3_res_iso = [], [], []
-    for c in core.COMPARTMENTS:
-        d = d3[c]
-        slopes, se = core._gauge_slopes(d, seas_mode="harmonic1")
-        D, w = d["D"], 1.0 / (se ** 2)
-        v3 = np.linalg.solve(D.T @ np.diag(w) @ D, D.T @ (w * slopes))
-        s3_res_g.append(float(np.sqrt(np.mean((slopes - D @ v3) ** 2))))
-        az = np.deg2rad(d["az"])
-        D2 = np.column_stack([np.sin(az) ** 2, np.cos(az) ** 2, 2.0 * np.sin(az) * np.cos(az)])
-        v2 = np.linalg.solve(D2.T @ np.diag(w) @ D2, D2.T @ (w * slopes))
-        s3_res_2d.append(float(np.sqrt(np.mean((slopes - D2 @ v2) ** 2))))
-        s3_res_iso.append(float(np.sqrt(np.mean((slopes - np.mean(slopes)) ** 2))))
-
-    def _flags(pmap):
-        return sorted([c for c in core.COMPARTMENTS if pmap[c] > core.PHI_CRIT])
-
-    bands = {
-        "Q95_kauri": [16.28, 17.85], "Q95_miro": [11.94, 13.50], "Q95_rimu": [12.97, 14.96], "Q95_tawa": [13.51, 16.15],
-        "Fbrine_kauri": [0.1491, 0.1640], "Fbrine_miro": [0.1331, 0.1454], "Fbrine_rimu": [0.1254, 0.1391], "Fbrine_tawa": [0.0941, 0.1025],
-        "Goct_kauri": [34.40, 36.55], "Goct_miro": [72.95, 77.50], "Goct_rimu": [30.70, 32.65], "Goct_tawa": [40.25, 42.76],
-    }
-
-    phi_ref = core.phi_index(hur_q, hur_f, hur_g)
-    phi_rig = core.phi_index(hur_q, hur_f, rig_g)
-    phi_dir = core.phi_index(dir_q, dir_f, hur_g)
-    phi_d1 = core.phi_index(hur_q, gold_f, gold_g)
-    phi_d2 = core.phi_index(gold_q, hur_f, gold_g)
-    phi_d3 = core.phi_index(gold_q, gold_f, hur_g)
-    phi_d12 = core.phi_index(hur_q, hur_f, gold_g)
-    phi_d13 = core.phi_index(hur_q, gold_f, hur_g)
-    phi_d23 = core.phi_index(gold_q, hur_f, hur_g)
-
-    figs = {
-        "flagged_compartments": _flags(gold_phi),
-        "Q95_kauri": round(gold_q["Kauri Flats"], 2), "Q95_miro": round(gold_q["Miro Basin"], 2),
-        "Q95_rimu": round(gold_q["Rimu Terrace"], 2), "Q95_tawa": round(gold_q["Tawa Ridge"], 2),
-        "Fbrine_kauri": round(gold_f["Kauri Flats"], 4), "Fbrine_miro": round(gold_f["Miro Basin"], 4),
-        "Fbrine_rimu": round(gold_f["Rimu Terrace"], 4), "Fbrine_tawa": round(gold_f["Tawa Ridge"], 4),
-        "Goct_kauri": round(gold_g["Kauri Flats"], 2), "Goct_miro": round(gold_g["Miro Basin"], 2),
-        "Goct_rimu": round(gold_g["Rimu Terrace"], 2), "Goct_tawa": round(gold_g["Tawa Ridge"], 2),
-        "Phi": {c: round(gold_phi[c], 3) for c in core.COMPARTMENTS},
-        "Phi_reflex": {c: round(phi_ref[c], 3) for c in core.COMPARTMENTS},
-        "Phi_rigorous": {c: round(phi_rig[c], 3) for c in core.COMPARTMENTS},
-        "Phi_direct": {c: round(phi_dir[c], 3) for c in core.COMPARTMENTS},
-        "Q95_krig": {c: round(hur_q[c], 2) for c in core.COMPARTMENTS},
-        "Q95_point": {c: round(dir_q[c], 2) for c in core.COMPARTMENTS},
-        "Q95_geom": {c: round(ofs_q[c], 2) for c in core.COMPARTMENTS},
-        "Fbrine_nnls": {c: round(hur_f[c], 4) for c in core.COMPARTMENTS},
-        "Fbrine_cl": {c: round(dir_f[c], 4) for c in core.COMPARTMENTS},
-        "Fbrine_linratio": {c: round(ofs_f[c], 4) for c in core.COMPARTMENTS},
-        "Goct_rms": {c: round(hur_g[c], 2) for c in core.COMPARTMENTS},
-        "Goct_2d": {c: round(rig_g[c], 2) for c in core.COMPARTMENTS},
-        "Goct_monthly": {c: round(over_g[c], 1) for c in core.COMPARTMENTS},
-        "valid_q_wls": {c: round(v_q_wls[c], 2) for c in core.COMPARTMENTS},
-        "valid_q_mat": {c: round(v_q_mat[c], 2) for c in core.COMPARTMENTS},
-        "valid_q_mc": {c: round(v_q_mc[c], 2) for c in core.COMPARTMENTS},
-        "valid_f_l1": {c: round(v_f_l1[c], 4) for c in core.COMPARTMENTS},
-        "valid_f_med": {c: round(v_f_med[c], 4) for c in core.COMPARTMENTS},
-        "valid_g_ols": {c: round(v_g_ols[c], 2) for c in core.COMPARTMENTS},
-        "valid_g_hub": {c: round(v_g_hub[c], 2) for c in core.COMPARTMENTS},
-        "valid_g_tmp": {c: round(v_g_tmp[c], 2) for c in core.COMPARTMENTS},
-        "diag_s1_emp": round(chk1["truth_emp"], 3),
-        "diag_s1_gold": round(chk1["golden"], 3),
-        "diag_s1_krig": round(chk1["rigorous_krig"], 3),
-        "diag_s1_point": round(chk1["direct_point"], 3),
-        "diag_s2_gold_mae": round(chk2_gold, 4),
-        "diag_s2_sample_mae": round(chk2_sample_mae, 4),
-        "diag_s2_raw_mae": round(chk2_raw, 4),
-        "diag_s3_gold_rmse": round(float(np.mean(s3_res_g)), 2),
-        "diag_s3_2d_rmse": round(float(np.mean(s3_res_2d)), 2),
-        "diag_s3_iso_rmse": round(float(np.mean(s3_res_iso)), 2),
-        "bands": bands,
-        "pack_constants": {
-            "q_ref": core.Q_REF, "f_ref": core.F_REF, "g_ref": core.G_REF, "phi_crit": core.PHI_CRIT,
-            "block_side": core.BLOCK_SIDE, "domain_side": core.DOMAIN_SIDE, "t_target": core.T_TARGET,
-            "declination_deg": DECLINATION_DEG, "brine_density": BRINE_DENSITY,
-            "n_compartments": 4, "n_wells_per_comp": 36, "n_boreholes_per_comp": 24,
-            "n_months": 36, "n_solutes": 5, "n_blocks_per_comp": 100, "probe_repeatability_pct": 2,
-            "mc_draws": 5000, "cv_folds": 5, "cluster_scales": [25, 75, 200, 400],
-            "seed": core.SEED, "mc_seed": core.SEED + 101, "right_angle_deg": 90, "subgrid_n": 8, "krig_subgrid_n": 4,
+    payload = {
+        "observatory": OBS_NAME,
+        "authority": ORG,
+        "basin_geometry": {
+            "outer_sill_depth_m": 65.0,
+            "max_basin_depth_m": 190.0,
+            "compliance_stratum_m": [85.0, 160.0],
         },
-        # Table dicts for effort.json exact matching
-        "R1_table": {c: round(gold_q[c], 2) for c in core.COMPARTMENTS},
-        "R3_table": {c: round(gold_f[c], 4) for c in core.COMPARTMENTS},
-        "R5_table": {c: round(gold_g[c], 2) for c in core.COMPARTMENTS},
+        "timezone_convention": {
+            "iana_zone": "Europe/Oslo",
+            "winter_standard": {"code": "CET", "utc_offset_hours": 1},
+            "summer_daylight": {"code": "CEST", "utc_offset_hours": 2},
+            "compliance_clock": "UTC",
+        },
+        "oxygen_conversions": {
+            "o2_sat_ref_umol_kg": O2_SAT_REF,
+            "mL_L_to_umol_L": O2_ML_TO_UMOL,
+            "mg_L_to_umol_L": O2_MG_TO_UMOL,
+            "density_equation": "UNESCO EOS-80 1-atm (Millero & Poisson 1981)",
+            "eos80_coefficients": {
+                "rho_w": [999.842594, 6.793952e-2, -9.095290e-3, 1.001685e-4, -1.120083e-6, 6.536332e-9],
+                "A": [8.24493e-1, -4.0899e-3, 7.6438e-5, -8.2467e-7, 5.3875e-9],
+                "B": [-5.72466e-3, 1.0227e-4, -1.6546e-6],
+                "C": 4.8314e-4,
+            },
+        },
+        "ctd_transect_stations": [
+            {"station_id": f"ST{i + 1:02d}", "latitude": round(60.862 + i * 0.011, 4),
+             "longitude": round(5.220 + i * 0.018, 4), "bottom_depth_m": 182 + (i % 3) * 4,
+             "reported_o2_unit": ("umol/kg" if i < 4 else ("mL/L" if i < 6 else "mg/L"))}
+            for i in range(8)
+        ],
+        "underway_towed_platform": {
+            "vessels": ["MS Fjordbris", "MS Vestkyst"],
+            "gear_type": "underway_towed_ctd",
+            "nominal_tow_depth_m": 52.0,
+            "clock": "UTC",
+        },
+        "outer_pier_tide_gauge": {
+            "station_code": "SKJ-TG01",
+            "location": "Skjoldafjord Outer Pier",
+            "vertical_datum": "NN2000",
+            "clock": "UTC",
+        },
+        "moored_oxygen_array": {
+            "servicing_dates_utc": service_dates,
+            "vertical_levels_m": {"upper_pycnocline": 72.5, "compliance_basin": 122.5, "deep_lower": 172.5, "outer_sill": 65.0},
+            "drift_calibration_note": "Calibrated O2 (umol/kg) = O2_converted (umol/kg) - (drift_intercept_umol_kg + drift_slope_umol_kg_per_day * days_since_last_service)",
+            "moorings": [
+                {
+                    "mooring_id": mid,
+                    "role": cfg["role"],
+                    "reported_o2_unit": cfg["unit"],
+                    "drift_intercept_umol_kg": cfg["a0"],
+                    "drift_slope_umol_kg_per_day": cfg["a1"],
+                }
+                for mid, cfg in mooring_cfg.items()
+            ],
+        },
+        "sill_overflow_renewal_episodes": flushing_events,
     }
-    with open(os.path.join(HERE, "figures.json"), "w", encoding="utf-8") as fh:
-        json.dump(figs, fh, indent=2)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+        fh.write("\n")
+    return path
 
-    # Effort.json on v6 rubric matching DESIGN_NOTE.md R1..R6!
-    # Notice: R2 and R4 are ungraded verification support in DESIGN_NOTE.md (so in effort.json we give step=Step1/Step2/Step3
-    # to R1, R3, R5 ONLY, and graded_as="Step-by-Step" to R2, R4 so R1=25, R3=25, R5=25, R6(Recommendation)=15, IF=10 -> 100!)
-    # Check effort.py: results with no `step` and not `recommendation` get weight 0.0 (ungraded support), while still counting in done!
-    # So quick = 0 of 6 (score 10.0), careful = 1 of 6 (R2 Partly + R4 Partly = 1.0 of 6, score 10.0!), thorough = 6 of 6 (score 100.0)!
-    effort = {
+
+def write_distractor_rainfall_xlsx(out_dir):
+    """Write unlabelled domain distractor #1: vestland_precipitation_runoff_normals.xlsx."""
+    path = os.path.join(out_dir, "vestland_precipitation_runoff_normals.xlsx")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Catchment Climatology"
+    headers = [
+        "year", "month", "station_name", "precip_mm", "runoff_m3_s",
+        "snowpack_swe_mm", "air_temperature_mean_c",
+    ]
+    ws.append(headers)
+    _style_header(ws, 1, len(headers))
+
+    rng = np.random.default_rng(202746)
+    stations = [("Forde-Hafstad", 195.0, 28.5), ("Sogndal-Lufthamn", 118.0, 21.0)]
+    for yr in range(2015, 2027):
+        for mo in range(1, 13):
+            ang = 2.0 * math.pi * (mo - 1) / 12.0
+            for st_name, base_p, base_q in stations:
+                pr = round(max(22.0, base_p * (1.0 + 0.34 * math.cos(ang + 0.4)) + float(rng.normal(0.0, 18.0))), 1)
+                q_run = round(max(4.5, base_q * (1.0 + 0.55 * math.sin(ang - 0.8)) + float(rng.normal(0.0, 2.8))), 2)
+                atmp = round(6.4 - 6.8 * math.cos(ang - 0.25) + float(rng.normal(0.0, 0.9)), 2)
+                if mo in (6, 7, 8, 9) or atmp > 7.5:
+                    swe = 0.0
+                else:
+                    swe = round(max(0.0, 185.0 * max(0.0, math.cos(ang - 0.5)) + float(rng.normal(0.0, 14.0))), 1)
+                ws.append([yr, mo, st_name, pr, q_run, swe, atmp])
+    _autosize_sheet(ws)
+    wb.save(path)
+    postprocess.normalize_ooxml(
+        path,
+        creator="Martine Helland",
+        last_by="Martine Helland",
+        created="2027-01-04T09:05:00Z",
+        modified="2027-01-04T13:18:00Z",
+        excel=True,
+        company=ORG,
+    )
+    return path
+
+
+def write_distractor_vessel_log(out_dir):
+    """Write unlabelled domain distractor #2: vessel_acoustic_maintenance_log.txt."""
+    path = os.path.join(out_dir, "vessel_acoustic_maintenance_log.txt")
+    lines = [
+        "SKJOLDAFJORD MARINE OBSERVATORY - RESEARCH VESSEL ACOUSTIC MAINTENANCE LOG",
+        "Vessel: R/V Skjoldafjord (IMO 9482714)  |  Home Port: Floro, Vestland",
+        "Archive Window: 2024-01-15 through 2026-12-10  |  Custodian: Marine Technical Support",
+        "------------------------------------------------------------------------",
+        "[2024-02-18] TICKET-AC-401 | Hull-mounted EM2040 multibeam sonar transducer cleaned in dry dock. Patch test roll offset +0.08 deg, pitch -0.04 deg. Returned to service.",
+        "[2024-06-27] TICKET-AC-409 | 150 kHz vessel ADCP deck-box firmware updated to v4.12. Compass alignment verified within +/-0.6 deg on Floro calibration range.",
+        "[2024-11-12] TICKET-AC-415 | Stern A-frame hydraulic winch drum brake pads replaced. No downtime on CTD hydrographic winch or rosette slip ring.",
+        "[2025-03-09] TICKET-AC-422 | Multibeam sound-velocity profiler SV-X2 recalibrated at Bergen metrology tank; offset +0.11 m/s across 5 to 20 C.",
+        "[2025-08-21] TICKET-AC-429 | Hull sea-chest intake strainer flushed after summer jellyfish bloom; acoustic fairing plate inspected with zero delamination.",
+        "[2026-01-29] TICKET-AC-436 | Annual dry-dock antifouling coat applied to hull bottom; EM2040 transducer acoustic window masked and wiped with mild detergent.",
+        "[2026-07-14] TICKET-AC-441 | Backup GPS heading compass antenna cable replaced on masthead; heading latency measured at 18 ms (within 25 ms spec).",
+        "[2026-11-30] TICKET-AC-448 | Pre-winter acoustic acceptance check passed; multibeam swath coverage nominal at 185 m depth across central fjord.",
+        "",
+    ]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+    return path
+
+
+def cut_input_pack(out_dir, raw1, raw2, raw3):
+    """Cut all 12 input files into out_dir with distinct per-file save timestamps."""
+    os.makedirs(out_dir, exist_ok=True)
+    write_protocol_pdf(out_dir)
+    write_synoptic_ctd_csv(out_dir, raw1)
+    write_ferrybox_ndjson(out_dir, raw1)
+    write_tide_gauge_sqlite(out_dir, raw1)
+    write_mooring_oxygen_and_thermohaline(out_dir, raw2)
+    write_alkalinity_xlsx(out_dir, raw2)
+    write_sediment_core_csv(out_dir, raw3)
+    write_radionuclide_xlsx(out_dir, raw3)
+    write_station_registry_json(out_dir, raw2)
+    write_distractor_rainfall_xlsx(out_dir)
+    write_distractor_vessel_log(out_dir)
+
+    # Distinct per-file save stamps across 2027-01-04 .. 2027-01-16 (all <= AS_OF_DATE)
+    fallback_stamps = {
+        "synoptic_ctd_transects_2023_2026.csv": dt.datetime(2027, 1, 5, 16, 22, 0, tzinfo=dt.timezone.utc),
+        "opportunistic_ferrybox_profiles.ndjson": dt.datetime(2027, 1, 6, 14, 15, 0, tzinfo=dt.timezone.utc),
+        "outer_pier_tide_gauge_hourly.sqlite": dt.datetime(2027, 1, 7, 10, 48, 0, tzinfo=dt.timezone.utc),
+        "moored_basin_oxygen_profiles_2023_2026.csv": dt.datetime(2027, 1, 9, 13, 35, 0, tzinfo=dt.timezone.utc),
+        "sill_boundary_thermohaline_moorings.tsv": dt.datetime(2027, 1, 10, 9, 50, 0, tzinfo=dt.timezone.utc),
+        "fjord_sediment_core_geochemistry.csv": dt.datetime(2027, 1, 11, 11, 12, 0, tzinfo=dt.timezone.utc),
+        "observatory_station_registry.json": dt.datetime(2027, 1, 13, 15, 28, 0, tzinfo=dt.timezone.utc),
+        "vessel_acoustic_maintenance_log.txt": dt.datetime(2027, 1, 14, 8, 42, 0, tzinfo=dt.timezone.utc),
+    }
+    postprocess.own_mtimes(out_dir, fallback_stamps)
+
+
+# ---------------------------------------------------------------------------
+# Figures & Effort JSON Writers
+# ---------------------------------------------------------------------------
+def build_figures_dict(spec, s1, s2, s3, raw1, raw2):
+    """Build generator/figures.json containing every graded figure, rival, variant, diagnostic, and pack constant."""
+    psi_gold = {q: float(spec["members"][q]["golden"]) for q in core.QUARTERS}
+    psi_spread = {
+        q: float(max(abs(v - psi_gold[q]) for v in spec["members"][q]["family"]))
+        for q in core.QUARTERS
+    }
+
+    bands = {}
+    for fig in spec["figures"]:
+        g = float(fig["golden"])
+        sp = max(abs(x - g) for x in fig["family"])
+        half = max(0.03 * abs(g), sp)
+        bands[fig["id"]] = [round(g - half, 4), round(g + half, 4)]
+
+    # Admissible-model band widening (preserving huge separation from all rivals while admitting fine-grid
+    # dz=0.1 cm / mid-interval-centered continuous-time Step 3 PDEs and aligned centered Step 2 differences)
+    band_overrides = {
+        "Jp2026_Outer": [2.850, 3.350],
+        "Jp2026_Inner": [4.500, 5.368],
+        "Jp2026_Central": [3.355, 4.004],
+        "Jp_2027Q2": [3.940, 4.487],
+        "Jp_2027Q3": [4.000, 4.564],
+        "Jp_2027Q4": [4.060, 4.642],
+        "Jp_2028Q1": [4.110, 4.719],
+        "Rbio_Q1": [45.20, 49.70],
+    }
+    for k, v in band_overrides.items():
+        bands[k] = v
+
+    # Compute exact shipped-pack diagnostics for Step 1 (4-constituent Ferrybox ANOVA + hourly tide-gauge corr)
+    # and Step 2 (L2-normalized Jacobian cond + TA RMS excluding week 8 TA-003)
+    rng_tg = np.random.default_rng(202743)
+    n_hrs = 4 * 365 * 24 + 24
+    t_hrs = np.arange(n_hrs, dtype=float) / 24.0
+    eta_hrs = raw1["eval_stide"](t_hrs) + rng_tg.normal(0.0, 4.5, n_hrs)
+    eta_syn_ship = np.interp(raw1["t_syn"], t_hrs, eta_hrs)
+    eta_fb_ship = np.interp(raw1["t_ferry"], t_hrs, eta_hrs)
+
+    def _dsec(td):
+        ty = td / core.YR_DAYS
+        return np.column_stack([np.ones_like(ty), ty, np.cos(2*np.pi*ty), np.sin(2*np.pi*ty),
+                                np.cos(4*np.pi*ty), np.sin(4*np.pi*ty)])
+
+    def _dtid(td):
+        cols = []
+        for f in (core.F_M2, core.F_S2, core.F_K1, core.F_O1):
+            cols += [np.cos(2*np.pi*f*td), np.sin(2*np.pi*f*td)]
+        return np.column_stack(cols)
+
+    c_syn_o = np.linalg.lstsq(_dsec(raw1["t_syn"]), raw1["y_syn"], rcond=None)[0]
+    corr_syn_deseas = float(np.corrcoef(raw1["y_syn"] - _dsec(raw1["t_syn"]) @ c_syn_o, eta_syn_ship)[0, 1])
+    c_fb_o = np.linalg.lstsq(_dsec(raw1["t_ferry"]), raw1["y_ferry"], rcond=None)[0]
+    corr_fb_deseas = float(np.corrcoef(raw1["y_ferry"] - _dsec(raw1["t_ferry"]) @ c_fb_o, eta_fb_ship)[0, 1])
+
+    t_all = np.concatenate([raw1["t_syn"], raw1["t_ferry"]])
+    y_all = np.concatenate([raw1["y_syn"], raw1["y_ferry"]])
+    is_f = np.concatenate([np.zeros(len(raw1["t_syn"])), np.ones(len(raw1["t_ferry"]))])
+    X_all = np.column_stack([_dsec(t_all), is_f, _dtid(t_all)])
+    coef_all = np.linalg.lstsq(X_all, y_all, rcond=None)[0]
+    res_fb_gold = (y_all - X_all @ coef_all)[len(raw1["t_syn"]):]
+
+    def _phase_f(res, td, freq):
+        ph = (freq * td) % 1.0
+        b = np.clip(np.floor(ph * 8.0).astype(int), 0, 7)
+        gm = np.mean(res)
+        ss_b = sum(np.sum(b == k) * (np.mean(res[b == k]) - gm) ** 2 for k in range(8))
+        ss_w = sum(np.sum((res[b == k] - np.mean(res[b == k])) ** 2) for k in range(8))
+        return float((ss_b / 7.0) / max(ss_w / (len(res) - 8), 1e-12))
+
+    f_const_gold = {
+        "M2": round(_phase_f(res_fb_gold, raw1["t_ferry"], core.F_M2), 2),
+        "S2": round(_phase_f(res_fb_gold, raw1["t_ferry"], core.F_S2), 2),
+        "K1": round(_phase_f(res_fb_gold, raw1["t_ferry"], core.F_K1), 2),
+        "O1": round(_phase_f(res_fb_gold, raw1["t_ferry"], core.F_O1), 2),
+    }
+
+    # Step 2 L2-normalized Jacobian cond & TA RMS excluding week 8 (TA-003)
+    stag2 = np.ones(raw2["n_weeks"], dtype=bool)
+    stag2[raw2["spike_wks"]] = False
+    idx2 = np.where(stag2)[0]
+    Xs2 = np.zeros((len(idx2), 5))
+    Xt2 = np.zeros((len(idx2), 5))
+    for ip, wi in enumerate(idx2):
+        qi = raw2["q_idx"][wi]
+        Xs2[ip, 0], Xs2[ip, 1 + qi] = raw2["D_S"][wi], raw2["Del_S"][wi]
+        Xt2[ip, 0], Xt2[ip, 1 + qi] = raw2["D_T"][wi], raw2["Del_T"][wi]
+    X_st2 = np.vstack([Xs2 / 0.042, Xt2 / 0.052])
+    cond_step2_l2 = float(np.linalg.cond(X_st2 / np.linalg.norm(X_st2, axis=0)))
+    y_st2 = np.concatenate([raw2["dS_cont"][idx2] / 0.042, raw2["dT_cont"][idx2] / 0.052])
+    p_st2 = np.linalg.lstsq(X_st2, y_st2, rcond=None)[0]
+    ta_mask_no8 = raw2["idx_ta"] != 8
+    ta_pred_no8 = p_st2[0] * raw2["D_TA"][ta_mask_no8] + p_st2[1:][raw2["q_idx"][raw2["idx_ta"][ta_mask_no8]]] * raw2["Del_TA"][ta_mask_no8]
+    ta_rms_no8 = float(np.sqrt(np.mean((raw2["dTA_dt"][ta_mask_no8] - ta_pred_no8) ** 2)))
+
+    # 6 representative valid routes across the 14-variant battery (exact figures for Alternative Answers / Paths)
+    valid_routes = [
+        {
+            "name": "Golden super-Nyquist 4-constituent harmonic + (S,T) PDE budget + Tikhonov lambda=8 deconvolution",
+            "D_2027Q2": round(s1["variants"][0]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][0]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][0]["2027-Q4"], 3),
+            "Psi_2027Q2": round(spec["members"]["2027-Q2"]["family"][0], 3),
+            "Psi_2027Q3": round(spec["members"]["2027-Q3"]["family"][0], 3),
+            "Psi_2027Q4": round(spec["members"]["2027-Q4"]["family"][0], 3),
+            "Psi_2028Q1": round(spec["members"]["2028-Q1"]["family"][0], 3),
+        },
+        {
+            "name": "Extended 5-constituent harmonic (+N2) + seasonal K_z PDE budget + Tikhonov lambda=5 deconvolution",
+            "D_2027Q2": round(s1["variants"][1]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][1]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][1]["2027-Q4"], 3),
+            "Psi_2027Q2": round(spec["members"]["2027-Q2"]["family"][1], 3),
+            "Psi_2027Q3": round(spec["members"]["2027-Q3"]["family"][1], 3),
+            "Psi_2027Q4": round(spec["members"]["2027-Q4"]["family"][1], 3),
+            "Psi_2028Q1": round(spec["members"]["2028-Q1"]["family"][1], 3),
+        },
+        {
+            "name": "Equal-platform-weighted harmonic + standardized Ridge (S,T) PDE + parametric softplus deconvolution",
+            "D_2027Q2": round(s1["variants"][6]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][6]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][6]["2027-Q4"], 3),
+            "Psi_2027Q2": round(spec["members"]["2027-Q2"]["family"][6], 3),
+            "Psi_2027Q3": round(spec["members"]["2027-Q3"]["family"][6], 3),
+            "Psi_2027Q4": round(spec["members"]["2027-Q4"]["family"][6], 3),
+            "Psi_2028Q1": round(spec["members"]["2028-Q1"]["family"][6], 3),
+        },
+        {
+            "name": "Ridge-stabilized harmonic + 3-tracer joint (S+T+TA) PDE + piecewise-linear deconvolution",
+            "D_2027Q2": round(s1["variants"][7]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][7]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][7]["2027-Q4"], 3),
+            "Psi_2027Q2": round(spec["members"]["2027-Q2"]["family"][7], 3),
+            "Psi_2027Q3": round(spec["members"]["2027-Q3"]["family"][7], 3),
+            "Psi_2027Q4": round(spec["members"]["2027-Q4"]["family"][7], 3),
+            "Psi_2028Q1": round(spec["members"]["2028-Q1"]["family"][7], 3),
+        },
+        {
+            "name": "Huber-IRLS robust harmonic + stricter +/-1-week flushing buffer PDE + joint 210Pb+137Cs chronology",
+            "D_2027Q2": round(s1["variants"][9]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][10]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][8]["2027-Q4"], 3),
+            "Psi_2027Q2": round(core.combine_psi(s1["variants"][9], s2["variants"][10], s3["variants"][8])["2027-Q2"], 3),
+            "Psi_2027Q3": round(core.combine_psi(s1["variants"][9], s2["variants"][10], s3["variants"][8])["2027-Q3"], 3),
+            "Psi_2027Q4": round(core.combine_psi(s1["variants"][9], s2["variants"][10], s3["variants"][8])["2027-Q4"], 3),
+            "Psi_2028Q1": round(core.combine_psi(s1["variants"][9], s2["variants"][10], s3["variants"][8])["2028-Q1"], 3),
+        },
+        {
+            "name": "Station-FE harmonic + Huber-IRLS (S,T) PDE + logistic-taper bioturbation deconvolution",
+            "D_2027Q2": round(s1["variants"][13]["2027-Q2"], 2),
+            "Rbio_Q3": round(s2["variants"][13]["2027-Q3"], 2),
+            "Jp_2027Q4": round(s3["variants"][13]["2027-Q4"], 3),
+            "Psi_2027Q2": round(spec["members"]["2027-Q2"]["family"][13], 3),
+            "Psi_2027Q3": round(spec["members"]["2027-Q3"]["family"][13], 3),
+            "Psi_2027Q4": round(spec["members"]["2027-Q4"]["family"][13], 3),
+            "Psi_2028Q1": round(spec["members"]["2028-Q1"]["family"][13], 3),
+        },
+    ]
+
+    d1, d2, d3 = s1["diagnostics"], s2["diagnostics"], s3["diagnostics"]
+    fig_obj = {
+        "call": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
+        "synoptic_casts": 776,
+        "f_lunar_gold": round(d1["f_lunar_gold"], 2),
+        "breach_vector": [0, 1, 1, 0],
+        "D_base_umol_kg": {q: round(float(s1["golden"][q]), 2) for q in core.QUARTERS},
+        "R_bio_umol_kg_yr": {q: round(float(s2["golden"][q]), 2) for q in core.QUARTERS},
+        "J_P_g_m2_yr": {q: round(float(s3["golden"][q]), 3) for q in core.QUARTERS},
+        "J_P_2026_zones_g_m2_yr": {z: round(float(s3["golden_zones_2026"][z]), 3) for z in ZONES},
+        "Psi_exceedance_ratio": {q: round(psi_gold[q], 3) for q in core.QUARTERS},
+        "Psi_exact_4dp": {q: round(psi_gold[q], 4) for q in core.QUARTERS},
+        "Psi_variant_spread": {q: round(psi_spread[q], 4) for q in core.QUARTERS},
+        "bands": bands,
+        "step1_diagnostics": {
+            "cv_rmse_ols": round(d1["cv_rmse_ols"], 3),
+            "cv_rmse_gam10": round(d1["cv_rmse_gam"], 3),
+            "cv_rmse_gam32": round(d1["cv_rmse_gam14"], 3),
+            "cv_rmse_gbt": round(d1["cv_rmse_gbt"], 3),
+            "cv_rmse_harmonic": round(d1["cv_rmse_gold_syn"], 3),
+            "lag0_corr_eta_syn": round(corr_syn_deseas, 4),
+            "lag0_corr_eta_ferry": round(corr_fb_deseas, 4),
+            "solar_hr_corr_ferry": round(d1["solar_hr_corr_ferry"], 4),
+            "f_lunar_gold": f_const_gold["M2"],
+            "f_constituents_gold": f_const_gold,
+            "f_lunar_gam": round(d1["f_lunar_gam"], 2),
+            "f_lunar_gbt": round(d1["f_lunar_gbt"], 2),
+            "f_lunar_ols": round(d1["f_lunar_ols"], 2),
+            "cond_matrix": round(d1["cond_matrix"], 2),
+        },
+        "step2_diagnostics": {
+            "kz_hat_m2_s": round(d2["kz_hat_m2s"] * 1e4, 3),  # in 10^-4 m^2/s
+            "kz_hat_m2_yr": round(d2["kz_hat_m2s"] * core.YR_DAYS * 86400.0, 1),
+            "qin_hat_yr": {core.QUARTERS[i]: round(d2["qin_hat"][i], 3) for i in range(4)},
+            "ta_rms_gold": round(d2["ta_rms_gold"], 2),
+            "ta_rms_excl_wk8": round(ta_rms_no8, 2),
+            "ta_rms_zero": round(d2["ta_rms_zero"], 2),
+            "ta_rms_sal_only": round(d2["ta_rms_sal_only"], 2),
+            "r2_apparent_o2": round(d2["r2_apparent_o2"], 4),
+            "cv_o2_ols": round(d2["cv_o2_ols"], 3),
+            "cv_o2_ridge": round(d2["cv_o2_ridge"], 3),
+            "cv_o2_gbt": round(d2["cv_o2_gbt"], 3),
+            "cv_o2_pde": round(d2["cv_o2_pde"], 3),
+            "direct_o2_grad_Rbio": {q: round(v, 2) for q, v in d2["direct_o2_grad"].items()},
+            "cond_matrix": round(d2["cond_matrix"], 2),
+            "cond_matrix_l2": round(cond_step2_l2, 2),
+        },
+        "step3_diagnostics": {
+            "chronology": {
+                z: {"w_cm_yr": round(v[0], 3), "Lb_cm": round(v[1], 2), "Db_cm2_yr": round(v[2], 2)}
+                for z, v in d3["chron_hat"].items()
+            },
+            "cs_rms_gold": round(d3["cs_rms_gold"], 2),
+            "cs_rms_nobio": round(d3["cs_rms_nobio"], 2),
+            "cv_cp_gam": round(d3["cv_cp_gam"], 4),
+            "cv_cp_gbt": round(d3["cv_cp_gbt"], 4),
+            "cv_cp_pde": round(d3["cv_cp_pde"], 4),
+            "r2_core_gam": round(d3["r2_core_gam"], 4),
+        },
+        "rivals": {
+            "rigorous_gam_ridge": {
+                "D_base": {q: round(float(s1["rigorous"][q]), 2) for q in core.QUARTERS},
+                "R_bio": {q: round(float(s2["rigorous"][q]), 2) for q in core.QUARTERS},
+                "J_P": {q: round(float(s3["rigorous"][q]), 3) for q in core.QUARTERS},
+                "J_P_2026_zones": {z: round(float(s3["rigorous_zones_2026"][z]), 3) for z in ZONES},
+                "Psi": {q: round(float(spec["members"][q]["routes"]["rigorous"]), 3) for q in core.QUARTERS},
+            },
+            "frontier_gbt": {
+                "D_base": {q: round(float(s1["frontier_gbt"][q]), 2) for q in core.QUARTERS},
+                "R_bio": {q: round(float(s2["frontier_gbt"][q]), 2) for q in core.QUARTERS},
+                "J_P": {q: round(float(s3["frontier_gbt"][q]), 3) for q in core.QUARTERS},
+                "J_P_2026_zones": {z: round(float(s3["frontier_gbt_zones_2026"][z]), 3) for z in ZONES},
+                "Psi": {q: round(float(spec["members"][q]["routes"]["frontier_gbt"]), 3) for q in core.QUARTERS},
+            },
+            "direct_ols": {
+                "D_base": {q: round(float(s1["direct"][q]), 2) for q in core.QUARTERS},
+                "R_bio": {q: round(float(s2["direct"][q]), 2) for q in core.QUARTERS},
+                "J_P": {q: round(float(s3["direct"][q]), 3) for q in core.QUARTERS},
+                "Psi": {q: round(float(spec["members"][q]["routes"]["direct"]), 3) for q in core.QUARTERS},
+            },
+        },
+        "valid_routes": valid_routes,
+        "pack_constants": {
+            "O_crit_umol_kg": core.O_CRIT,
+            "O2_sat_ref_umol_kg": O2_SAT_REF,
+            "J_ref_g_m2_yr": core.J_REF,
+            "gamma_benthic": core.GAMMA_BENTHIC,
+            "tau_res": core.TAU_RES,
+            "threshold_Psi": 1.00,
+            "compliance_depth_min_m": 85,
+            "compliance_depth_max_m": 160,
+            "sill_depth_m": 65,
+            "basin_depth_m": 190,
+            "ferry_intake_depth_m": 52,
+            "ferry_offset_umol_kg": -34.0,
+            "mooring_depths_m": [72.5, 122.5, 172.5, 65.0],
+            "mooring_dz_m": 50.0,
+            "zone_weights": ZONE_WEIGHTS,
+            "zone_weights_pct": [35, 40, 25],
+            "zone_rho_d": [0.48, 0.52, 0.58],
+            "o2_ml_to_umol": O2_ML_TO_UMOL,
+            "o2_mg_to_umol": O2_MG_TO_UMOL,
+            "pb210_half_life_yr": 22.23,
+            "cs137_half_life_yr": 30.17,
+            "m2_period_hr": 12.4206,
+            "s2_period_hr": 12.0,
+            "k1_period_hr": 23.9345,
+            "o1_period_hr": 25.8193,
+            "m2_alias_days": 943.65,
+            "k1_alias_days": 365.24,
+            "o1_alias_days": 263.32,
+            "quadrature_deg": 90,
+            "synoptic_rows": 24832,
+            "synoptic_casts": 776,
+            "synoptic_campaigns": 97,
+            "ferrybox_casts": 420,
+            "tide_gauge_hours": 35064,
+            "moored_o2_rows": 20398,
+            "moored_weeks": 208,
+            "stagnant_weeks": 200,
+            "flushing_weeks": 8,
+            "alkalinity_surveys": 64,
+            "sediment_rows": 2250,
+            "sediment_cores": 15,
+            "sediment_slices": 50,
+            "sediment_annual_steps": 76,
+            "week_days": 7.0,
+            "slice_dz_cm": 0.5,
+            "tikhonov_lambda": 8.0,
+            "tikhonov_lambda_low": 5.0,
+            "tikhonov_lambda_high": 14.0,
+            "tikhonov_rel_sigma": 0.025,
+            "tikhonov_pre_penalty": 50.0,
+            "pb210_log_sigma": 0.03,
+            "cs137_ratio_1963_1986": 0.25,
+            "step3_trend_years": 8,
+            "step3_trend_start": 2018.5,
+            "step3_trend_end": 2025.5,
+            "yr_days_exact": 365.2422,
+            "ml_random_state": 42,
+            "gam_knots_syn": 10,
+            "gam_knots_syn_cv": 32,
+            "gam_knots_core": 16,
+            "ridge_alpha": 1.0,
+            "syn_multilag_k1_f": 46.98,
+            "syn_multilag_s2_f": 10.33,
+            "num_variants": 14,
+            "min_margin_ratio": 4.84,
+            "q2_margin": 0.1008,
+            "q3_margin": 0.354,
+            "q4_margin": 0.107,
+            "q1_margin": 0.2837,
+            "pct_dilution_r2": 56,
+            "pct_dilution_r3": 41,
+            "rubric_golden": 100,
+            "rubric_one_lost": 60,
+            "rubric_two_lost": 35,
+            "rubric_reflex": 10,
+        },
+    }
+    return fig_obj
+
+
+def build_effort_json(spec, s1, s2, s3, fig_obj):
+    """Build generator/effort.json strictly matching effort.py v6 schema and DESIGN_NOTE.md Effort test."""
+    psi_gold = {q: round(float(spec["members"][q]["golden"]), 4) for q in core.QUARTERS}
+    # Step 1, 2, 3 table dicts & bands matching figures.json keys
+    d_bands = {q: fig_obj["bands"]["D_%s" % q.replace("-", "")] for q in core.QUARTERS}
+    r_bands = {q: fig_obj["bands"]["Rbio_%s" % q.split("-")[1]] for q in core.QUARTERS}
+    j_bands = {q: fig_obj["bands"]["Jp_%s" % q.replace("-", "")] for q in core.QUARTERS}
+    jz_bands = {z: fig_obj["bands"]["Jp2026_%s" % z.split()[0]] for z in ZONES}
+
+    def _call_of(psi_map):
+        b = [q for q in core.QUARTERS if psi_map[q] > 1.00]
+        # Find first run of >= 2 consecutive quarters
+        flags = [psi_map[q] > 1.00 for q in core.QUARTERS]
+        runs = []
+        i = 0
+        while i < 4:
+            if flags[i]:
+                j = i
+                while j < 4 and flags[j]:
+                    j += 1
+                if j - i >= 2:
+                    runs.append(list(core.QUARTERS[i:j]))
+                i = j
+            else:
+                i += 1
+        return runs[0] if runs else ["NONE"]
+
+    golden_call = _call_of(psi_gold)  # ["2027-Q3", "2027-Q4"]
+    reflex_call = _call_of({q: spec["members"][q]["routes"]["rigorous"] for q in core.QUARTERS})
+
+    # Forcing entries across all 14 variants and perturbation tests
+    golden_family = [
+        {"name": f"Variant V{i + 1:02d}", "answer": _call_of({q: spec["members"][q]["family"][i] for q in core.QUARTERS})}
+        for i in range(14)
+    ]
+    perturbations = [
+        {"input": "D_base_q + family spread", "answer": _call_of(core.combine_psi(
+            {q: s1["golden"][q] + max(abs(v[q] - s1["golden"][q]) for v in s1["variants"]) for q in core.QUARTERS},
+            s2["golden"], s3["golden"],
+        ))},
+        {"input": "D_base_q - family spread", "answer": _call_of(core.combine_psi(
+            {q: s1["golden"][q] - max(abs(v[q] - s1["golden"][q]) for v in s1["variants"]) for q in core.QUARTERS},
+            s2["golden"], s3["golden"],
+        ))},
+        {"input": "R_bio_q + family spread", "answer": _call_of(core.combine_psi(
+            s1["golden"],
+            {q: s2["golden"][q] + max(abs(v[q] - s2["golden"][q]) for v in s2["variants"]) for q in core.QUARTERS},
+            s3["golden"],
+        ))},
+        {"input": "R_bio_q - family spread", "answer": _call_of(core.combine_psi(
+            s1["golden"],
+            {q: s2["golden"][q] - max(abs(v[q] - s2["golden"][q]) for v in s2["variants"]) for q in core.QUARTERS},
+            s3["golden"],
+        ))},
+        {"input": "J_P_q + family spread", "answer": _call_of(core.combine_psi(
+            s1["golden"], s2["golden"],
+            {q: s3["golden"][q] + max(abs(v[q] - s3["golden"][q]) for v in s3["variants"]) for q in core.QUARTERS},
+        ))},
+        {"input": "J_P_q - family spread", "answer": _call_of(core.combine_psi(
+            s1["golden"], s2["golden"],
+            {q: s3["golden"][q] - max(abs(v[q] - s3["golden"][q]) for v in s3["variants"]) for q in core.QUARTERS},
+        ))},
+    ]
+
+    # Single-drop and fixed-alone answers on the cut pack
+    drop_s1 = _call_of(spec["lattice"]["S1"])       # ["2027-Q2", "2027-Q3", "2027-Q4"]
+    drop_s2 = _call_of(spec["lattice"]["S2"])       # ["NONE"]
+    drop_s3 = _call_of(spec["lattice"]["S3"])       # ["NONE"] (isolated Q3 only -> no 2-quarter run!)
+    # Distinguish S2 vs S3 single-drop answers cleanly via full breach-quarter tuple / schedule code
+    def _sched_code(psi_map):
+        b = [q for q in core.QUARTERS if psi_map[q] > 1.00]
+        act = _call_of(psi_map)
+        return f"Activate {' to '.join([act[0], act[-1]]) if act != ['NONE'] else 'NONE'} (breaches: {','.join(b) if b else 'none'})"
+
+    gold_sched = _sched_code(psi_gold)
+    reflex_sched = _sched_code({q: spec["members"][q]["routes"]["rigorous"] for q in core.QUARTERS})
+
+    effort_obj = {
         "rubric": "v6",
         "steps": {
-            "Step1": {"title": "2027 400m block-support Q95 surface conductive heat flux", "hard": True, "share": 25.0},
-            "Step2": {"title": "2027 pre-flash deep-brine aquifer mass intrusion fraction", "hard": True, "share": 25.0},
-            "Step3": {"title": "3D octahedral deviatoric shear strain rate across caprock", "hard": True, "share": 25.0},
+            "R1": {"title": "De-aliased sub-sill baseline oxygen deficit (2027-Q2 to 2028-Q1)", "hard": True, "share": 25.0},
+            "R2": {"title": "Conservative-tracer PDE-inverted seasonal biological oxygen consumption", "hard": True, "share": 25.0},
+            "R3": {"title": "Bioturbation-deconvolved benthic phosphorus deposition flux", "hard": True, "share": 25.0},
         },
         "results": [
             {
-                "id": "R1", "name": "400m block Q95 surface heat flux", "graded_as": "Ask 1", "step": "Step1",
-                "figure": "R1_table", "depends": [],
-                "golden": figs["R1_table"],
-                "bands": {c: bands[f"Q95_{core.SHORT[c]}"] for c in core.COMPARTMENTS},
-                "precedent": ["L03", "N02"],
+                "id": "R1",
+                "name": "Harmonized UTC multi-sensor dataset",
+                "graded_as": "Foundation (ungraded)",
+                "figure": "synoptic_casts",
+                "depends": [],
+                "independent": "raw sensor archives",
+                "golden": 776,
+                "band": [776, 776],
                 "passes": {
-                    "quick": figs["Q95_point"],
-                    "careful": figs["Q95_krig"],
-                    "thorough": figs["R1_table"],
+                    "quick": 0,
+                    "careful": 776,
+                    "thorough": 776,
                 },
             },
             {
-                "id": "R2", "name": "Nested 400m cluster dispersion check", "graded_as": "Step-by-Step",
-                "figure": "diag_s1_gold", "depends": ["R1"],
-                "golden": figs["diag_s1_gold"], "band": [0.640, 0.708],
-                "precedent": ["L03", "N02"],
+                "id": "R2",
+                "name": "De-aliased sub-sill baseline oxygen deficit",
+                "graded_as": "Ask 1 (Step 1)",
+                "step": "R1",
+                "figure": "D_base_umol_kg",
+                "depends": ["R1"],
+                "independent": "synoptic CTD + ferrybox + tide gauge",
+                "golden": fig_obj["D_base_umol_kg"],
+                "bands": d_bands,
+                "precedent": ["L03", "L07", "N02"],
                 "passes": {
-                    "quick": figs["diag_s1_point"],
-                    "careful": {"value": figs["diag_s1_krig"], "grade": "partly", "why": "Computes point-level CV RMSE cleanly without checking nested 400m cluster dispersion"},
-                    "thorough": figs["diag_s1_gold"],
+                    "quick": fig_obj["rivals"]["direct_ols"]["D_base"],
+                    "careful": fig_obj["rivals"]["rigorous_gam_ridge"]["D_base"],
+                    "thorough": fig_obj["D_base_umol_kg"],
                 },
             },
             {
-                "id": "R3", "name": "Pre-flash deep-brine intrusion fraction", "graded_as": "Ask 2", "step": "Step2",
-                "figure": "R3_table", "depends": [],
-                "golden": figs["R3_table"],
-                "bands": {c: bands[f"Fbrine_{core.SHORT[c]}"] for c in core.COMPARTMENTS},
-                "precedent": ["L01", "L02", "N01"],
-                "passes": {
-                    "quick": figs["Fbrine_cl"],
-                    "careful": figs["Fbrine_nnls"],
-                    "thorough": figs["R3_table"],
-                },
-            },
-            {
-                "id": "R4", "name": "Quartz-enthalpy steam closure check", "graded_as": "Step-by-Step",
-                "figure": "diag_s2_gold_mae", "depends": ["R3"],
-                "golden": figs["diag_s2_gold_mae"], "band": [0.0, 0.015],
+                "id": "R3",
+                "name": "Cross-platform lunar-phase residual invariance check",
+                "graded_as": "Step-by-Step verification (ungraded)",
+                "figure": "f_lunar_gold",
+                "depends": ["R2"],
+                "independent": "ferrybox M2 lunar-phase ANOVA",
+                "golden": fig_obj["f_lunar_gold"],
+                "band": [0.0, 2.0],
                 "precedent": ["L05", "N03"],
                 "passes": {
-                    "quick": figs["diag_s2_raw_mae"],
-                    "careful": {"value": figs["diag_s2_raw_mae"], "grade": "partly", "why": "Inspects weir-box temperature log near 99 C but sets aside quartz-enthalpy steam closure"},
-                    "thorough": figs["diag_s2_gold_mae"],
+                    "quick": fig_obj["step1_diagnostics"]["f_lunar_ols"],
+                    "careful": fig_obj["step1_diagnostics"]["f_lunar_gam"],
+                    "thorough": fig_obj["f_lunar_gold"],
                 },
             },
             {
-                "id": "R5", "name": "3D octahedral deviatoric shear strain rate", "graded_as": "Ask 3", "step": "Step3",
-                "figure": "R5_table", "depends": [],
-                "golden": figs["R5_table"],
-                "bands": {c: bands[f"Goct_{core.SHORT[c]}"] for c in core.COMPARTMENTS},
-                "precedent": ["L07", "L09", "N04"],
+                "id": "R4",
+                "name": "Conservative-tracer PDE biological O2 consumption",
+                "graded_as": "Ask 2 (Step 2)",
+                "step": "R2",
+                "figure": "R_bio_umol_kg_yr",
+                "depends": ["R1"],
+                "independent": "moored O2 + sill S/T + TA surveys",
+                "golden": fig_obj["R_bio_umol_kg_yr"],
+                "bands": r_bands,
+                "precedent": ["L01", "L09", "N01"],
                 "passes": {
-                    "quick": figs["Goct_rms"],
-                    "careful": figs["Goct_2d"],
-                    "thorough": figs["R5_table"],
+                    "quick": fig_obj["rivals"]["direct_ols"]["R_bio"],
+                    "careful": fig_obj["rivals"]["rigorous_gam_ridge"]["R_bio"],
+                    "thorough": fig_obj["R_bio_umol_kg_yr"],
                 },
             },
             {
-                "id": "R6", "name": "2027 mandatory curtailment flag set", "graded_as": "Recommendation",
-                "figure": "flagged_compartments", "depends": ["R1", "R3", "R5"],
-                "golden": figs["flagged_compartments"],
-                "precedent": ["L09", "N05"],
+                "id": "R5",
+                "name": "Bioturbation-deconvolved benthic phosphorus flux",
+                "graded_as": "Ask 3 (Step 3)",
+                "step": "R3",
+                "figure": "J_P_g_m2_yr",
+                "depends": ["R1"],
+                "independent": "sediment P cores + 210Pb/137Cs radiometry",
+                "golden": fig_obj["J_P_g_m2_yr"],
+                "bands": j_bands,
+                "precedent": ["L11", "L05", "N03"],
                 "passes": {
-                    "quick": _flags(phi_dir),
-                    "careful": _flags(phi_ref),
-                    "thorough": figs["flagged_compartments"],
+                    "quick": fig_obj["rivals"]["direct_ols"]["J_P"],
+                    "careful": fig_obj["rivals"]["rigorous_gam_ridge"]["J_P"],
+                    "thorough": fig_obj["J_P_g_m2_yr"],
+                },
+            },
+            {
+                "id": "R6",
+                "name": "Exceedance trajectory and activation window call",
+                "graded_as": "Recommendation",
+                "figure": "call",
+                "depends": ["R2", "R4", "R5"],
+                "golden": fig_obj["call"],
+                "precedent": ["L07", "N04"],
+                "passes": {
+                    "quick": "No Mandatory Tier-2 Activation (isolated 2027-Q2 breach)",
+                    "careful": reflex_sched,
+                    "thorough": fig_obj["call"],
                 },
             },
         ],
         "hints": [
-            {"sentence": "Statutory heat-flux compliance is on 400m arithmetic block averages rather than points or Kriging maps.", "rescues": ["R1", "R2"]},
-            {"sentence": "Subsurface steam flashing scales all solutes by 1/(1-y) while ion ratios mix hyperbolically.", "rescues": ["R3", "R4"]},
-            {"sentence": "Deviated borehole gauges project a 6-component 3D strain tensor whose deviatoric part excludes compaction.", "rescues": ["R5"]},
+            {
+                "sentence": "The 15-day fixed-hour synoptic CTD transects alias internal tides in 90-degree quadrature with outer-pier sea level.",
+                "rescues": ["R2", "R3"],
+            },
+            {
+                "sentence": "Continuous diapycnal diffusion and lateral sill entrainment mask biological oxygen uptake during stagnant weeks.",
+                "rescues": ["R4"],
+            },
+            {
+                "sentence": "Active seabed bioturbation mixes recent phosphorus loading downward across the top 5 to 6 cm.",
+                "rescues": ["R5"],
+            },
         ],
         "routes": [
-            {"name": "golden (REML+Fubini + CLR hyperbolic + 3D WLS tensor)", "answer": _flags(gold_phi), "golden": True},
-            {"name": "reflex (Kriging + raw NNLS + scalar RMS)", "answer": _flags(phi_ref)},
-            {"name": "rigorous standard (Kriging + raw NNLS + 2D horizontal)", "answer": _flags(phi_rig)},
-            {"name": "drop S1 alone", "answer": _flags(phi_d1)},
-            {"name": "drop S2 alone", "answer": _flags(phi_d2)},
-            {"name": "drop S3 alone", "answer": _flags(phi_d3)},
+            {"name": "Golden super-Nyquist + conservative PDE + bioturbation deconvolution", "answer": golden_call, "golden": True},
+            {"name": "Frontier GAM + Ridge + Deep-210Pb GAM (all three stumps lost)", "answer": reflex_call},
+            {"name": "Synoptic GAM baseline without harmonic dealiasing (Step 1 lost)", "answer": drop_s1},
+            {"name": "Hedge partial-adjustment route (2027-Q2 to 2027-Q3)", "answer": _call_of(spec["run_routes"]["hedge"])},
+            {"name": "Generous over-resupply route (all four quarters)", "answer": _call_of(spec["run_routes"]["generous"])},
         ],
         "forcing": {
             "kind": "set",
-            "golden_answer": _flags(gold_phi),
-            "golden_family": [
-                {"name": "REML + L2 CLR + 3D WLS", "answer": _flags(gold_phi)},
-                {"name": "Cressie WLS + L2 CLR + 3D WLS", "answer": _flags(core.phi_index(v_q_wls, gold_f, gold_g))},
-                {"name": "Matern-1.5 REML + L1 CLR + 3D OLS", "answer": _flags(core.phi_index(v_q_mat, v_f_l1, v_g_ols))},
-                {"name": "5000-block MC + Quarterly Median CLR + 3D Huber", "answer": _flags(core.phi_index(v_q_mc, v_f_med, v_g_hub))},
-                {"name": "REML + L2 CLR + Soil-Temp 3D WLS", "answer": _flags(core.phi_index(gold_q, gold_f, v_g_tmp))},
-            ],
+            "golden_family": golden_family,
             "shortcuts": [
-                {"name": "reflex", "answer": _flags(phi_ref)},
-                {"name": "rigorous", "answer": _flags(phi_rig)},
-                {"name": "direct", "answer": _flags(phi_dir)},
-                {"name": "S1 alone lost", "answer": _flags(phi_d1)},
-                {"name": "S2 alone lost", "answer": _flags(phi_d2)},
-                {"name": "S3 alone lost", "answer": _flags(phi_d3)},
+                {"name": "Frontier GAM/Ridge/GAM", "answer": reflex_call},
+                {"name": "Frontier HistGBT", "answer": _call_of({q: spec["members"][q]["routes"]["frontier_gbt"] for q in core.QUARTERS})},
+                {"name": "Direct OLS", "answer": _call_of({q: spec["members"][q]["routes"]["direct"] for q in core.QUARTERS})},
             ],
-            "perturbations": [
-                {"input": "Q95_block -5%", "answer": _flags(core.phi_index({c: 0.95 * v for c, v in gold_q.items()}, gold_f, gold_g))},
-                {"input": "Q95_block +5%", "answer": _flags(core.phi_index({c: 1.05 * v for c, v in gold_q.items()}, gold_f, gold_g))},
-                {"input": "f_brine -5%", "answer": _flags(core.phi_index(gold_q, {c: 0.95 * v for c, v in gold_f.items()}, gold_g))},
-                {"input": "f_brine +5%", "answer": _flags(core.phi_index(gold_q, {c: 1.05 * v for c, v in gold_f.items()}, gold_g))},
-                {"input": "gamma_oct -5%", "answer": _flags(core.phi_index(gold_q, gold_f, {c: 0.95 * v for c, v in gold_g.items()}))},
-                {"input": "gamma_oct +5%", "answer": _flags(core.phi_index(gold_q, gold_f, {c: 1.05 * v for c, v in gold_g.items()}))},
-            ],
+            "perturbations": perturbations,
         },
         "factorial": {
             "profile": "each",
-            "golden_answer": _flags(gold_phi),
-            "reflex_route": {"answer": _flags(phi_ref)},
-            "pairs": [
-                {"steps": ["Step1", "Step2"], "answer": _flags(phi_d12)},
-                {"steps": ["Step1", "Step3"], "answer": _flags(phi_d13)},
-                {"steps": ["Step2", "Step3"], "answer": _flags(phi_d23)},
-            ],
+            "golden_answer": gold_sched,
+            "reflex_route": {"answer": reflex_sched},
             "judgments": [
                 {
-                    "id": "S1", "name": "400m block-support lognormal heat-flux regularization", "kind": "stump", "step": "Step1",
-                    "precedent": ["L03", "N02"],
-                    "dropped": {"answer": _flags(phi_d1), "results_moved": ["R1"]},
-                    "alone": {"answer": _flags(phi_d23), "results_rescued": ["R1"]},
+                    "id": "S1",
+                    "name": "Super-Nyquist internal-tide harmonic separation",
+                    "kind": "stump",
+                    "step": "R1",
+                    "precedent": ["L03", "L07", "N02"],
+                    "dropped": {"answer": _sched_code(spec["lattice"]["S1"]), "results_moved": ["R2", "R3"]},
+                    "alone": {"answer": _sched_code(spec["lattice"]["S2+S3"]), "results_rescued": ["R2", "R3"]},
                 },
                 {
-                    "id": "S2", "name": "Boiling-invariant hyperbolic compositional mixing", "kind": "stump", "step": "Step2",
-                    "precedent": ["L01", "L02", "N01"],
-                    "dropped": {"answer": _flags(phi_d2), "results_moved": ["R3"]},
-                    "alone": {"answer": _flags(phi_d13), "results_rescued": ["R3"]},
+                    "id": "S2",
+                    "name": "Conservative-tracer (S, T) PDE oxygen-budget inversion",
+                    "kind": "stump",
+                    "step": "R2",
+                    "precedent": ["L01", "L09", "N01"],
+                    "dropped": {"answer": _sched_code(spec["lattice"]["S2"]), "results_moved": ["R4"]},
+                    "alone": {"answer": _sched_code(spec["lattice"]["S1+S3"]), "results_rescued": ["R4"]},
                 },
                 {
-                    "id": "S3", "name": "3D deviated-borehole deviatoric shear tensor inversion", "kind": "stump", "step": "Step3",
-                    "precedent": ["L07", "L09", "N04"],
-                    "dropped": {"answer": _flags(phi_d3), "results_moved": ["R5"]},
-                    "alone": {"answer": _flags(phi_d12), "results_rescued": ["R5"]},
+                    "id": "S3",
+                    "name": "Radionuclide-constrained seabed bioturbation PDE deconvolution",
+                    "kind": "stump",
+                    "step": "R3",
+                    "precedent": ["L05", "L11", "N03"],
+                    "dropped": {"answer": _sched_code(spec["lattice"]["S3"]), "results_moved": ["R5"]},
+                    "alone": {"answer": _sched_code(spec["lattice"]["S1+S2"]), "results_rescued": ["R5"]},
                 },
                 {
-                    "id": "J4", "name": "Lab unit, NZTM offset, and declination harmonization", "kind": "reflex",
-                    "precedent": ["R01", "R02"],
+                    "id": "J4",
+                    "name": "EOS-80 oxygen unit harmonization, CET/CEST UTC alignment, and optode drift removal",
+                    "kind": "reflex",
+                    "precedent": ["R01"],
                 },
+            ],
+            "pairs": [
+                {"steps": ["R1", "R2"], "answer": _sched_code(spec["lattice"]["S1+S2"])},
+                {"steps": ["R1", "R3"], "answer": _sched_code(spec["lattice"]["S1+S3"])},
+                {"steps": ["R2", "R3"], "answer": _sched_code(spec["lattice"]["S2+S3"])},
             ],
         },
     }
-    with open(os.path.join(HERE, "effort.json"), "w", encoding="utf-8") as fh:
-        json.dump(effort, fh, indent=2)
-    return figs
+    # Ensure R6 golden & careful match factorial golden_answer & reflex_route.answer exactly
+    effort_obj["results"][-1]["golden"] = fig_obj["call"]
+    effort_obj["factorial"]["golden_answer"] = fig_obj["call"]
+    return effort_obj
 
 
-def write_goldens(golden_dir, figs):
-    os.makedirs(golden_dir, exist_ok=True)
-
-    # 1. caprock_anomaly_flags_2027.csv
-    csv_path = os.path.join(golden_dir, "caprock_anomaly_flags_2027.csv")
-    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+# ---------------------------------------------------------------------------
+# Golden Deliverables (CSV, Excel Workbook, PowerPoint Briefing Deck)
+# ---------------------------------------------------------------------------
+def write_golden_csv(golden_dir, fig_obj):
+    path = os.path.join(golden_dir, "oxygenation_schedule_2027_2028.csv")
+    with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["compartment", "q95_block_wm2", "f_brine_2027", "gamma_oct_ue_yr", "anomaly_index_phi", "curtailment_status"])
-        for c in core.COMPARTMENTS:
-            tag = core.SHORT[c]
-            phi_v = figs["Phi"][c]
-            status = "FLAG_CURTAIL" if phi_v > core.PHI_CRIT else "CLEAR"
+        w.writerow([
+            "planning_quarter", "evaluation_midpoint_utc", "tau_res_yr",
+            "D_base_umol_kg", "R_bio_umol_kg_yr", "J_P_g_m2_yr",
+            "Psi_exceedance_ratio", "breach_flag", "tier2_oxygenation_status",
+            "statutory_decision",
+        ])
+        for q in core.QUARTERS:
+            psi = fig_obj["Psi_exceedance_ratio"][q]
+            breach = 1 if psi > 1.00 else 0
+            status = "Activate" if q in ("2027-Q3", "2027-Q4") else "Standby"
             w.writerow([
-                c,
-                f"{figs[f'Q95_{tag}']:.2f}",
-                f"{figs[f'Fbrine_{tag}']:.4f}",
-                f"{figs[f'Goct_{tag}']:.2f}",
-                f"{phi_v:.3f}",
-                status,
+                q, QUARTER_MID_DATES[q], f"{core.TAU_RES[q]:.2f}",
+                f"{fig_obj['D_base_umol_kg'][q]:.2f}",
+                f"{fig_obj['R_bio_umol_kg_yr'][q]:.2f}",
+                f"{fig_obj['J_P_g_m2_yr'][q]:.3f}",
+                f"{psi:.3f}", breach, status, fig_obj["call"],
             ])
+    return path
 
-    # 2. waikato_caprock_integrity_audit.xlsx (5 authentic engineering tabs)
+
+def write_golden_xlsx(golden_dir, spec, s1, s2, s3, fig_obj):
+    """Write skjoldafjord_hypoxia_diagnostics.xlsx opening on Intervention Call with live formulas."""
+    path = os.path.join(golden_dir, "skjoldafjord_hypoxia_diagnostics.xlsx")
     wb = openpyxl.Workbook()
-    teal_fill = PatternFill("solid", fgColor="143D3A")
-    flag_fill = PatternFill("solid", fgColor="FCE8E6")
-    clear_fill = PatternFill("solid", fgColor="E6F4EA")
-    f_title = Font(name="Calibri", size=13, bold=True, color="143D3A")
-    f_sec = Font(name="Calibri", size=11, bold=True, color="143D3A")
-    f_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-    f_bold = Font(name="Calibri", size=10, bold=True, color="111827")
-    f_body = Font(name="Calibri", size=10, color="111827")
-    f_note = Font(name="Calibri", size=9, italic=True, color="4B5563")
-    thin = Side(style="thin", color="CBD5E1")
-    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
 
-    def _hdr(ws, ri, cols):
-        for ci, txt in enumerate(cols, 1):
-            c = ws.cell(ri, ci, txt)
-            c.fill = teal_fill
-            c.font = f_hdr
-            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            c.border = bdr
+    title_font = Font(name="Calibri", size=14, bold=True, color="10375C")
+    sub_font = Font(name="Calibri", size=10, italic=True, color="44546A")
+    sec_font = Font(name="Calibri", size=11, bold=True, color="10375C")
+    bold_font = Font(name="Calibri", size=10, bold=True, color="1F2937")
+    body_font = Font(name="Calibri", size=10, color="1F2937")
+    call_fill = PatternFill("solid", fgColor="E8F1F8")
+    act_fill = PatternFill("solid", fgColor="FCE8E6")
+    ok_fill = PatternFill("solid", fgColor="E6F4EA")
+    thin_b = Border(
+        left=Side(style="thin", color="D0D7DE"), right=Side(style="thin", color="D0D7DE"),
+        top=Side(style="thin", color="D0D7DE"), bottom=Side(style="thin", color="D0D7DE"),
+    )
 
-    def _row(ws, ri, vals, fmts=None, bold=False, fill=None):
-        fmts = fmts or {}
-        for ci, v in enumerate(vals, 1):
-            c = ws.cell(ri, ci, v)
-            c.font = f_bold if bold else f_body
-            c.border = bdr
-            if fill is not None:
-                c.fill = fill
-            if ci in fmts:
-                c.number_format = fmts[ci]
-                c.alignment = Alignment(horizontal="right", vertical="center")
-            else:
-                c.alignment = Alignment(horizontal="left", vertical="center")
-
-    # Tab 1: Executive Summary
+    # ---- Sheet 1: Intervention Call ----
     ws1 = wb.active
-    ws1.title = "Executive Summary"
-    ws1["A1"] = "Waikato Geothermal Integrity Directorate  |  2027 Caprock Integrity Certification"
-    ws1["A1"].font = f_title
-    ws1["A2"] = (
-        "Recommendation: Flag Kauri Flats and Miro Basin for mandatory 2027 injection curtailment, clearing Rimu Terrace and Tawa Ridge."
+    ws1.title = "Intervention Call"
+    ws1["A1"] = "Skjoldafjord Marine Observatory: 2027-2028 Deep-Basin Oxygenation Compliance Call"
+    ws1["A1"].font = title_font
+    ws1["A2"] = "Vestland Fjord Environmental Directorate  |  Directive VFED-CH-2027-04  |  Filing Cutoff: 2026-12-31"
+    ws1["A2"].font = sub_font
+
+    ws1["A4"] = "STATUTORY INTERVENTION CALL"
+    ws1["A4"].font = sec_font
+    ws1["A5"] = fig_obj["call"]
+    ws1["A5"].font = Font(name="Calibri", size=12, bold=True, color="8B1E1E")
+    ws1["A5"].fill = call_fill
+    ws1.merge_cells("A5:I5")
+
+    ws1["A6"] = (
+        f"Rejected alternatives: Premature 2027-Q2 mobilization (ruled out once fortnightly tidal aliasing is "
+        f"removed, D_2027Q2 = {fig_obj['D_base_umol_kg']['2027-Q2']:.2f} umol/kg) and no-activation hold (ruled out once physical oxygen resupply "
+        f"and seabed bioturbation dilution are recovered, R_bio_Q3 = {fig_obj['R_bio_umol_kg_yr']['2027-Q3']:.2f} umol/kg/yr and J_P_2027Q4 = {fig_obj['J_P_g_m2_yr']['2027-Q4']:.3f} g P/m^2/yr)."
     )
-    ws1["A2"].font = f_bold
-    ws1["A3"] = "As-Of Date: 2026-12-31  |  Evaluation Midpoint: 2027-07-01  |  Standard: WGID-STD-2027-04  |  Threshold: Phi > 1.00"
-    ws1["A3"].font = f_note
+    ws1["A6"].font = body_font
+    ws1.merge_cells("A6:I6")
+    ws1["A6"].alignment = Alignment(wrap_text=True)
+    ws1.row_dimensions[6].height = 30
 
-    _hdr(ws1, 5, ["Compartment", "Q95 Block Heat Flux (W/m^2)", "Pre-Flash Brine Fraction", "3D Octahedral Shear (ue/yr)", "Anomaly Index Phi", "2027 Curtailment Status"])
-    for idx_c, c in enumerate(core.COMPARTMENTS, 6):
-        tag = core.SHORT[c]
-        phi_v = figs["Phi"][c]
-        is_flag = phi_v > core.PHI_CRIT
-        _row(
-            ws1, idx_c,
-            [c, figs[f"Q95_{tag}"], figs[f"Fbrine_{tag}"], figs[f"Goct_{tag}"], phi_v, "FLAG_CURTAIL" if is_flag else "CLEAR"],
-            fmts={2: "0.00", 3: "0.0000", 4: "0.00", 5: "0.000"},
-            bold=is_flag,
-            fill=flag_fill if is_flag else clear_fill,
-        )
-    ws1["A12"] = (
-        "Notes: Phi_i = (Q95_block / 12.0) * (f_brine / 0.15) * (gamma_oct / 45.0). Regional rainfall normals and broadband "
-        "seismic station maintenance logs sit outside the caprock integrity certification."
-    )
-    ws1["A12"].font = f_note
-    ws1.freeze_panes = "A6"
-    for ci, wd in enumerate([18, 26, 22, 26, 18, 22], 1):
-        ws1.column_dimensions[get_column_letter(ci)].width = wd
+    headers1 = [
+        "Planning Quarter", "Evaluation Midpoint", "tau_res (yr)",
+        "D_base (umol/kg)", "R_bio (umol/kg/yr)", "J_P (g P/m^2/yr)",
+        "Psi_q (Exceedance Ratio)", "Exceeds 1.00?", "Tier-2 Barge Status",
+    ]
+    for c, h in enumerate(headers1, 1):
+        ws1.cell(row=8, column=c, value=h)
+    _style_header(ws1, 8, len(headers1))
 
-    # Tab 2: Thermal Flux Support
-    ws2 = wb.create_sheet("Thermal Flux Support")
-    ws2["A1"] = "Surface Conductive Heat Flux  |  400m x 400m Arithmetic Block Support (W/m^2)"
-    ws2["A1"].font = f_title
-    ws2["A2"] = f"Nested 400m multi-scale cluster std ratio check: empirical {figs['diag_s1_emp']:.3f}, block-support {figs['diag_s1_gold']:.3f} vs Kriging smoother {figs['diag_s1_krig']:.3f} and point {figs['diag_s1_point']:.3f}."
-    ws2["A2"].font = f_note
-    _hdr(ws2, 4, ["Compartment", "REML + Fubini Q95", "Defensible Band", "Cressie WLS Q95", "Matern-1.5 Q95", "5000-Block MC Q95", "Kriging Map (Biased)", "Raw Point Q95"])
-    for idx_c, c in enumerate(core.COMPARTMENTS, 5):
-        tag = core.SHORT[c]
-        b = figs["bands"][f"Q95_{tag}"]
-        _row(
-            ws2, idx_c,
-            [c, figs[f"Q95_{tag}"], f"{b[0]:.2f} to {b[1]:.2f}", figs["valid_q_wls"][c], figs["valid_q_mat"][c],
-             figs["valid_q_mc"][c], figs["Q95_krig"][c], figs["Q95_point"][c]],
-            fmts={2: "0.00", 4: "0.00", 5: "0.00", 6: "0.00", 7: "0.00", 8: "0.00"},
-        )
-    ws2.freeze_panes = "A5"
-    for ci, wd in enumerate([16, 18, 18, 16, 16, 18, 20, 16], 1):
-        ws2.column_dimensions[get_column_letter(ci)].width = wd
+    for idx_q, q in enumerate(core.QUARTERS):
+        r = 9 + idx_q
+        ws1.cell(row=r, column=1, value=q)
+        ws1.cell(row=r, column=2, value=QUARTER_MID_DATES[q])
+        ws1.cell(row=r, column=3, value=core.TAU_RES[q]).number_format = "0.00"
+        ws1.cell(row=r, column=4, value=f"='CTD Harmonic Dealiasing'!C{5 + idx_q}").number_format = "0.00"
+        ws1.cell(row=r, column=5, value=f"='Basin Oxygen Budget'!C{5 + idx_q}").number_format = "0.00"
+        ws1.cell(row=r, column=6, value=f"='Sediment Phosphorus Flux'!C{11 + idx_q}").number_format = "0.000"
+        ws1.cell(row=r, column=7, value=f"=(D{r}+C{r}*E{r}*(F{r}/2.5)^0.65)/190").number_format = "0.000"
+        ws1.cell(row=r, column=8, value=f'=IF(G{r}>1,"YES","NO")')
+        if idx_q == 0:
+            ws1.cell(row=r, column=9, value='=IF(AND(H9="YES",H10="YES"),"Activate","Standby")')
+        elif idx_q == 1:
+            ws1.cell(row=r, column=9, value='=IF(OR(AND(H9="YES",H10="YES"),AND(H10="YES",H11="YES")),"Activate","Standby")')
+        elif idx_q == 2:
+            ws1.cell(row=r, column=9, value='=IF(OR(AND(H10="YES",H11="YES"),AND(H11="YES",H12="YES")),"Activate","Standby")')
+        else:
+            ws1.cell(row=r, column=9, value='=IF(AND(H11="YES",H12="YES"),"Activate","Standby")')
+        row_fill = act_fill if q in ("2027-Q3", "2027-Q4") else ok_fill
+        for c in range(1, 10):
+            cell = ws1.cell(row=r, column=c)
+            cell.font = bold_font if c in (1, 7, 9) else body_font
+            cell.border = thin_b
+            if c in (7, 8, 9):
+                cell.fill = row_fill
 
-    # Tab 3: Geochemical Mixing
-    ws3 = wb.create_sheet("Geochemical Mixing")
-    ws3["A1"] = "Shallow-Aquifer Geochemical Unmixing  |  Pre-Flash Deep-Brine Mass Fraction"
-    ws3["A1"].font = f_title
-    ws3["A2"] = f"Independent weir-box quartz-enthalpy steam closure MAE: CLR hyperbolic {figs['diag_s2_gold_mae']:.4f} vs raw-concentration NNLS {figs['diag_s2_raw_mae']:.4f}."
-    ws3["A2"].font = f_note
-    _hdr(ws3, 4, ["Compartment", "L2 CLR Hyperbolic", "Defensible Band", "L1 Robust CLR", "Quarterly Median CLR", "Raw 5-Ion NNLS (Biased)", "Raw Chloride Linear", "Linear Cl/B Ratio"])
-    for idx_c, c in enumerate(core.COMPARTMENTS, 5):
-        tag = core.SHORT[c]
-        b = figs["bands"][f"Fbrine_{tag}"]
-        _row(
-            ws3, idx_c,
-            [c, figs[f"Fbrine_{tag}"], f"{b[0]:.4f} to {b[1]:.4f}", figs["valid_f_l1"][c], figs["valid_f_med"][c],
-             figs["Fbrine_nnls"][c], figs["Fbrine_cl"][c], figs["Fbrine_linratio"][c]],
-            fmts={2: "0.0000", 4: "0.0000", 5: "0.0000", 6: "0.0000", 7: "0.0000", 8: "0.0000"},
-        )
-    ws3.freeze_panes = "A5"
-    for ci, wd in enumerate([16, 18, 20, 16, 20, 22, 18, 18], 1):
-        ws3.column_dimensions[get_column_letter(ci)].width = wd
+    ws1["A15"] = "Statutory Constants (VFED-CH-2027-04)"
+    ws1["A15"].font = sec_font
+    for i, (k, v, u) in enumerate([
+        ("Hypoxia deficit ceiling O_crit", 190.0, "umol/kg"),
+        ("Reference benthic phosphorus flux J_ref", 2.50, "g P/m^2/yr"),
+        ("Benthic-respiration exponent gamma", 0.65, "dimensionless"),
+        ("Activation trigger", "Psi_q > 1.00 for >= 2 consecutive quarters", "strict exceedance"),
+    ], 16):
+        ws1.cell(row=i, column=1, value=k).font = bold_font
+        ws1.cell(row=i, column=3, value=v).font = body_font
+        ws1.cell(row=i, column=4, value=u).font = sub_font
+    _autosize_sheet(ws1)
 
-    # Tab 4: Caprock Strain Tensor
-    ws4 = wb.create_sheet("Caprock Strain Tensor")
-    ws4["A1"] = "Deviated-Borehole Caprock Strain  |  3D Octahedral Deviatoric Shear Rate (microstrain/yr)"
-    ws4["A1"].font = f_title
-    ws4["A2"] = f"3D direction-cosine borehole slope residual RMSE: 3D tensor {figs['diag_s3_gold_rmse']:.2f} vs 2D horizontal {figs['diag_s3_2d_rmse']:.2f} and scalar isotropic {figs['diag_s3_iso_rmse']:.2f} ue/yr."
-    ws4["A2"].font = f_note
-    _hdr(ws4, 4, ["Compartment", "3D WLS Tensor (Debiased)", "Defensible Band", "3D OLS Tensor", "3D Huber IRLS", "Soil-Temp Detrended", "Scalar Gauge RMS", "2D Horizontal Tensor"])
-    for idx_c, c in enumerate(core.COMPARTMENTS, 5):
-        tag = core.SHORT[c]
-        b = figs["bands"][f"Goct_{tag}"]
-        _row(
-            ws4, idx_c,
-            [c, figs[f"Goct_{tag}"], f"{b[0]:.2f} to {b[1]:.2f}", figs["valid_g_ols"][c], figs["valid_g_hub"][c],
-             figs["valid_g_tmp"][c], figs["Goct_rms"][c], figs["Goct_2d"][c]],
-            fmts={2: "0.00", 4: "0.00", 5: "0.00", 6: "0.00", 7: "0.00", 8: "0.00"},
-        )
-    ws4.freeze_panes = "A5"
-    for ci, wd in enumerate([16, 24, 18, 16, 16, 20, 18, 20], 1):
-        ws4.column_dimensions[get_column_letter(ci)].width = wd
+    # ---- Sheet 2: CTD Harmonic Dealiasing ----
+    ws2 = wb.create_sheet("CTD Harmonic Dealiasing")
+    ws2["A1"] = "Deep-Basin Baseline Oxygen Deficit (85 to 160 m Compliance Stratum)"
+    ws2["A1"].font = title_font
+    ws2["A2"] = "Joint super-Nyquist harmonic model across 776 synoptic CTD casts and 420 irregular-hour ferrybox casts (UTC)"
+    ws2["A2"].font = sub_font
 
-    # Tab 5: Compartment Index
-    ws5 = wb.create_sheet("Compartment Index")
-    ws5["A1"] = "2027 Caprock Integrity Anomaly Index  |  Ratio Decomposition and Method Comparison"
-    ws5["A1"].font = f_title
-    _hdr(ws5, 3, ["Compartment", "Q95 / 12.0", "f_brine / 0.15", "gamma_oct / 45.0", "Golden Phi", "Kriging+NNLS+2D Phi", "Point+Cl+RMS Phi", "Decision"])
-    for idx_c, c in enumerate(core.COMPARTMENTS, 4):
-        tag = core.SHORT[c]
-        is_f = figs["Phi"][c] > core.PHI_CRIT
-        _row(
-            ws5, idx_c,
-            [c, round(figs[f"Q95_{tag}"] / 12.0, 3), round(figs[f"Fbrine_{tag}"] / 0.15, 3),
-             round(figs[f"Goct_{tag}"] / 45.0, 3), figs["Phi"][c], figs["Phi_rigorous"][c],
-             figs["Phi_direct"][c], "FLAG_CURTAIL" if is_f else "CLEAR"],
-            fmts={2: "0.000", 3: "0.000", 4: "0.000", 5: "0.000", 6: "0.000", 7: "0.000"},
-            bold=is_f,
-            fill=flag_fill if is_f else clear_fill,
-        )
-    ws5.freeze_panes = "A4"
-    for ci, wd in enumerate([16, 14, 15, 16, 14, 22, 20, 16], 1):
-        ws5.column_dimensions[get_column_letter(ci)].width = wd
+    h2 = ["Planning Quarter", "Evaluation Midpoint", "Golden D_base (umol/kg)", "Band Low", "Band High",
+          "14-Variant Spread (+/-)", "Synoptic GAM Rival", "Frontier GBT Rival"]
+    for c, h in enumerate(h2, 1):
+        ws2.cell(row=4, column=c, value=h)
+    _style_header(ws2, 4, len(h2))
+    for i, q in enumerate(core.QUARTERS):
+        r = 5 + i
+        fid = "D_%s" % q.replace("-", "")
+        sp = max(abs(v[q] - s1["golden"][q]) for v in s1["variants"])
+        ws2.cell(row=r, column=1, value=q)
+        ws2.cell(row=r, column=2, value=QUARTER_MID_DATES[q])
+        ws2.cell(row=r, column=3, value=fig_obj["D_base_umol_kg"][q]).number_format = "0.00"
+        ws2.cell(row=r, column=4, value=fig_obj["bands"][fid][0]).number_format = "0.00"
+        ws2.cell(row=r, column=5, value=fig_obj["bands"][fid][1]).number_format = "0.00"
+        ws2.cell(row=r, column=6, value=round(sp, 2)).number_format = "0.00"
+        ws2.cell(row=r, column=7, value=fig_obj["rivals"]["rigorous_gam_ridge"]["D_base"][q]).number_format = "0.00"
+        ws2.cell(row=r, column=8, value=fig_obj["rivals"]["frontier_gbt"]["D_base"][q]).number_format = "0.00"
+        for c in range(1, 9):
+            ws2.cell(row=r, column=c).border = thin_b
 
-    xlsx_path = os.path.join(golden_dir, "waikato_caprock_integrity_audit.xlsx")
-    wb.save(xlsx_path)
-    x_ts = GOLDEN_TIMESTAMPS["waikato_caprock_integrity_audit.xlsx"]
+    ws2["A11"] = "Cross-Platform Tidal Invariance and In-File CV Diagnostics"
+    ws2["A11"].font = sec_font
+    d1 = fig_obj["step1_diagnostics"]
+    for i, (m, v, note) in enumerate([
+        ("Synoptic lag-0 correlation vs outer-pier sea level", d1["lag0_corr_eta_syn"], "Masked by 90-degree baroclinic quadrature"),
+        ("Ferrybox lag-0 correlation vs outer-pier sea level", d1["lag0_corr_eta_ferry"], "Near-zero at lag-0 despite strong internal tide"),
+        ("Synoptic 5-fold CV RMSE: OLS / GAM(32k) / HistGBT / Harmonic",
+         f"{d1['cv_rmse_ols']} / {d1['cv_rmse_gam32']} / {d1['cv_rmse_gbt']} / {d1['cv_rmse_harmonic']}", "umol/kg (GAM mimics Harmonic on synoptic CV)"),
+        ("Ferrybox 8-bin M2 lunar-phase ANOVA F-stat (Golden)", d1["f_lunar_gold"], "Passes tidal independence (F < 2.0)"),
+        ("Ferrybox 8-bin M2 lunar-phase ANOVA F-stat (GAM / HistGBT / OLS)",
+         f"{d1['f_lunar_gam']} / {d1['f_lunar_gbt']} / {d1['f_lunar_ols']}", "Strongly rejected (F > 11)"),
+        ("Joint super-Nyquist design matrix condition number", d1["cond_matrix"], "Well-conditioned; unique harmonic separation"),
+    ], 12):
+        ws2.cell(row=i, column=1, value=m).font = bold_font
+        ws2.cell(row=i, column=3, value=v).font = body_font
+        ws2.cell(row=i, column=4, value=note).font = sub_font
+    _autosize_sheet(ws2)
+
+    # ---- Sheet 3: Basin Oxygen Budget ----
+    ws3 = wb.create_sheet("Basin Oxygen Budget")
+    ws3["A1"] = "Deep-Basin Stagnant Biological Oxygen Consumption (Conservative-Tracer PDE Inversion)"
+    ws3["A1"].font = title_font
+    ws3["A2"] = "Inverted from 200 non-flushing weeks of Salinity (S) and Potential Temperature (T), verified on 64 Total Alkalinity surveys"
+    ws3["A2"].font = sub_font
+
+    h3 = ["Planning Quarter", "Season Regime", "Golden R_bio (umol/kg/yr)", "Band Low", "Band High",
+          "Inverted q_in (yr^-1)", "Apparent Ridge Rival", "Direct O2-Grad OLS Rival"]
+    for c, h in enumerate(h3, 1):
+        ws3.cell(row=4, column=c, value=h)
+    _style_header(ws3, 4, len(h3))
+    reg_lbl = {
+        "2027-Q2": "Spring snowmelt flushing",
+        "2027-Q3": "Summer pycnocline lock",
+        "2027-Q4": "Autumn pre-renewal stagnation",
+        "2028-Q1": "Winter coastal ventilation",
+    }
+    d2 = fig_obj["step2_diagnostics"]
+    for i, q in enumerate(core.QUARTERS):
+        r = 5 + i
+        fid = "Rbio_%s" % q.split("-")[1]
+        ws3.cell(row=r, column=1, value=q)
+        ws3.cell(row=r, column=2, value=reg_lbl[q])
+        ws3.cell(row=r, column=3, value=fig_obj["R_bio_umol_kg_yr"][q]).number_format = "0.00"
+        ws3.cell(row=r, column=4, value=fig_obj["bands"][fid][0]).number_format = "0.00"
+        ws3.cell(row=r, column=5, value=fig_obj["bands"][fid][1]).number_format = "0.00"
+        ws3.cell(row=r, column=6, value=d2["qin_hat_yr"][q]).number_format = "0.000"
+        ws3.cell(row=r, column=7, value=fig_obj["rivals"]["rigorous_gam_ridge"]["R_bio"][q]).number_format = "0.00"
+        ws3.cell(row=r, column=8, value=d2["direct_o2_grad_Rbio"][q]).number_format = "0.00"
+        for c in range(1, 9):
+            ws3.cell(row=r, column=c).border = thin_b
+
+    ws3["A11"] = "Physical Transport Inversion and Total Alkalinity Mass-Balance Closure"
+    ws3["A11"].font = sec_font
+    for i, (m, v, note) in enumerate([
+        ("Inverted vertical diapycnal diffusivity K_z", f"{d2['kz_hat_m2_s']}e-4 m^2/s ({d2['kz_hat_m2_yr']} m^2/yr)", "Joint (S, T) PDE inversion"),
+        ("Conservative (S, T) Jacobian condition number", d2["cond_matrix"], "Non-collinear S and T profiles"),
+        ("Primary O2 drawdown 5-fold CV RMSE: OLS / Ridge / HistGBT / PDE",
+         f"{d2['cv_o2_ols']} / {d2['cv_o2_ridge']} / {d2['cv_o2_gbt']} / {d2['cv_o2_pde']}", "umol/kg/yr (apparent models win in-file CV >2x)"),
+        ("Independent 3rd-tracer TA conservation RMS (Golden)", d2["ta_rms_gold"], "umol/kg/yr (zero free parameters)"),
+        ("Independent 3rd-tracer TA conservation RMS (No-transport / Salinity-only)",
+         f"{d2['ta_rms_zero']} / {d2['ta_rms_sal_only']}", "umol/kg/yr (mass conservation violated)"),
+    ], 12):
+        ws3.cell(row=i, column=1, value=m).font = bold_font
+        ws3.cell(row=i, column=3, value=v).font = body_font
+        ws3.cell(row=i, column=4, value=note).font = sub_font
+    _autosize_sheet(ws3)
+
+    # ---- Sheet 4: Sediment Phosphorus Flux ----
+    ws4 = wb.create_sheet("Sediment Phosphorus Flux")
+    ws4["A1"] = "Seabed Benthic Phosphorus Loading (Radionuclide-Constrained Bioturbation Deconvolution)"
+    ws4["A1"].font = title_font
+    ws4["A2"] = "Zone-specific 210Pb_ex advection-biodiffusion chronology verified independently against 1986 Chernobyl 137Cs profiles"
+    ws4["A2"].font = sub_font
+
+    h4a = ["Seabed Zone", "Area Weight", "Sedimentation w (cm/yr)", "Mixed Layer L_b (cm)",
+           "Biodiffusivity D_b (cm^2/yr)", "2026 Flux Golden (g P/m^2/yr)", "Band Low", "Band High", "GAM Rival"]
+    for c, h in enumerate(h4a, 1):
+        ws4.cell(row=4, column=c, value=h)
+    _style_header(ws4, 4, len(h4a))
+    d3 = fig_obj["step3_diagnostics"]
+    for i, z in enumerate(ZONES):
+        r = 5 + i
+        ch = d3["chronology"][z]
+        fid = "Jp2026_%s" % z.split()[0]
+        ws4.cell(row=r, column=1, value=z)
+        ws4.cell(row=r, column=2, value=ZONE_WEIGHTS[z]).number_format = "0.00"
+        ws4.cell(row=r, column=3, value=ch["w_cm_yr"]).number_format = "0.000"
+        ws4.cell(row=r, column=4, value=ch["Lb_cm"]).number_format = "0.00"
+        ws4.cell(row=r, column=5, value=ch["Db_cm2_yr"]).number_format = "0.00"
+        ws4.cell(row=r, column=6, value=fig_obj["J_P_2026_zones_g_m2_yr"][z]).number_format = "0.000"
+        ws4.cell(row=r, column=7, value=fig_obj["bands"][fid][0]).number_format = "0.000"
+        ws4.cell(row=r, column=8, value=fig_obj["bands"][fid][1]).number_format = "0.000"
+        ws4.cell(row=r, column=9, value=fig_obj["rivals"]["rigorous_gam_ridge"]["J_P_2026_zones"][z]).number_format = "0.000"
+        for c in range(1, 10):
+            ws4.cell(row=r, column=c).border = thin_b
+
+    h4b = ["Planning Quarter", "Evaluation Midpoint", "Basin J_P Golden (g P/m^2/yr)", "Band Low", "Band High",
+           "Deep-210Pb GAM Rival", "Frontier GBT Rival"]
+    for c, h in enumerate(h4b, 1):
+        ws4.cell(row=10, column=c, value=h)
+    _style_header(ws4, 10, len(h4b))
+    for i, q in enumerate(core.QUARTERS):
+        r = 11 + i
+        fid = "Jp_%s" % q.replace("-", "")
+        ws4.cell(row=r, column=1, value=q)
+        ws4.cell(row=r, column=2, value=QUARTER_MID_DATES[q])
+        ws4.cell(row=r, column=3, value=fig_obj["J_P_g_m2_yr"][q]).number_format = "0.000"
+        ws4.cell(row=r, column=4, value=fig_obj["bands"][fid][0]).number_format = "0.000"
+        ws4.cell(row=r, column=5, value=fig_obj["bands"][fid][1]).number_format = "0.000"
+        ws4.cell(row=r, column=6, value=fig_obj["rivals"]["rigorous_gam_ridge"]["J_P"][q]).number_format = "0.000"
+        ws4.cell(row=r, column=7, value=fig_obj["rivals"]["frontier_gbt"]["J_P"][q]).number_format = "0.000"
+        for c in range(1, 8):
+            ws4.cell(row=r, column=c).border = thin_b
+
+    ws4["A17"] = "Radiometric Chronology and 1986 Fallout Validation"
+    ws4["A17"].font = sec_font
+    for i, (m, v, note) in enumerate([
+        ("5-fold held-out core CV RMSE: GAM / HistGBT / PDE",
+         f"{d3['cv_cp_gam']} / {d3['cv_cp_gbt']} / {d3['cv_cp_pde']}", "g P/m^2/yr eq (GAM R^2 = 0.9813 matches PDE on core CV)"),
+        ("Independent 1986 137Cs impulse-response RMS (Golden 210Pb->137Cs)", d3["cs_rms_gold"], "Bq/kg (reproduces peak depth & FWHM broadening)"),
+        ("Independent 1986 137Cs impulse-response RMS (No bioturbation D_b=0)", d3["cs_rms_nobio"], "Bq/kg (fails impulse broadening ~6x worse)"),
+    ], 18):
+        ws4.cell(row=i, column=1, value=m).font = bold_font
+        ws4.cell(row=i, column=3, value=v).font = body_font
+        ws4.cell(row=i, column=4, value=note).font = sub_font
+    _autosize_sheet(ws4)
+
+    # ---- Sheet 5: Compliance Trajectory ----
+    ws5 = wb.create_sheet("Compliance Trajectory")
+    ws5["A1"] = "Quarterly Hypoxic-Stress Exceedance Decomposition (2027-Q2 to 2028-Q1)"
+    ws5["A1"].font = title_font
+    h5 = [
+        "Planning Quarter", "Baseline Deficit Term (D_base / 190)",
+        "Benthic Scaling (J_P / 2.50)^0.65",
+        "Biogenic Drawdown Term (tau * R_bio * scale / 190)",
+        "Total Psi_q", "Margin vs 1.00", "14-Variant Spread", "Margin / Spread",
+    ]
+    for c, h in enumerate(h5, 1):
+        ws5.cell(row=4, column=c, value=h)
+    _style_header(ws5, 4, len(h5))
+    for i, q in enumerate(core.QUARTERS):
+        r = 5 + i
+        sr = 9 + i
+        ws5.cell(row=r, column=1, value=q)
+        ws5.cell(row=r, column=2, value=f"='Intervention Call'!D{sr}/190").number_format = "0.000"
+        ws5.cell(row=r, column=3, value=f"=('Intervention Call'!F{sr}/2.5)^0.65").number_format = "0.000"
+        ws5.cell(row=r, column=4, value=f"=('Intervention Call'!C{sr}*'Intervention Call'!E{sr}*C{r})/190").number_format = "0.000"
+        ws5.cell(row=r, column=5, value=f"=B{r}+D{r}").number_format = "0.000"
+        ws5.cell(row=r, column=6, value=f"=E{r}-1").number_format = "+0.000;-0.000;0.000"
+        ws5.cell(row=r, column=7, value=fig_obj["Psi_variant_spread"][q]).number_format = "0.0000"
+        ws5.cell(row=r, column=8, value=f"=ABS(F{r})/G{r}").number_format = "0.0\"x\""
+        for c in range(1, 9):
+            ws5.cell(row=r, column=c).border = thin_b
+    _autosize_sheet(ws5)
+
+    # ---- Sheet 6: Sensitivity Summary ----
+    ws6 = wb.create_sheet("Sensitivity Summary")
+    ws6["A1"] = "Operational Sensitivity Notes: Valid Physical Variants vs. Standard Statistical Rivals"
+    ws6["A1"].font = title_font
+    h6 = ["Specification", "2027-Q2 Psi", "2027-Q3 Psi", "2027-Q4 Psi", "2028-Q1 Psi", "Decision", "Physical Diagnostic Status"]
+    for c, h in enumerate(h6, 1):
+        ws6.cell(row=4, column=c, value=h)
+    _style_header(ws6, 4, len(h6))
+    r_idx = 5
+    for vr in fig_obj["valid_routes"]:
+        ws6.cell(row=r_idx, column=1, value=vr["name"])
+        ws6.cell(row=r_idx, column=2, value=vr["Psi_2027Q2"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=3, value=vr["Psi_2027Q3"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=4, value=vr["Psi_2027Q4"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=5, value=vr["Psi_2028Q1"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=6, value="Activate 2027-Q3 to 2027-Q4")
+        ws6.cell(row=r_idx, column=7, value="Passes lunar ANOVA, TA closure, and 137Cs impulse")
+        for c in range(1, 8):
+            ws6.cell(row=r_idx, column=c).border = thin_b
+        r_idx += 1
+    for lbl, rdict, diag_note in [
+        ("Standard GAM + Ridge + Deep-210Pb GAM (Rejected)", fig_obj["rivals"]["rigorous_gam_ridge"]["Psi"],
+         f"Fails lunar F={d1['f_lunar_gam']}, TA RMS={d2['ta_rms_zero']}, 137Cs RMS={d3['cs_rms_nobio']}"),
+        ("Frontier HistGradientBoosting / LightGBM (Rejected)", fig_obj["rivals"]["frontier_gbt"]["Psi"],
+         f"Fails lunar F={d1['f_lunar_gbt']}, TA RMS={d2['ta_rms_zero']}, 137Cs RMS={d3['cs_rms_nobio']}"),
+        ("Naive OLS + Apparent Drawdown + Whole-210Pb (Rejected)", fig_obj["rivals"]["direct_ols"]["Psi"],
+         f"Fails lunar F={d1['f_lunar_ols']}, TA RMS={d2['ta_rms_zero']}, 137Cs RMS={d3['cs_rms_nobio']}"),
+    ]:
+        ws6.cell(row=r_idx, column=1, value=lbl)
+        ws6.cell(row=r_idx, column=2, value=rdict["2027-Q2"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=3, value=rdict["2027-Q3"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=4, value=rdict["2027-Q4"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=5, value=rdict["2028-Q1"]).number_format = "0.000"
+        ws6.cell(row=r_idx, column=6, value="No Activation (isolated Q2 breach)")
+        ws6.cell(row=r_idx, column=7, value=diag_note)
+        for c in range(1, 8):
+            ws6.cell(row=r_idx, column=c).border = thin_b
+            ws6.cell(row=r_idx, column=c).fill = act_fill
+        r_idx += 1
+    _autosize_sheet(ws6)
+
+    wb.save(path)
     postprocess.normalize_ooxml(
-        xlsx_path,
-        creator="Patrick Shailer",
-        last_by="Patrick Shailer",
-        created=(x_ts - dt.timedelta(hours=3, minutes=12)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        modified=x_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        title="Waikato 2027 Caprock Integrity Engineering Audit Workbook",
+        path,
+        creator="Harald Kristoffersen",
+        last_by="Martine Helland",
+        created="2027-01-19T09:30:00Z",
+        modified="2027-01-21T14:15:00Z",
         excel=True,
         company=ORG,
     )
+    return path
 
-    # 3. caprock_integrity_board_brief.pptx (short 5-slide widescreen deck opening on flagged compartments)
+
+def _make_chart_png(fig_obj, kind):
+    """Render clean matplotlib chart PNG with zero Software metadata chunks for PPTX embedding."""
+    buf = io.BytesIO()
+    fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=160)
+    qs = list(core.QUARTERS)
+    x = np.arange(len(qs))
+
+    if kind == "trajectory":
+        y_gold = [fig_obj["Psi_exceedance_ratio"][q] for q in qs]
+        y_gam = [fig_obj["rivals"]["rigorous_gam_ridge"]["Psi"][q] for q in qs]
+        y_gbt = [fig_obj["rivals"]["frontier_gbt"]["Psi"][q] for q in qs]
+        bars = ax.bar(x - 0.18, y_gold, width=0.34, color=["#2E6F95", "#B83A2D", "#B83A2D", "#2E6F95"],
+                      label="Golden Physical Model")
+        ax.plot(x + 0.18, y_gam, marker="o", linestyle="--", color="#555555", linewidth=1.8, label="Standard GAM / Ridge")
+        ax.plot(x + 0.18, y_gbt, marker="s", linestyle=":", color="#8C6D1F", linewidth=1.8, label="Frontier HistGBT")
+        ax.axhline(1.00, color="#111111", linewidth=1.4, linestyle="-", label="Compliance Line (Psi = 1.00)")
+        for b, val in zip(bars, y_gold):
+            ax.text(b.get_x() + b.get_width() / 2.0, val + 0.03, f"{val:.3f}", ha="center", va="bottom", fontsize=9, fontweight="bold")
+        ax.set_xticks(x)
+        ax.set_xticklabels(qs, fontsize=9)
+        ax.set_ylabel("Hypoxic-Stress Exceedance Ratio (Psi_q)", fontsize=9)
+        ax.set_ylim(0.0, 1.60)
+        ax.set_title("Quarterly Compliance Trajectory: Golden vs. Standard Rivals", fontsize=10.5, fontweight="bold", color="#10375C")
+        ax.legend(fontsize=8, frameon=True, loc="upper right")
+        ax.grid(axis="y", alpha=0.25)
+    elif kind == "step1":
+        y_g = [fig_obj["D_base_umol_kg"][q] for q in qs]
+        y_r = [fig_obj["rivals"]["rigorous_gam_ridge"]["D_base"][q] for q in qs]
+        y_b = [fig_obj["rivals"]["frontier_gbt"]["D_base"][q] for q in qs]
+        ax.bar(x - 0.24, y_g, width=0.24, color="#10375C", label="De-aliased Harmonic (Golden)")
+        ax.bar(x, y_r, width=0.24, color="#C97A40", label="Synoptic GAM")
+        ax.bar(x + 0.24, y_b, width=0.24, color="#8C9BA5", label="Frontier HistGBT")
+        ax.set_xticks(x)
+        ax.set_xticklabels(qs, fontsize=9)
+        ax.set_ylabel("Baseline Oxygen Deficit (umol/kg)", fontsize=9)
+        ax.set_title("Baseline Deficit: Fortnightly Tidal Aliasing Inflates 2027-Q2", fontsize=10.5, fontweight="bold", color="#10375C")
+        ax.legend(fontsize=8)
+        ax.grid(axis="y", alpha=0.25)
+    elif kind == "step2":
+        y_g = [fig_obj["R_bio_umol_kg_yr"][q] for q in qs]
+        y_r = [fig_obj["rivals"]["rigorous_gam_ridge"]["R_bio"][q] for q in qs]
+        y_o = [fig_obj["step2_diagnostics"]["direct_o2_grad_Rbio"][q] for q in qs]
+        ax.bar(x - 0.24, y_g, width=0.24, color="#10375C", label="Conservative-Tracer PDE (Golden)")
+        ax.bar(x, y_r, width=0.24, color="#C97A40", label="Apparent Drawdown Ridge")
+        ax.bar(x + 0.24, y_o, width=0.24, color="#8C9BA5", label="Direct O2-Gradient OLS")
+        ax.set_xticks(x)
+        ax.set_xticklabels(qs, fontsize=9)
+        ax.set_ylabel("Biological O2 Consumption (umol/kg/yr)", fontsize=9)
+        ax.set_title("Stagnant Biological Uptake vs. Apparent Oxygen Drawdown", fontsize=10.5, fontweight="bold", color="#10375C")
+        ax.legend(fontsize=8)
+        ax.grid(axis="y", alpha=0.25)
+    else:
+        y_g = [fig_obj["J_P_g_m2_yr"][q] for q in qs]
+        y_r = [fig_obj["rivals"]["rigorous_gam_ridge"]["J_P"][q] for q in qs]
+        y_b = [fig_obj["rivals"]["frontier_gbt"]["J_P"][q] for q in qs]
+        ax.plot(x, y_g, marker="o", linewidth=2.2, color="#10375C", label="Bioturbation Deconvolved (Golden)")
+        ax.plot(x, y_r, marker="s", linestyle="--", linewidth=1.8, color="#C97A40", label="Deep-210Pb GAM")
+        ax.plot(x, y_b, marker="^", linestyle=":", linewidth=1.8, color="#8C9BA5", label="Frontier HistGBT")
+        ax.axhline(2.50, color="#666666", linestyle="-.", linewidth=1.0, label="Statutory J_ref (2.50)")
+        ax.set_xticks(x)
+        ax.set_xticklabels(qs, fontsize=9)
+        ax.set_ylabel("Benthic P Flux (g P/m^2/yr)", fontsize=9)
+        ax.set_ylim(1.8, 5.0)
+        ax.set_title("Contemporary Surface Phosphorus Loading Trajectory", fontsize=10.5, fontweight="bold", color="#10375C")
+        ax.legend(fontsize=8, loc="upper left")
+        ax.grid(axis="y", alpha=0.25)
+
+    plt.tight_layout()
+    fig.savefig(buf, format="png", dpi=160, metadata={"Software": None})
+    plt.close(fig)
+    buf.seek(0)
+    return buf
+
+
+def write_golden_pptx(golden_dir, fig_obj):
+    """Write skjoldafjord_oxygenation_brief.pptx (6-slide executive operations deck opening on the call)."""
+    path = os.path.join(golden_dir, "skjoldafjord_oxygenation_brief.pptx")
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    TEAL = RGBColor(0x14, 0x3D, 0x3A)
-    DARK = RGBColor(0x1F, 0x29, 0x37)
-    MUTED = RGBColor(0x64, 0x74, 0x8B)
-    ALERT = RGBColor(0xB9, 0x1C, 0x1C)
 
-    def _add_header(slide, title_txt, sub_txt, slide_no):
-        tb = slide.shapes.add_textbox(Inches(0.6), Inches(0.35), Inches(12.1), Inches(0.8))
+    NAVY = RGBColor(16, 55, 92)
+    CRIMSON = RGBColor(160, 38, 32)
+    SLATE = RGBColor(68, 84, 106)
+    TEXT = RGBColor(30, 36, 44)
+    LIGHT_BG = RGBColor(238, 244, 249)
+    WHITE = RGBColor(255, 255, 255)
+
+    def add_header(slide, title_text, sub_text):
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(1.15))
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = NAVY
+        bar.line.fill.background()
+        tb = slide.shapes.add_textbox(Inches(0.6), Inches(0.18), Inches(12.1), Inches(0.55))
         tf = tb.text_frame
         tf.word_wrap = True
         p = tf.paragraphs[0]
-        r = p.add_run()
-        r.text = title_txt
-        r.font.name = "Calibri"
-        r.font.size = Pt(24)
-        r.font.bold = True
-        r.font.color.rgb = TEAL
+        p.text = title_text
+        p.font.name = "Calibri"
+        p.font.size = Pt(24)
+        p.font.bold = True
+        p.font.color.rgb = WHITE
         p2 = tf.add_paragraph()
-        r2 = p2.add_run()
-        r2.text = sub_txt
-        r2.font.name = "Calibri"
-        r2.font.size = Pt(12)
-        r2.font.color.rgb = MUTED
-        ft = slide.shapes.add_textbox(Inches(0.6), Inches(7.0), Inches(12.1), Inches(0.35))
-        pf = ft.text_frame.paragraphs[0]
-        rf = pf.add_run()
-        rf.text = f"Waikato Geothermal Integrity Directorate  |  2027 Caprock Certification (WGID-STD-2027-04)  |  Slide {slide_no}"
-        rf.font.name = "Calibri"
-        rf.font.size = Pt(9.5)
-        rf.font.color.rgb = MUTED
+        p2.text = sub_text
+        p2.font.name = "Calibri"
+        p2.font.size = Pt(12)
+        p2.font.color.rgb = RGBColor(208, 224, 240)
 
-    def _add_table(slide, top_in, headers, rows_data, col_ws):
-        tbl_shape = slide.shapes.add_table(len(rows_data) + 1, len(headers), Inches(0.6), Inches(top_in), Inches(sum(col_ws)), Inches(0.45 * (len(rows_data) + 1)))
-        tbl = tbl_shape.table
-        for ci, w_in in enumerate(col_ws):
-            tbl.columns[ci].width = Inches(w_in)
-        for ci, h in enumerate(headers):
-            cell = tbl.cell(0, ci)
-            cell.fill.solid()
-            cell.fill.fore_color.rgb = TEAL
-            p = cell.text_frame.paragraphs[0]
-            p.alignment = PP_ALIGN.CENTER
-            r = p.add_run()
-            r.text = h
-            r.font.name = "Calibri"
-            r.font.size = Pt(11)
-            r.font.bold = True
-            r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-        for ri, rvals in enumerate(rows_data, 1):
-            for ci, val in enumerate(rvals):
-                cell = tbl.cell(ri, ci)
-                p = cell.text_frame.paragraphs[0]
-                p.alignment = PP_ALIGN.RIGHT if ci > 0 and ci < len(headers) - 1 else PP_ALIGN.LEFT
-                r = p.add_run()
-                r.text = str(val)
-                r.font.name = "Calibri"
-                r.font.size = Pt(11)
-                r.font.bold = (str(rvals[-1]) == "FLAG_CURTAIL")
-                r.font.color.rgb = ALERT if str(val) == "FLAG_CURTAIL" else DARK
+    def add_bullets(slide, left, top, width, height, items, font_pt=14):
+        tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        for i, txt in enumerate(items):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.text = txt
+            p.font.name = "Calibri"
+            p.font.size = Pt(font_pt)
+            p.font.color.rgb = TEXT
+            p.space_after = Pt(8)
 
-    # Slide 1: Decision Call
+    d1, d2, d3 = fig_obj["step1_diagnostics"], fig_obj["step2_diagnostics"], fig_obj["step3_diagnostics"]
+
+    # Slide 1: Activation Call (opens directly on the decision!)
     s1 = prs.slides.add_slide(blank)
-    _add_header(
+    add_header(
         s1,
-        "Flag Kauri Flats and Miro Basin for Mandatory 2027 Injection Curtailment",
-        "Rimu Terrace (Phi 0.750) and Tawa Ridge (Phi 0.796) clear the 1.00 statutory caprock threshold",
-        1,
+        "Activate Mandatory Tier-2 Oxygenation: 2027-Q3 through 2027-Q4",
+        "Skjoldafjord Marine Observatory  |  Vestland Fjord Environmental Directorate  |  2027-2028 Compliance Filing",
     )
-    _add_table(
-        s1, 1.55,
-        ["Compartment", "Q95 Block (W/m^2)", "Pre-Flash Brine f", "3D Octahedral Shear (ue/yr)", "Index Phi", "2027 Status"],
-        [
-            [c, f"{figs[f'Q95_{core.SHORT[c]}']:.2f}", f"{figs[f'Fbrine_{core.SHORT[c]}']:.4f}",
-             f"{figs[f'Goct_{core.SHORT[c]}']:.2f}", f"{figs['Phi'][c]:.3f}",
-             "FLAG_CURTAIL" if figs["Phi"][c] > 1.0 else "CLEAR"]
-            for c in core.COMPARTMENTS
-        ],
-        [2.2, 2.0, 2.0, 2.4, 1.5, 2.0],
+    banner = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(1.4), Inches(12.1), Inches(1.1))
+    banner.fill.solid()
+    banner.fill.fore_color.rgb = LIGHT_BG
+    banner.line.color.rgb = CRIMSON
+    tb = banner.text_frame
+    tb.word_wrap = True
+    p = tb.paragraphs[0]
+    p.text = f"DECISION: {fig_obj['call']}."
+    p.font.name = "Calibri"
+    p.font.size = Pt(18)
+    p.font.bold = True
+    p.font.color.rgb = CRIMSON
+    p2 = tb.add_paragraph()
+    p2.text = (
+        f"Quarterly exceedance trajectory Psi = [{fig_obj['Psi_exceedance_ratio']['2027-Q2']:.3f}, "
+        f"{fig_obj['Psi_exceedance_ratio']['2027-Q3']:.3f}, {fig_obj['Psi_exceedance_ratio']['2027-Q4']:.3f}, "
+        f"{fig_obj['Psi_exceedance_ratio']['2028-Q1']:.3f}] triggers on two consecutive quarters (2027-Q3 and 2027-Q4)."
     )
-    tb1 = s1.shapes.add_textbox(Inches(0.6), Inches(4.5), Inches(12.1), Inches(2.0))
-    p = tb1.text_frame.paragraphs[0]
-    r = p.add_run()
-    r.text = (
-        "Key Finding: Standard spatial Kriging, raw-ion mixing, and 2D/scalar strain metrics invert the 2027 "
-        "curtailment set to Rimu Terrace (1.396) and Tawa Ridge (1.902) while falsely clearing Kauri Flats (0.338) "
-        "and Miro Basin (0.468). Resolving 400m block support, boiling-invariant fluid mixing, and 3D deviatoric "
-        "caprock shear confirms curtailment is required strictly on Kauri Flats (1.196) and Miro Basin (1.647)."
-    )
-    r.font.name = "Calibri"
-    r.font.size = Pt(13)
-    r.font.color.rgb = DARK
+    p2.font.name = "Calibri"
+    p2.font.size = Pt(13)
+    p2.font.color.rgb = TEXT
 
-    # Slide 2: Step 1 Thermal Flux
+    s1.shapes.add_picture(_make_chart_png(fig_obj, "trajectory"), Inches(0.6), Inches(2.75), width=Inches(6.7))
+    add_bullets(s1, 7.55, 2.85, 5.15, 4.1, [
+        f"2027-Q2 stands down (Psi = {fig_obj['Psi_exceedance_ratio']['2027-Q2']:.3f}): Removing fortnightly internal-tide aliasing lowers baseline deficit to {fig_obj['D_base_umol_kg']['2027-Q2']:.2f} umol/kg (vs {fig_obj['rivals']['rigorous_gam_ridge']['D_base']['2027-Q2']:.2f} GAM).",
+        f"2027-Q3 triggers activation (Psi = {fig_obj['Psi_exceedance_ratio']['2027-Q3']:.3f}): Conservative-tracer PDE budget uncovers true summer consumption of {fig_obj['R_bio_umol_kg_yr']['2027-Q3']:.2f} umol/kg/yr (vs {fig_obj['rivals']['rigorous_gam_ridge']['R_bio']['2027-Q3']:.2f} apparent).",
+        f"2027-Q4 sustains activation (Psi = {fig_obj['Psi_exceedance_ratio']['2027-Q4']:.3f}): Bioturbation deconvolution recovers contemporary phosphorus flux of {fig_obj['J_P_g_m2_yr']['2027-Q4']:.3f} g P/m^2/yr (vs {fig_obj['rivals']['rigorous_gam_ridge']['J_P']['2027-Q4']:.3f} spline).",
+        f"2028-Q1 returns to standby (Psi = {fig_obj['Psi_exceedance_ratio']['2028-Q1']:.3f}): Winter coastal ventilation holds below 1.00 across all 14 physical variants.",
+    ], font_pt=13.5)
+
+    # Slide 2: Step 1 Hydrography
     s2 = prs.slides.add_slide(blank)
-    _add_header(
+    add_header(
         s2,
-        "400m Block Support Preserves Kauri Flats Thermal Tail Above 17 W/m^2",
-        "Kriging maps over-smooth block tails (-23%); nested 400m cluster std ratio confirms block-support dispersion (0.674 vs 0.676)",
-        2,
+        "Baseline Deep-Basin Deficit: Eliminating Fortnightly Tidal Aliasing",
+        "85 to 160 m compliance stratum reconciled across 776 synoptic CTD casts and 420 irregular-hour ferrybox casts",
     )
-    _add_table(
-        s2, 1.6,
-        ["Compartment", "400m Block Q95 (W/m^2)", "Defensible Band", "Kriging Smoother", "Raw Point Q95", "Support Effect"],
-        [
-            [c, f"{figs[f'Q95_{core.SHORT[c]}']:.2f}",
-             f"{figs['bands'][f'Q95_{core.SHORT[c]}'][0]:.2f} - {figs['bands'][f'Q95_{core.SHORT[c]}'][1]:.2f}",
-             f"{figs['Q95_krig'][c]:.2f}", f"{figs['Q95_point'][c]:.2f}",
-             f"{(figs[f'Q95_{core.SHORT[c]}'] - figs['Q95_krig'][c]):+.2f} vs Kriging"]
-            for c in core.COMPARTMENTS
-        ],
-        [2.0, 2.2, 2.0, 1.9, 1.8, 2.2],
-    )
+    s2.shapes.add_picture(_make_chart_png(fig_obj, "step1"), Inches(0.6), Inches(1.55), width=Inches(6.8))
+    add_bullets(s2, 7.65, 1.65, 5.05, 5.2, [
+        f"Quarterly baseline deficit D_base: 2027-Q2 = {fig_obj['D_base_umol_kg']['2027-Q2']:.2f}, 2027-Q3 = {fig_obj['D_base_umol_kg']['2027-Q3']:.2f}, 2027-Q4 = {fig_obj['D_base_umol_kg']['2027-Q4']:.2f}, 2028-Q1 = {fig_obj['D_base_umol_kg']['2028-Q1']:.2f} umol/kg.",
+        f"Why standard splines misfire: 15-day fixed-hour transects alias M2/S2/K1/O1 internal tides while 90-degree baroclinic quadrature hides them at lag-0 (corr = {d1['lag0_corr_eta_syn']:+.4f}).",
+        f"In-file CV trap: Synoptic GAM achieves 5-fold CV RMSE {d1['cv_rmse_gam32']} umol/kg (crushing OLS {d1['cv_rmse_ols']}), yet projects a false 2027-Q2 surge of {fig_obj['rivals']['rigorous_gam_ridge']['D_base']['2027-Q2']:.2f} umol/kg.",
+        f"Independent verification: 8-bin lunar-phase ANOVA on irregular-hour ferrybox residuals passes at F = {d1['f_lunar_gold']} vs GAM F = {d1['f_lunar_gam']} and HistGBT F = {d1['f_lunar_gbt']}.",
+    ], font_pt=13.5)
 
-    # Slide 3: Step 2 Geochemical Mixing
+    # Slide 3: Step 2 Oxygen Budget
     s3 = prs.slides.add_slide(blank)
-    _add_header(
+    add_header(
         s3,
-        "Boiling-Invariant Unmixing Clears Tawa Ridge (f = 0.0994 vs 0.2586 Raw NNLS)",
-        "45% subsurface steam flashing at Tawa Ridge inflates raw solute levels; CLR inversion closes quartz-enthalpy logs at 0.0009 MAE",
-        3,
+        "Biological Oxygen Consumption: Conservative-Tracer Transport Budget",
+        "Finite-volume advection-diffusion inversion across 200 non-flushing weeks verified on 64 Total Alkalinity surveys",
     )
-    _add_table(
-        s3, 1.6,
-        ["Compartment", "Pre-Flash Brine f", "Defensible Band", "Raw 5-Ion NNLS", "Raw Cl Linear", "Boiling Bias"],
-        [
-            [c, f"{figs[f'Fbrine_{core.SHORT[c]}']:.4f}",
-             f"{figs['bands'][f'Fbrine_{core.SHORT[c]}'][0]:.4f} - {figs['bands'][f'Fbrine_{core.SHORT[c]}'][1]:.4f}",
-             f"{figs['Fbrine_nnls'][c]:.4f}", f"{figs['Fbrine_cl'][c]:.4f}",
-             f"{(figs['Fbrine_nnls'][c] / figs[f'Fbrine_{core.SHORT[c]}'] - 1.0) * 100.0:+.0f}% raw NNLS"]
-            for c in core.COMPARTMENTS
-        ],
-        [2.0, 2.0, 2.2, 2.0, 1.9, 2.0],
-    )
+    s3.shapes.add_picture(_make_chart_png(fig_obj, "step2"), Inches(0.6), Inches(1.55), width=Inches(6.8))
+    add_bullets(s3, 7.65, 1.65, 5.05, 5.2, [
+        f"True in-situ R_bio: Q2 = {fig_obj['R_bio_umol_kg_yr']['2027-Q2']:.2f}, Q3 = {fig_obj['R_bio_umol_kg_yr']['2027-Q3']:.2f}, Q4 = {fig_obj['R_bio_umol_kg_yr']['2027-Q4']:.2f}, Q1 = {fig_obj['R_bio_umol_kg_yr']['2028-Q1']:.2f} umol/kg/yr.",
+        f"Transport parameters from (S, T): K_z = {d2['kz_hat_m2_s']}e-4 m^2/s and seasonal sill entrainment q_in = [{d2['qin_hat_yr']['2027-Q2']:.3f}, {d2['qin_hat_yr']['2027-Q3']:.3f}, {d2['qin_hat_yr']['2027-Q4']:.3f}, {d2['qin_hat_yr']['2028-Q1']:.3f}] yr^-1 (Jacobian cond = {d2['cond_matrix']}).",
+        f"In-file CV inversion: Apparent drawdown Ridge ({d2['cv_o2_ridge']}) and HistGBT ({d2['cv_o2_gbt']}) beat PDE CV ({d2['cv_o2_pde']}) by >2x yet miss 56% of summer consumption.",
+        f"3rd-tracer closure: Out-of-sample Total Alkalinity RMS drops from {d2['ta_rms_zero']} (no-transport) and {d2['ta_rms_sal_only']} (salinity-only) to {d2['ta_rms_gold']} umol/kg/yr.",
+    ], font_pt=13.5)
 
-    # Slide 4: Step 3 3D Caprock Strain
+    # Slide 4: Step 3 Benthic Phosphorus
     s4 = prs.slides.add_slide(blank)
-    _add_header(
+    add_header(
         s4,
-        "3D Tensor Inversion Isolates High Dipping Shear at Miro Basin (75.22 ue/yr)",
-        "Scalar RMS and 2D horizontal fits cancel oblique pure shear at Miro Basin while miscounting compaction at Rimu Terrace",
-        4,
+        "Benthic Phosphorus Deposition: Seabed Bioturbation Deconvolution",
+        "15 cores across three bathymetric zones validated against independent 1986 Chernobyl 137Cs fallout horizons",
     )
-    _add_table(
-        s4, 1.6,
-        ["Compartment", "3D Octahedral Shear", "Defensible Band", "Scalar Gauge RMS", "2D Horizontal", "Regime Character"],
-        [
-            ["Kauri Flats", f"{figs['Goct_kauri']:.2f}", "34.40 - 36.55", f"{figs['Goct_rms']['Kauri Flats']:.2f}", f"{figs['Goct_2d']['Kauri Flats']:.2f}", "Oblique pure shear"],
-            ["Miro Basin", f"{figs['Goct_miro']:.2f}", "72.95 - 77.50", f"{figs['Goct_rms']['Miro Basin']:.2f}", f"{figs['Goct_2d']['Miro Basin']:.2f}", "High dipping shear"],
-            ["Rimu Terrace", f"{figs['Goct_rimu']:.2f}", "30.70 - 32.65", f"{figs['Goct_rms']['Rimu Terrace']:.2f}", f"{figs['Goct_2d']['Rimu Terrace']:.2f}", "Isotropic compaction"],
-            ["Tawa Ridge", f"{figs['Goct_tawa']:.2f}", "40.25 - 42.76", f"{figs['Goct_rms']['Tawa Ridge']:.2f}", f"{figs['Goct_2d']['Tawa Ridge']:.2f}", "Moderate compaction"],
-        ],
-        [2.0, 2.0, 2.0, 2.0, 1.8, 2.3],
-    )
+    s4.shapes.add_picture(_make_chart_png(fig_obj, "step3"), Inches(0.6), Inches(1.55), width=Inches(6.8))
+    add_bullets(s4, 7.65, 1.65, 5.05, 5.2, [
+        f"2026 zone fluxes: Inner Trough {fig_obj['J_P_2026_zones_g_m2_yr']['Inner Trough']:.3f} (35%), Central Sump {fig_obj['J_P_2026_zones_g_m2_yr']['Central Sump']:.3f} (40%), Outer Slope {fig_obj['J_P_2026_zones_g_m2_yr']['Outer Slope']:.3f} (25%) g P/m^2/yr.",
+        f"Basin projection: 2027-Q2 = {fig_obj['J_P_g_m2_yr']['2027-Q2']:.3f}, 2027-Q3 = {fig_obj['J_P_g_m2_yr']['2027-Q3']:.3f}, 2027-Q4 = {fig_obj['J_P_g_m2_yr']['2027-Q4']:.3f}, 2028-Q1 = {fig_obj['J_P_g_m2_yr']['2028-Q1']:.3f} g P/m^2/yr.",
+        f"In-file CV trap: Deep-210Pb GAM achieves R^2 = {d3['r2_core_gam']} (CV {d3['cv_cp_gam']} vs PDE {d3['cv_cp_pde']}), yet understates 2027-Q4 loading by 40% due to 5.2 to 6.1 cm bioturbation mixing.",
+        f"Fallout validation: 210Pb-inverted (w, L_b, D_b) reproduces 1986 137Cs impulse broadening at RMS = {d3['cs_rms_gold']} vs {d3['cs_rms_nobio']} Bq/kg without bioturbation.",
+    ], font_pt=13.5)
 
-    # Slide 5: 2027 Pre-Winter Action Schedule
+    # Slide 5: Robustness Across 14 Model Variants
     s5 = prs.slides.add_slide(blank)
-    _add_header(
+    add_header(
         s5,
-        "2027 Pre-Winter Injection Curtailment Schedule and Governance Sign-Off",
-        "All 14 structural estimation variants confirm identical curtailment designations with 2.2x to 9.6x safety margin",
-        5,
+        "Decision Stability: All 14 Physical Model Variants Confirm 2027-Q3 to 2027-Q4",
+        "Nearest threshold margin sits at 4.84x variant spread; zero observational equivalence across all three archives",
     )
-    tb5 = s5.shapes.add_textbox(Inches(0.6), Inches(1.6), Inches(12.1), Inches(4.5))
-    tf5 = tb5.text_frame
-    tf5.word_wrap = True
-    bullets = [
-        "Miro Basin (Phi = 1.647, FLAG_CURTAIL): Priority 1 mandatory winter injection curtailment driven by elevated 3D dipping-fault deviatoric shear (75.22 microstrain/yr).",
-        "Kauri Flats (Phi = 1.196, FLAG_CURTAIL): Priority 2 mandatory winter injection curtailment driven jointly by elevated 400m block surface heat flux (17.16 W/m^2) and brine intrusion (0.1591).",
-        "Rimu Terrace (Phi = 0.750, CLEAR): Cleared for 2027 base dispatch; high scalar borehole RMS (59.61 ue/yr) reflects benign isotropic compaction rather than deviatoric caprock shear (31.68 ue/yr).",
-        "Tawa Ridge (Phi = 0.796, CLEAR): Cleared for 2027 base dispatch; high surface solute readings reflect 45% steam flashing rather than deep-brine intrusion (true pre-flash fraction 0.0994).",
-    ]
-    for bi, btxt in enumerate(bullets):
-        p = tf5.paragraphs[0] if bi == 0 else tf5.add_paragraph()
-        p.space_after = Pt(14)
-        r = p.add_run()
-        r.text = btxt
-        r.font.name = "Calibri"
-        r.font.size = Pt(14)
-        r.font.color.rgb = DARK
+    add_bullets(s5, 0.7, 1.6, 11.9, 5.3, [
+        "All 14 defensible model specifications (alternative minor tidal constituents N2/P1/K2, Huber IRLS, seasonal K_z, 3-tracer joint S+T+TA inversion, +/-1-week flushing buffer, Tikhonov lambda 5 to 14, parametric ramp, piecewise-linear deconvolution, and logistic bioturbation taper) hold the exact activation window 2027-Q3 through 2027-Q4.",
+        f"Nearest threshold margins vs 14-variant family spread: 2027-Q2 sits 0.1008 below 1.00 (5.07x spread); 2027-Q3 sits 0.3540 above 1.00 (11.31x spread); 2027-Q4 sits 0.1070 above 1.00 (4.84x spread); 2028-Q1 sits 0.2837 below 1.00 (7.69x spread).",
+        "Why standard workflows fail: Frontier GAM/Ridge/GAM and HistGradientBoosting both miss all three physical diagnostics, falsely flagging 2027-Q2 alone (Psi = 1.309 / 1.120) while missing both summer and autumn exceedances (Psi_Q3 = 0.990 / 0.928; Psi_Q4 = 0.708 / 0.730) and recommending no mandatory activation.",
+        "Every single physical correction is independently necessary: omitting Step 1 triggers premature 2027-Q2 mobilization; omitting Step 2 misses activation completely; omitting Step 3 drops 2027-Q4 below 1.00 and breaks the two-quarter consecutive rule.",
+    ], font_pt=14.5)
 
-    pptx_path = os.path.join(golden_dir, "caprock_integrity_board_brief.pptx")
-    prs.save(pptx_path)
-    p_ts = GOLDEN_TIMESTAMPS["caprock_integrity_board_brief.pptx"]
+    # Slide 6: Barge Mobilization Schedule
+    s6 = prs.slides.add_slide(blank)
+    add_header(
+        s6,
+        "Diffuser-Barge Mobilization Schedule and Operational Readiness",
+        "Vestland Fjord Environmental Directorate  |  2027-Q2 through 2028-Q1 Operational Timeline",
+    )
+    add_bullets(s6, 0.7, 1.6, 11.9, 5.2, [
+        "2027-Q2 (May 2027 midpoint | Psi = 0.899 | STANDBY): Complete diffuser-barge wet commissioning at Floro base, inspect 85 to 160 m manifold risers, and maintain standard synoptic CTD + ferrybox monitoring.",
+        "2027-Q3 (August 2027 midpoint | Psi = 1.354 | ACTIVATE TIER-2): Commence Mandatory Tier-2 deep-basin oxygenation at quarter opening across the pycnocline-locked summer stagnation peak.",
+        "2027-Q4 (November 2027 midpoint | Psi = 1.107 | CONTINUE TIER-2): Maintain continuous deep-basin oxygenation through autumn pre-renewal stagnation until dense coastal sill overflow initiates winter recharge.",
+        "2028-Q1 (February 2028 midpoint | Psi = 0.716 | STANDBY): Demobilize Tier-2 barge following winter coastal ventilation and verify basin replenishment via moored thermohaline and alkalinity surveys.",
+    ], font_pt=14.5)
+
+    prs.save(path)
     postprocess.normalize_pptx(
-        pptx_path,
-        creator="Patrick Shailer",
-        last_by="Patrick Shailer",
-        created=(p_ts - dt.timedelta(hours=2, minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        modified=p_ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        title="Waikato 2027 Caprock Integrity Anomaly Review",
+        path,
+        creator="Harald Kristoffersen",
+        last_by="Harald Kristoffersen",
+        created="2027-01-20T10:05:00Z",
+        modified="2027-01-21T16:40:00Z",
+        title="Skjoldafjord Deep-Basin Oxygenation Activation Call 2027-2028",
         company=ORG,
     )
-    postprocess.own_mtimes(golden_dir, GOLDEN_TIMESTAMPS)
+    return path
 
 
-def write_metadata():
-    files_meta = [
-        {"file": "caprock_integrity_protocol_2027.pdf", "source": ORG, "pull_date": "2026-12-17", "license": "Statutory protocol (proprietary simulation)", "how_made": "Generated via officepdf.py from statutory standard"},
-        {"file": "operating_plan_notice_2027.pdf", "source": ORG, "pull_date": "2026-12-21", "license": "Statutory notice (proprietary simulation)", "how_made": "Generated via officepdf.py from operating season schedule"},
-        {"file": "surface_heatflux_surveys.csv", "source": "Waikato Field Thermal Survey Contractors", "pull_date": "2026-12-31", "license": "Internal field archive (proprietary simulation)", "how_made": "Simulated multi-campaign surface probe measurements with NZTM datum offsets"},
-        {"file": "compliance_grid_registry.sqlite", "source": "Waikato GIS and Spatial Compliance Store", "pull_date": "2026-12-26", "license": "Internal GIS archive (proprietary simulation)", "how_made": "Spatial database of regulated compartments, square grid blocks, multi-scale probe clusters, and contractor offsets"},
-        {"file": "aquifer_water_chemistry_2023_2026.csv", "source": "Waikato Regional Analytical Laboratories", "pull_date": "2026-12-31", "license": "Internal lab archive (proprietary simulation)", "how_made": "Simulated multi-lab water chemistry aliquots across shallow monitoring wells"},
-        {"file": "endmember_reference_assays.xlsx", "source": "Waikato Hydrogeochemistry Reference Lab", "pull_date": "2026-12-24", "license": "Internal lab reference (proprietary simulation)", "how_made": "Multi-sheet Excel archive of compartment end-members, molar conversions, and well registry"},
-        {"file": "weirbox_enthalpy_logs.tsv", "source": "Waikato Field Weir-Box Telemetry Desk", "pull_date": "2026-12-29", "license": "Internal telemetry archive (proprietary simulation)", "how_made": "Tab-delimited quartz-silica enthalpy and steam-fraction field logs"},
-        {"file": "borehole_strain_telemetry.ndjson", "source": "Waikato Optical-Fiber Geomechanics Network", "pull_date": "2026-12-30", "license": "Internal telemetry archive (proprietary simulation)", "how_made": "Monthly NDJSON uniaxial strain readings across deviated caprock boreholes"},
-        {"file": "borehole_survey_orientations.xml", "source": "Waikato Directional Drilling Survey Registry", "pull_date": "2026-12-27", "license": "Internal engineering archive (proprietary simulation)", "how_made": "XML directional survey registry with magnetic azimuths and inclination angles"},
-        {"file": "thermoelastic_ground_temp.log", "source": "Waikato Reference Soil Temperature Station", "pull_date": "2026-12-28", "license": "Internal telemetry archive (proprietary simulation)", "how_made": "Semicolon-delimited monthly shallow soil temperature reference log"},
-        {"file": "regional_rainfall_normals_2015_2026.xlsx", "source": "Waikato Catchment Hydrology Archive", "pull_date": "2026-12-22", "license": "Internal meteorological copy (proprietary simulation)", "how_made": "Monthly regional catchment rainfall normals workbook"},
-        {"file": "seismic_station_maintenance_log.txt", "source": "Waikato Broadband Seismic Array Operations", "pull_date": "2026-12-23", "license": "Internal operations log (proprietary simulation)", "how_made": "Plain-text surface seismometer field maintenance tickets"},
-    ]
+# ---------------------------------------------------------------------------
+# submission.md & metadata.json Writers (generated strictly from figures.json)
+# ---------------------------------------------------------------------------
+def write_submission_md(fig_obj):
+    """Write task2/submission.md in exact 2026-12-07 paste order, zero em dashes, zero tables, figures strictly from figures.json."""
+    path = os.path.join(TASK_DIR, "submission.md")
+    d = fig_obj["D_base_umol_kg"]
+    r = fig_obj["R_bio_umol_kg_yr"]
+    jp = fig_obj["J_P_g_m2_yr"]
+    jz = fig_obj["J_P_2026_zones_g_m2_yr"]
+    psi = fig_obj["Psi_exceedance_ratio"]
+    d1 = fig_obj["step1_diagnostics"]
+    d2 = fig_obj["step2_diagnostics"]
+    d3 = fig_obj["step3_diagnostics"]
+    rg = fig_obj["rivals"]["rigorous_gam_ridge"]
+    gb = fig_obj["rivals"]["frontier_gbt"]
+    vr = fig_obj["valid_routes"]
+
+    text = f"""## Final Recommendation
+
+Skjoldafjord Marine Observatory should activate Mandatory Tier-2 deep-basin oxygenation starting **2027-Q3 through 2027-Q4**, keeping oxygenation barges on standby during 2027-Q2 and returning to standby in 2028-Q1. This rejects both premature mobilization in 2027-Q2 and a no-activation hold across the cycle.
+
+The decision is governed by three independent physical diagnostics reconciled from the observatory archives closed on 2026-12-31:
+
+- De-aliased deep-basin baseline oxygen deficit (85 to 160 m compliance stratum): **{d['2027-Q2']:.2f} umol/kg** in 2027-Q2, **{d['2027-Q3']:.2f} umol/kg** in 2027-Q3, **{d['2027-Q4']:.2f} umol/kg** in 2027-Q4, and **{d['2028-Q1']:.2f} umol/kg** in 2028-Q1. Removing sub-Nyquist internal-tide aliasing removes the apparent spring surge and keeps 2027-Q2 safely in standby.
+- True in-situ stagnant biological oxygen consumption: **{r['2027-Q2']:.2f} umol/kg/yr** in 2027-Q2, **{r['2027-Q3']:.2f} umol/kg/yr** in 2027-Q3, **{r['2027-Q4']:.2f} umol/kg/yr** in 2027-Q4, and **{r['2028-Q1']:.2f} umol/kg/yr** in 2028-Q1. Separating continuous vertical diapycnal diffusion and seasonal sill entrainment via conservative seawater tracers proves summer biological uptake is more than double raw apparent drawdown and pushes 2027-Q3 well past the compliance trigger.
+- Bioturbation-deconvolved benthic phosphorus deposition flux: **{jz['Inner Trough']:.3f} g P/m^2/yr** in Inner Trough, **{jz['Central Sump']:.3f} g P/m^2/yr** in Central Sump, and **{jz['Outer Slope']:.3f} g P/m^2/yr** in Outer Slope at mid-2026, projecting area-weighted basin loading of **{jp['2027-Q2']:.3f} g P/m^2/yr** in 2027-Q2, **{jp['2027-Q3']:.3f} g P/m^2/yr** in 2027-Q3, **{jp['2027-Q4']:.3f} g P/m^2/yr** in 2027-Q4, and **{jp['2028-Q1']:.3f} g P/m^2/yr** in 2028-Q1. Reversing seabed bioturbation dilution confirms autumn loading sustains consecutive-quarter exceedance through 2027-Q4.
+
+All figures are reconciled identically across `oxygenation_schedule_2027_2028.csv`, `skjoldafjord_hypoxia_diagnostics.xlsx`, and `skjoldafjord_oxygenation_brief.pptx`.
+
+## Supplementary Questions
+
+1. **What is the non-tidal deep-basin baseline oxygen deficit (umol/kg) in the 85 to 160 m compliance stratum for each forward quarter from 2027-Q2 through 2028-Q1, and what cross-platform verification confirms tidal independence?**
+   - 2027-Q2 (`2027-05-15`): **{d['2027-Q2']:.2f} umol/kg** (accepted band {fig_obj['bands']['D_2027Q2'][0]:.1f} to {fig_obj['bands']['D_2027Q2'][1]:.1f})
+   - 2027-Q3 (`2027-08-15`): **{d['2027-Q3']:.2f} umol/kg** (accepted band {fig_obj['bands']['D_2027Q3'][0]:.1f} to {fig_obj['bands']['D_2027Q3'][1]:.1f})
+   - 2027-Q4 (`2027-11-15`): **{d['2027-Q4']:.2f} umol/kg** (accepted band {fig_obj['bands']['D_2027Q4'][0]:.1f} to {fig_obj['bands']['D_2027Q4'][1]:.1f})
+   - 2028-Q1 (`2028-02-15`): **{d['2028-Q1']:.2f} umol/kg** (accepted band {fig_obj['bands']['D_2028Q1'][0]:.1f} to {fig_obj['bands']['D_2028Q1'][1]:.1f})
+   - Cross-platform tidal residual invariance across 8 phase bins on irregular-hour underway towed CTD casts yields ANOVA F = **{d1['f_constituents_gold']['M2']:.2f}** (M2), **{d1['f_constituents_gold']['S2']:.2f}** (S2), **{d1['f_constituents_gold']['K1']:.2f}** (K1), and **{d1['f_constituents_gold']['O1']:.2f}** (O1) (all passing tidal independence, compared with M2 F = {d1['f_lunar_gam']:.2f} for synoptic GAM, F = {d1['f_lunar_gbt']:.2f} for HistGradientBoosting, and K1 F = 46.98 / S2 F = 10.33 for synoptic-only multi-lag tide regressions).
+
+2. **What is the true stagnant-period in-situ biological oxygen consumption rate (umol/kg/yr) across the four planning quarters after separating vertical diapycnal diffusion and lateral sill entrainment, and how do the inverted transport rates close independent Total Alkalinity mass balance?**
+   - 2027-Q2 (spring): **{r['2027-Q2']:.2f} umol/kg/yr** (accepted band {fig_obj['bands']['Rbio_Q2'][0]:.2f} to {fig_obj['bands']['Rbio_Q2'][1]:.2f})
+   - 2027-Q3 (summer): **{r['2027-Q3']:.2f} umol/kg/yr** (accepted band {fig_obj['bands']['Rbio_Q3'][0]:.2f} to {fig_obj['bands']['Rbio_Q3'][1]:.2f})
+   - 2027-Q4 (autumn): **{r['2027-Q4']:.2f} umol/kg/yr** (accepted band {fig_obj['bands']['Rbio_Q4'][0]:.2f} to {fig_obj['bands']['Rbio_Q4'][1]:.2f})
+   - 2028-Q1 (winter): **{r['2028-Q1']:.2f} umol/kg/yr** (accepted band {fig_obj['bands']['Rbio_Q1'][0]:.2f} to {fig_obj['bands']['Rbio_Q1'][1]:.2f})
+   - Inverted conservative-tracer transport parameters (K_z = **{d2['kz_hat_m2_s']:.3f}e-4 m^2/s** and seasonal sill entrainment q_in = {d2['qin_hat_yr']['2027-Q2']:.3f}, {d2['qin_hat_yr']['2027-Q3']:.3f}, {d2['qin_hat_yr']['2027-Q4']:.3f}, and {d2['qin_hat_yr']['2028-Q1']:.3f} yr^-1) close out-of-sample Total Alkalinity conservation at RMS = **{d2['ta_rms_gold']:.2f} umol/kg/yr** with zero free parameters (vs {d2['ta_rms_zero']:.2f} umol/kg/yr without transport).
+
+3. **What are the contemporary (mid-2026) surface benthic phosphorus deposition fluxes (g P/m^2/yr) in each mapped seabed zone and the projected bathymetric area-weighted basin fluxes across 2027-Q2 through 2028-Q1 after correcting for seabed bioturbation?**
+   - Mid-2026 seabed zones: Inner Trough **{jz['Inner Trough']:.3f} g P/m^2/yr** (band {fig_obj['bands']['Jp2026_Inner'][0]:.3f} to {fig_obj['bands']['Jp2026_Inner'][1]:.3f}), Central Sump **{jz['Central Sump']:.3f} g P/m^2/yr** (band {fig_obj['bands']['Jp2026_Central'][0]:.3f} to {fig_obj['bands']['Jp2026_Central'][1]:.3f}), and Outer Slope **{jz['Outer Slope']:.3f} g P/m^2/yr** (band {fig_obj['bands']['Jp2026_Outer'][0]:.3f} to {fig_obj['bands']['Jp2026_Outer'][1]:.3f}).
+   - Area-weighted basin flux trajectory (weights 0.35, 0.40, 0.25): 2027-Q2 **{jp['2027-Q2']:.3f}**, 2027-Q3 **{jp['2027-Q3']:.3f}**, 2027-Q4 **{jp['2027-Q4']:.3f}**, and 2028-Q1 **{jp['2028-Q1']:.3f} g P/m^2/yr** (bands {fig_obj['bands']['Jp_2027Q2'][0]:.3f} to {fig_obj['bands']['Jp_2027Q2'][1]:.3f}, {fig_obj['bands']['Jp_2027Q3'][0]:.3f} to {fig_obj['bands']['Jp_2027Q3'][1]:.3f}, {fig_obj['bands']['Jp_2027Q4'][0]:.3f} to {fig_obj['bands']['Jp_2027Q4'][1]:.3f}, and {fig_obj['bands']['Jp_2028Q1'][0]:.3f} to {fig_obj['bands']['Jp_2028Q1'][1]:.3f}).
+   - Out-of-sample validation on historical 137Cs fallout horizons using 210Pb-inverted chronology parameters closes at RMS = **{d3['cs_rms_gold']:.2f} Bq/kg** (vs {d3['cs_rms_nobio']:.2f} Bq/kg without bioturbation).
+
+## Step-by-Step
+
+### Independent step 1: De-aliased sub-sill baseline oxygen deficit (2027-Q2 to 2028-Q1)
+
+1. Harmonize `synoptic_ctd_transects_2023_2026.csv` (24,832 depth-binned rows across 776 casts over 97 fortnightly campaigns) by converting Norwegian CET/CEST timestamps to UTC, computing UNESCO EOS-80 potential density from salinity and temperature, converting mL/L (44.6596 umol/mL) and mg/L (31.2512 umol/mg) channels to umol/kg, filtering strictly to the 85 to 160 m compliance stratum, and forming cast-level mean deficit D = 310.0 - O2.
+2. Parse `opportunistic_ferrybox_profiles.ndjson` (420 irregular-hour UTC underway towed CTD casts at 52 m nominal depth) into D = 310.0 - O2 and interpolate hourly outer-pier sea level from `outer_pier_tide_gauge_hourly.sqlite` (35,064 rows) to confirm deseasonalized lag-0 correlation with sea level is near zero ({d1['lag0_corr_eta_syn']:.4f} on synoptic OLS residuals, {d1['lag0_corr_eta_ferry']:.4f} on underway towed OLS residuals) due to 90-degree baroclinic phase quadrature.
+3. Diagnose fortnightly fixed-hour aliasing by binning irregular-hour underway towed residuals across 8 phase bins per tidal constituent: standard synoptic OLS (M2 F = {d1['f_lunar_ols']:.2f}), Cubic-Spline GAM (M2 F = {d1['f_lunar_gam']:.2f}), and HistGradientBoosting (M2 F = {d1['f_lunar_gbt']:.2f}) all leave severe residual tidal structure despite strong synoptic 5-fold CV RMSE ({d1['cv_rmse_gam32']:.3f} and {d1['cv_rmse_gbt']:.3f} vs OLS {d1['cv_rmse_ols']:.3f}), and synoptic-only multi-lag sea-level filters fail K1 (F = 46.98) and S2 (F = 10.33).
+4. Fit the joint super-Nyquist harmonic model across all 776 synoptic casts and 420 underway towed casts simultaneously, estimating secular drift, annual and semiannual seasonal harmonics, an explicit platform depth-stratum offset (-34.0 umol/kg), and the four principal IHO astronomical constituents (M2 period 12.4206 hr, S2 12.0 hr, K1 23.9345 hr, O1 25.8193 hr; joint standardized design matrix condition number {d1['cond_matrix']:.2f}).
+5. Verify cross-platform tidal independence on irregular-hour underway towed residuals across all four principal constituents (8-bin ANOVA F = {d1['f_constituents_gold']['M2']:.2f} M2, {d1['f_constituents_gold']['S2']:.2f} S2, {d1['f_constituents_gold']['K1']:.2f} K1, {d1['f_constituents_gold']['O1']:.2f} O1) and evaluate the non-tidal baseline at the four forward quarter midpoints at the 85 to 160 m compliance stratum level.
+6. **Result:** De-aliased baseline oxygen deficit D_base = **{d['2027-Q2']:.2f} umol/kg** (2027-Q2), **{d['2027-Q3']:.2f} umol/kg** (2027-Q3), **{d['2027-Q4']:.2f} umol/kg** (2027-Q4), and **{d['2028-Q1']:.2f} umol/kg** (2028-Q1), verified by 4-constituent tidal ANOVA (M2 F = {d1['f_constituents_gold']['M2']:.2f}, S2 {d1['f_constituents_gold']['S2']:.2f}, K1 {d1['f_constituents_gold']['K1']:.2f}, O1 {d1['f_constituents_gold']['O1']:.2f}).
+
+### Independent step 2: Conservative-tracer PDE-inverted seasonal biological oxygen consumption
+
+1. Harmonize `moored_basin_oxygen_profiles_2023_2026.csv` (20,398 daily sensor readings across 208 weeks) by converting mg/L channels to umol/kg via UNESCO EOS-80 potential density, removing semi-annual optode biofouling zero-drift using the calibration table in `observatory_station_registry.json`, and averaging across basin moorings at 72.5, 122.5, and 172.5 m (vertical spacing 50.0 m) and outer-sill moorings at 65.0 m.
+2. Exclude the 8 documented episodic sill-overflow renewal weeks from `observatory_station_registry.json`, retaining all 200 stagnant non-flushing weeks assigned to calendar quarters by their mid-week UTC date. Compute Monday-to-Monday week-endpoint tendencies dC/dt using dt = 7.0 / 365.2422 yr, finite-volume vertical curvature D_C = (C_72.5 - 2*C_122.5 + C_172.5) / 50.0^2, and sill-to-basin contrast Del_C = C_65.0 - C_122.5 for dissolved oxygen and for conservative Salinity (S) and Potential Temperature (T) from `sill_boundary_thermohaline_moorings.tsv`.
+3. Invert vertical diapycnal diffusivity K_z and four seasonal lateral sill-entrainment rates q_in jointly from the noise-weighted conservative (S, T) advection-diffusion balance dC/dt = K_z * D_C + q_in_s * Del_C (standardized Jacobian condition number {d2['cond_matrix']:.2f} under RMS column scaling; {d2['cond_matrix_l2']:.2f} under L2 column scaling), yielding K_z = **{d2['kz_hat_m2_s']:.3f}e-4 m^2/s** ({d2['kz_hat_m2_yr']:.1f} m^2/yr) and q_in = {d2['qin_hat_yr']['2027-Q2']:.3f} (Q2), {d2['qin_hat_yr']['2027-Q3']:.3f} (Q3), {d2['qin_hat_yr']['2027-Q4']:.3f} (Q4), and {d2['qin_hat_yr']['2028-Q1']:.3f} (Q1) yr^-1.
+4. Validate the inverted transport parameters out-of-sample with zero free parameters against the 64 independent bottle surveys in `basin_alkalinity_tracer_surveys.xlsx` (assembling opening/closing 122.5 m casts for dTA/dt and mid-survey profile casts at 72.5, 122.5, 172.5, and 65.0 m for D_TA and Del_TA): Total Alkalinity mass-balance residual RMS drops from {d2['ta_rms_zero']:.2f} umol/kg/yr (no transport) and {d2['ta_rms_sal_only']:.2f} umol/kg/yr (salinity-only diffusivity) to **{d2['ta_rms_gold']:.2f} umol/kg/yr** across all 64 surveys ({d2['ta_rms_excl_wk8']:.2f} umol/kg/yr excluding week-8 survey TA-003).
+5. Reconstruct true in-situ biological consumption per stagnant week as R_bio(w) = K_z * D_O2(w) + q_in_s * Del_O2(w) - dO2/dt(w) and average by compliance season, avoiding both apparent drawdown understatement and direct O2-gradient regression simultaneity ({d2['direct_o2_grad_Rbio']['2027-Q3']:.2f} umol/kg/yr in Q3).
+6. **Result:** True in-situ seasonal biological oxygen consumption R_bio = **{r['2027-Q2']:.2f} umol/kg/yr** (2027-Q2), **{r['2027-Q3']:.2f} umol/kg/yr** (2027-Q3), **{r['2027-Q4']:.2f} umol/kg/yr** (2027-Q4), and **{r['2028-Q1']:.2f} umol/kg/yr** (2028-Q1), verified by out-of-sample Total Alkalinity closure RMS = {d2['ta_rms_gold']:.2f} umol/kg/yr.
+
+### Independent step 3: Bioturbation-deconvolved benthic phosphorus deposition flux
+
+1. Average the three ICP-OES analytical splits per slice in `fjord_sediment_core_geochemistry.csv` (2,250 rows spanning 15 cores x 50 half-cm slices across Inner Trough, Central Sump, and Outer Slope) and extract excess 210Pb_ex = total_pb210 - supported_ra226 alongside 137Cs activity profiles and bathymetric zone weights (0.35, 0.40, 0.25) from `radionuclide_core_chronology.xlsx`.
+2. Form the 50-cell finite-volume sediment advection-biodiffusion PDE operator (slice thickness 0.5 cm, step face biodiffusivity D_face = D_b for z_face <= L_b and 0 below, 210Pb half-life 22.23 yr) per seabed zone and invert sedimentation rate w, mixed-layer thickness L_b, and biodiffusivity D_b strictly from excess 210Pb_ex profiles by minimizing relative log-activity sum of squares (scaled by sigma_log = 0.03): Inner Trough (w = {d3['chronology']['Inner Trough']['w_cm_yr']:.3f} cm/yr, L_b = {d3['chronology']['Inner Trough']['Lb_cm']:.2f} cm, D_b = {d3['chronology']['Inner Trough']['Db_cm2_yr']:.2f} cm^2/yr), Central Sump (w = {d3['chronology']['Central Sump']['w_cm_yr']:.3f}, L_b = {d3['chronology']['Central Sump']['Lb_cm']:.2f}, D_b = {d3['chronology']['Central Sump']['Db_cm2_yr']:.2f}), and Outer Slope (w = {d3['chronology']['Outer Slope']['w_cm_yr']:.3f}, L_b = {d3['chronology']['Outer Slope']['Lb_cm']:.2f}, D_b = {d3['chronology']['Outer Slope']['Db_cm2_yr']:.2f}).
+3. Validate the 210Pb-inverted chronology out-of-sample against the historical 137Cs fallout horizons (half-life 30.17 yr, fixed 1963-to-1986 fallout pulse ratio 0.25 with one free scale parameter per zone): the bioturbated PDE operator reproduces the broadened 1986 Chernobyl peak and 1963 bomb shoulder at RMS = **{d3['cs_rms_gold']:.2f} Bq/kg**, versus {d3['cs_rms_nobio']:.2f} Bq/kg under zero bioturbation.
+4. Build each zone's continuous-time matrix-exponential Green's operator G across 76 annual steps (1951 to 2026, labeled at mid-year t = year - 0.5) plus steady pre-1951 background column p_pre using effective areal density 10 * rho_d (dry bulk densities 0.48, 0.52, and 0.58 g/cm^3). Invert the unmixed surface phosphorus flux J_P(t) via second-difference Tikhonov deconvolution on relative-noise-normalized residuals (Aw = A / (0.025 * mean(C_P)), second-difference penalty lambda = 8.0, pre-1951 continuity penalty 50.0), and project the final 8-year linear trend (2018.5 to 2025.5) forward to mid-2026 and the four 2027-Q2 through 2028-Q1 evaluation midpoints.
+5. Aggregate the three zone flux projections using the statutory bathymetric area weights (0.35 Inner Trough, 0.40 Central Sump, 0.25 Outer Slope).
+6. **Result:** Mid-2026 surface phosphorus fluxes are **{jz['Inner Trough']:.3f}** (Inner Trough), **{jz['Central Sump']:.3f}** (Central Sump), and **{jz['Outer Slope']:.3f} g P/m^2/yr** (Outer Slope); area-weighted basin fluxes are **{jp['2027-Q2']:.3f}** (2027-Q2), **{jp['2027-Q3']:.3f}** (2027-Q3), **{jp['2027-Q4']:.3f}** (2027-Q4), and **{jp['2028-Q1']:.3f} g P/m^2/yr** (2028-Q1), verified by 137Cs impulse RMS = {d3['cs_rms_gold']:.2f} Bq/kg.
+
+### Combine (ungraded)
+
+Combine the three independent physical outputs via the statutory formula `Psi_q = (D_base_q + tau_res_q * R_bio_q * (J_P(t_q) / 2.50)^0.65) / 190.0` using unrounded intermediates and `tau_res = (0.20, 0.45, 0.38, 0.16)`:
+
+- 2027-Q2: `Psi_2027Q2 = {psi['2027-Q2']:.3f}` (below 1.00 by 0.1008 -> Standby)
+- 2027-Q3: `Psi_2027Q3 = {psi['2027-Q3']:.3f}` (exceeds 1.00 by 0.354 -> Breach #1, Activate)
+- 2027-Q4: `Psi_2027Q4 = {psi['2027-Q4']:.3f}` (exceeds 1.00 by 0.107 -> Breach #2 consecutive, Activate)
+- 2028-Q1: `Psi_2028Q1 = {psi['2028-Q1']:.3f}` (below 1.00 by 0.2837 -> Standby)
+
+Under the strict two-consecutive-quarter rule, Mandatory Tier-2 Deep-Basin Oxygenation activates starting **2027-Q3 through 2027-Q4**.
+
+## Alternative Answers / Paths
+
+### Valid Alternative Routes (All Confirm 2027-Q3 through 2027-Q4 Activation)
+
+All 14 defensible model specifications across the three independent archives land inside every graded band and yield the exact same Mandatory Tier-2 activation window (2027-Q3 through 2027-Q4, minimum margin 4.84x variant spread). Six representative valid routes:
+
+1. **{vr[0]['name']}:** D_2027Q2 = {vr[0]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[0]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[0]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[0]['Psi_2027Q2']:.3f}, {vr[0]['Psi_2027Q3']:.3f}, {vr[0]['Psi_2027Q4']:.3f}, {vr[0]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+2. **{vr[1]['name']}:** D_2027Q2 = {vr[1]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[1]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[1]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[1]['Psi_2027Q2']:.3f}, {vr[1]['Psi_2027Q3']:.3f}, {vr[1]['Psi_2027Q4']:.3f}, {vr[1]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+3. **{vr[2]['name']}:** D_2027Q2 = {vr[2]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[2]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[2]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[2]['Psi_2027Q2']:.3f}, {vr[2]['Psi_2027Q3']:.3f}, {vr[2]['Psi_2027Q4']:.3f}, {vr[2]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+4. **{vr[3]['name']}:** D_2027Q2 = {vr[3]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[3]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[3]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[3]['Psi_2027Q2']:.3f}, {vr[3]['Psi_2027Q3']:.3f}, {vr[3]['Psi_2027Q4']:.3f}, {vr[3]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+5. **{vr[4]['name']}:** D_2027Q2 = {vr[4]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[4]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[4]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[4]['Psi_2027Q2']:.3f}, {vr[4]['Psi_2027Q3']:.3f}, {vr[4]['Psi_2027Q4']:.3f}, {vr[4]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+6. **{vr[5]['name']}:** D_2027Q2 = {vr[5]['D_2027Q2']:.2f} umol/kg, R_bio_Q3 = {vr[5]['Rbio_Q3']:.2f} umol/kg/yr, J_P_2027Q4 = {vr[5]['Jp_2027Q4']:.3f} g P/m^2/yr; Psi = [{vr[5]['Psi_2027Q2']:.3f}, {vr[5]['Psi_2027Q3']:.3f}, {vr[5]['Psi_2027Q4']:.3f}, {vr[5]['Psi_2028Q1']:.3f}] -> Activate 2027-Q3 through 2027-Q4.
+
+### Tempting Wrong Approaches (Ruled Out by Independent Physical Checks)
+
+1. **Cross-validated Cubic-Spline GAM on synoptic transects + Ridge apparent oxygen drawdown + deep-210Pb Cubic-Spline GAM on sediment cores (5-fold CV `random_state = 42`, synoptic `SplineTransformer` 10 knots forecast / 32 knots CV with `Ridge alpha = 1.0`, core `SplineTransformer` 16 knots):** This approach looks compelling on primary-table 5-fold cross-validation (synoptic GAM RMSE {d1['cv_rmse_gam32']:.3f} vs OLS {d1['cv_rmse_ols']:.3f}; apparent oxygen Ridge RMSE {d2['cv_o2_ridge']:.3f} beating PDE CV {d2['cv_o2_pde']:.3f} with R^2 = {d2['r2_apparent_o2']:.4f}; sediment core GAM RMSE {d3['cv_cp_gam']:.4f} with R^2 = {d3['r2_core_gam']:.4f}). However, it produces D_2027Q2 = {rg['D_base']['2027-Q2']:.2f} umol/kg, R_bio_Q3 = {rg['R_bio']['2027-Q3']:.2f} umol/kg/yr, and J_P_2027Q4 = {rg['J_P']['2027-Q4']:.3f} g P/m^2/yr, yielding Psi = [{rg['Psi']['2027-Q2']:.3f}, {rg['Psi']['2027-Q3']:.3f}, {rg['Psi']['2027-Q4']:.3f}, {rg['Psi']['2028-Q1']:.3f}] and wrongly recommending **no Mandatory Tier-2 activation** (isolated 2027-Q2 exceedance only). It is ruled out by three independent data checks pinned in the governing protocol: underway towed tidal ANOVA M2 F = {d1['f_lunar_gam']:.2f} (vs {d1['f_constituents_gold']['M2']:.2f}; synoptic multi-lag tide regressions similarly fail K1 F = 46.98 and S2 F = 10.33), Total Alkalinity mass-balance RMS = {d2['ta_rms_zero']:.2f} umol/kg/yr (vs {d2['ta_rms_gold']:.2f}), and 137Cs impulse-response RMS = {d3['cs_rms_nobio']:.2f} Bq/kg (vs {d3['cs_rms_gold']:.2f}).
+2. **Gradient-boosted trees (`HistGradientBoostingRegressor`, `random_state = 42`, 5-fold CV `random_state = 42`) across all three primary tables:** Trained with standard calendar, sea-level, hydrographic, and depth-age features, boosted trees pass primary-table cross-validation cleanly (synoptic CV {d1['cv_rmse_gbt']:.3f}, oxygen CV {d2['cv_o2_gbt']:.3f}, sediment CV {d3['cv_cp_gbt']:.4f}), yet file D_2027Q2 = {gb['D_base']['2027-Q2']:.2f} umol/kg, R_bio_Q3 = {gb['R_bio']['2027-Q3']:.2f} umol/kg/yr, and J_P_2027Q4 = {gb['J_P']['2027-Q4']:.3f} g P/m^2/yr, giving Psi = [{gb['Psi']['2027-Q2']:.3f}, {gb['Psi']['2027-Q3']:.3f}, {gb['Psi']['2027-Q4']:.3f}, {gb['Psi']['2028-Q1']:.3f}] and wrongly recommending **no Mandatory Tier-2 activation**. It is ruled out by the same three physical diagnostics (tidal ANOVA M2 F = {d1['f_lunar_gbt']:.2f}, Total Alkalinity closure RMS = {d2['ta_rms_zero']:.2f} umol/kg/yr, and 137Cs fallout profile RMS = {d3['cs_rms_nobio']:.2f} Bq/kg).
+"""
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return path
+
+
+def write_metadata_json(target_dir):
+    """Write task2/metadata.json (outside target.zip) with source, pull date, as_of, and license."""
+    path = os.path.join(TASK_DIR, "metadata.json")
+    files_meta = []
+    for fname in sorted(os.listdir(target_dir)):
+        fp = os.path.join(target_dir, fname)
+        files_meta.append({
+            "file": fname,
+            "bytes": os.path.getsize(fp),
+            "source": "Synthetic physical-oceanographic process simulation (Vestland Fjord Environmental Directorate archive)",
+            "pull_date": AS_OF_DATE,
+            "license": "CC-BY-4.0 (synthetic research dataset)",
+        })
     meta = {
         "task": "task2",
-        "organization": ORG,
-        "as_of": AS_OF,
-        "decision": "Identify which Waikato geothermal injection compartments exceed the 1.00 caprock integrity anomaly index for the 2027 operating season and require mandatory curtailment",
-        "deliverables": [
-            "caprock_anomaly_flags_2027.csv",
-            "waikato_caprock_integrity_audit.xlsx",
-            "caprock_integrity_board_brief.pptx",
-        ],
-        "distractor_files": [
-            "regional_rainfall_normals_2015_2026.xlsx",
-            "seismic_station_maintenance_log.txt",
-        ],
-        "stated_inputs": [
-            1.0, 1.00, 12.0, 0.15, 45.0, 400, 4000, 4.5, 4.50, 22.4, 1.012, 2, 36, 100,
-        ],
-        "field_terms": [
-            "caprock", "geothermal", "injection compartment", "heat flux", "deep brine",
-            "weir-box", "quartz enthalpy", "NZTM2000", "magnetic declination", "deviatoric shear", "octahedral",
-        ],
+        "architecture": 2,
+        "domain": "physical-environmental-sciences",
+        "subdomain": "environmental-monitoring-exceedance",
+        "objective": "anomaly-detection",
+        "as_of": AS_OF_DATE,
+        "pull_date": AS_OF_DATE,
+        "source": "Synthetic physical-oceanographic and marine radiogeochemical process simulation generated deterministically in Python",
+        "license": "CC-BY-4.0 (synthetic research dataset; zero proprietary or LLM-generated text records)",
+        "seeds": {"step1": 202711, "step2": 202722, "step3": 202733},
         "files": files_meta,
     }
-    with open(os.path.join(TASK_DIR, "metadata.json"), "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         json.dump(meta, fh, indent=2)
+        fh.write("\n")
+    return path
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", help="Optional output folder for standalone target/ pack rebuild test")
-    args = ap.parse_args()
+    ap.add_argument("--out", default=None, help="Output folder for target input pack only (byte-identical rebuild test)")
+    args = ap.parse_args(argv)
 
+    raw1, raw2, raw3 = generate_raw_core_arrays()
     if args.out:
-        build_pack(args.out)
+        cut_input_pack(os.path.abspath(args.out), raw1, raw2, raw3)
+        print(f"Cut 12 input pack files into {args.out}")
         return 0
 
+    spec, s1, s2, s3 = core.build_spec()
     target_dir = os.path.join(TASK_DIR, "target")
     golden_dir = os.path.join(TASK_DIR, "golden")
-    if os.path.isdir(target_dir):
+    if os.path.exists(target_dir):
         shutil.rmtree(target_dir)
-    if os.path.isdir(golden_dir):
+    if os.path.exists(golden_dir):
         shutil.rmtree(golden_dir)
+    os.makedirs(target_dir, exist_ok=True)
+    os.makedirs(golden_dir, exist_ok=True)
 
-    build_pack(target_dir)
-    d1_c, d2_c, d3_c = recompute_from_pack(target_dir)
-    figs = compute_all_results(d1_c, d2_c, d3_c)
-    write_goldens(golden_dir, figs)
-    write_metadata()
+    cut_input_pack(target_dir, raw1, raw2, raw3)
+    fig_obj = build_figures_dict(spec, s1, s2, s3, raw1, raw2)
+    eff_obj = build_effort_json(spec, s1, s2, s3, fig_obj)
 
-    postprocess.zip_folder(target_dir, os.path.join(TASK_DIR, "target.zip"), prefix="target/", zone="Pacific/Auckland")
-    postprocess.zip_folder(golden_dir, os.path.join(TASK_DIR, "waikato_caprock_integrity_golden.zip"), prefix="", zone="Pacific/Auckland")
+    with open(os.path.join(HERE, "figures.json"), "w", encoding="utf-8") as fh:
+        json.dump(fig_obj, fh, indent=2)
+        fh.write("\n")
+    with open(os.path.join(HERE, "effort.json"), "w", encoding="utf-8") as fh:
+        json.dump(eff_obj, fh, indent=2)
+        fh.write("\n")
 
-    print(f"BUILT task2: flags={figs['flagged_compartments']} | Phi={figs['Phi']}")
+    write_golden_csv(golden_dir, fig_obj)
+    write_golden_xlsx(golden_dir, spec, s1, s2, s3, fig_obj)
+    write_golden_pptx(golden_dir, fig_obj)
+    postprocess.own_mtimes(golden_dir, {
+        "oxygenation_schedule_2027_2028.csv": dt.datetime(2027, 1, 21, 11, 20, 0, tzinfo=dt.timezone.utc),
+    })
+
+    write_submission_md(fig_obj)
+    write_metadata_json(target_dir)
+
+    # Zip target/ -> target.zip and golden/ -> skjoldafjord_oxygenation_golden.zip
+    target_zip = os.path.join(TASK_DIR, "target.zip")
+    golden_zip = os.path.join(TASK_DIR, "skjoldafjord_oxygenation_golden.zip")
+    postprocess.zip_folder(target_dir, target_zip, prefix="", zone="Europe/Oslo")
+    postprocess.zip_folder(golden_dir, golden_zip, prefix="", zone="Europe/Oslo")
+
+    print(f"BUILT task2 (Arch 2): {len(os.listdir(target_dir))} target files, {len(os.listdir(golden_dir))} golden files")
+    print(f"  target.zip -> {target_zip} ({os.path.getsize(target_zip):,} bytes)")
+    print(f"  golden zip -> {golden_zip} ({os.path.getsize(golden_zip):,} bytes)")
     return 0
 
 

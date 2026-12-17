@@ -1,253 +1,438 @@
 {
-  "flagged_compartments": [
-    "Kauri Flats",
-    "Miro Basin"
+  "call": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
+  "synoptic_casts": 776,
+  "f_lunar_gold": 0.42,
+  "breach_vector": [
+    0,
+    1,
+    1,
+    0
   ],
-  "Q95_kauri": 17.16,
-  "Q95_miro": 12.59,
-  "Q95_rimu": 14.29,
-  "Q95_tawa": 15.63,
-  "Fbrine_kauri": 0.1591,
-  "Fbrine_miro": 0.1408,
-  "Fbrine_rimu": 0.1341,
-  "Fbrine_tawa": 0.0994,
-  "Goct_kauri": 35.48,
-  "Goct_miro": 75.22,
-  "Goct_rimu": 31.68,
-  "Goct_tawa": 41.51,
-  "Phi": {
-    "Kauri Flats": 1.196,
-    "Miro Basin": 1.647,
-    "Rimu Terrace": 0.75,
-    "Tawa Ridge": 0.796
+  "D_base_umol_kg": {
+    "2027-Q2": 153.45,
+    "2027-Q3": 123.06,
+    "2027-Q4": 113.23,
+    "2028-Q1": 124.91
   },
-  "Phi_reflex": {
-    "Kauri Flats": 0.361,
-    "Miro Basin": 0.471,
-    "Rimu Terrace": 1.484,
-    "Tawa Ridge": 2.011
+  "R_bio_umol_kg_yr": {
+    "2027-Q2": 61.86,
+    "2027-Q3": 209.9,
+    "2027-Q4": 178.02,
+    "2028-Q1": 48.25
   },
-  "Phi_rigorous": {
-    "Kauri Flats": 0.338,
-    "Miro Basin": 0.468,
-    "Rimu Terrace": 1.396,
-    "Tawa Ridge": 1.902
+  "J_P_g_m2_yr": {
+    "2027-Q2": 4.225,
+    "2027-Q3": 4.289,
+    "2027-Q4": 4.353,
+    "2028-Q1": 4.417
   },
-  "Phi_direct": {
-    "Kauri Flats": 0.67,
-    "Miro Basin": 0.605,
-    "Rimu Terrace": 2.813,
-    "Tawa Ridge": 2.297
+  "J_P_2026_zones_g_m2_yr": {
+    "Inner Trough": 4.89,
+    "Central Sump": 3.733,
+    "Outer Slope": 3.201
   },
-  "Q95_krig": {
-    "Kauri Flats": 13.25,
-    "Miro Basin": 11.45,
-    "Rimu Terrace": 11.02,
-    "Tawa Ridge": 12.11
+  "Psi_exceedance_ratio": {
+    "2027-Q2": 0.899,
+    "2027-Q3": 1.354,
+    "2027-Q4": 1.107,
+    "2028-Q1": 0.716
   },
-  "Q95_point": {
-    "Kauri Flats": 26.17,
-    "Miro Basin": 15.81,
-    "Rimu Terrace": 23.25,
-    "Tawa Ridge": 19.04
+  "Psi_exact_4dp": {
+    "2027-Q2": 0.8992,
+    "2027-Q3": 1.3538,
+    "2027-Q4": 1.1065,
+    "2028-Q1": 0.7163
   },
-  "Q95_geom": {
-    "Kauri Flats": 14.25,
-    "Miro Basin": 11.42,
-    "Rimu Terrace": 12.24,
-    "Tawa Ridge": 14.27
+  "Psi_variant_spread": {
+    "2027-Q2": 0.0199,
+    "2027-Q3": 0.0313,
+    "2027-Q4": 0.0221,
+    "2028-Q1": 0.0369
   },
-  "Fbrine_nnls": {
-    "Kauri Flats": 0.196,
-    "Miro Basin": 0.176,
-    "Rimu Terrace": 0.183,
-    "Tawa Ridge": 0.2586
-  },
-  "Fbrine_cl": {
-    "Kauri Flats": 0.1841,
-    "Miro Basin": 0.1637,
-    "Rimu Terrace": 0.1645,
-    "Tawa Ridge": 0.1879
-  },
-  "Fbrine_linratio": {
-    "Kauri Flats": 0.6783,
-    "Miro Basin": 0.6475,
-    "Rimu Terrace": 0.6289,
-    "Tawa Ridge": 0.5297
-  },
-  "Goct_rms": {
-    "Kauri Flats": 11.26,
-    "Miro Basin": 18.93,
-    "Rimu Terrace": 59.61,
-    "Tawa Ridge": 51.99
-  },
-  "Goct_2d": {
-    "Kauri Flats": 10.56,
-    "Miro Basin": 18.81,
-    "Rimu Terrace": 56.08,
-    "Tawa Ridge": 49.18
-  },
-  "Goct_monthly": {
-    "Kauri Flats": 158.9,
-    "Miro Basin": 164.4,
-    "Rimu Terrace": 147.7,
-    "Tawa Ridge": 177.3
-  },
-  "valid_q_wls": {
-    "Kauri Flats": 16.54,
-    "Miro Basin": 12.58,
-    "Rimu Terrace": 13.43,
-    "Tawa Ridge": 14.57
-  },
-  "valid_q_mat": {
-    "Kauri Flats": 17.17,
-    "Miro Basin": 12.45,
-    "Rimu Terrace": 14.26,
-    "Tawa Ridge": 15.29
-  },
-  "valid_q_mc": {
-    "Kauri Flats": 17.37,
-    "Miro Basin": 12.68,
-    "Rimu Terrace": 14.14,
-    "Tawa Ridge": 15.43
-  },
-  "valid_f_l1": {
-    "Kauri Flats": 0.1592,
-    "Miro Basin": 0.1406,
-    "Rimu Terrace": 0.1339,
-    "Tawa Ridge": 0.1001
-  },
-  "valid_f_med": {
-    "Kauri Flats": 0.1565,
-    "Miro Basin": 0.1403,
-    "Rimu Terrace": 0.1323,
-    "Tawa Ridge": 0.1006
-  },
-  "valid_g_ols": {
-    "Kauri Flats": 35.2,
-    "Miro Basin": 75.29,
-    "Rimu Terrace": 32.02,
-    "Tawa Ridge": 41.55
-  },
-  "valid_g_hub": {
-    "Kauri Flats": 35.53,
-    "Miro Basin": 75.24,
-    "Rimu Terrace": 31.41,
-    "Tawa Ridge": 41.5
-  },
-  "valid_g_tmp": {
-    "Kauri Flats": 35.66,
-    "Miro Basin": 75.37,
-    "Rimu Terrace": 31.48,
-    "Tawa Ridge": 41.38
-  },
-  "diag_s1_emp": 0.676,
-  "diag_s1_gold": 0.674,
-  "diag_s1_krig": 0.259,
-  "diag_s1_point": 1.0,
-  "diag_s2_gold_mae": 0.0009,
-  "diag_s2_sample_mae": 0.0295,
-  "diag_s2_raw_mae": 0.2171,
-  "diag_s3_gold_rmse": 0.93,
-  "diag_s3_2d_rmse": 12.41,
-  "diag_s3_iso_rmse": 13.15,
   "bands": {
-    "Q95_kauri": [
-      16.28,
-      17.85
+    "D_2027Q2": [
+      148.8483,
+      158.0554
     ],
-    "Q95_miro": [
-      11.94,
-      13.5
+    "D_2027Q3": [
+      117.0087,
+      129.1202
     ],
-    "Q95_rimu": [
-      12.97,
-      14.96
+    "D_2027Q4": [
+      109.1473,
+      117.3197
     ],
-    "Q95_tawa": [
-      13.51,
-      16.15
+    "D_2028Q1": [
+      117.8852,
+      131.9426
     ],
-    "Fbrine_kauri": [
-      0.1491,
-      0.164
+    "Rbio_Q2": [
+      59.9998,
+      63.7111
     ],
-    "Fbrine_miro": [
-      0.1331,
-      0.1454
+    "Rbio_Q3": [
+      203.6036,
+      216.1976
     ],
-    "Fbrine_rimu": [
-      0.1254,
-      0.1391
+    "Rbio_Q4": [
+      172.681,
+      183.3623
     ],
-    "Fbrine_tawa": [
-      0.0941,
-      0.1025
+    "Rbio_Q1": [
+      45.2,
+      49.7
     ],
-    "Goct_kauri": [
-      34.4,
-      36.55
+    "Jp_2027Q2": [
+      3.94,
+      4.487
     ],
-    "Goct_miro": [
-      72.95,
-      77.5
+    "Jp_2027Q3": [
+      4.0,
+      4.564
     ],
-    "Goct_rimu": [
-      30.7,
-      32.65
+    "Jp_2027Q4": [
+      4.06,
+      4.642
     ],
-    "Goct_tawa": [
-      40.25,
-      42.76
+    "Jp_2028Q1": [
+      4.11,
+      4.719
+    ],
+    "Jp2026_Inner": [
+      4.5,
+      5.368
+    ],
+    "Jp2026_Central": [
+      3.355,
+      4.004
+    ],
+    "Jp2026_Outer": [
+      2.85,
+      3.35
     ]
   },
+  "step1_diagnostics": {
+    "cv_rmse_ols": 24.672,
+    "cv_rmse_gam10": 5.767,
+    "cv_rmse_gam32": 5.015,
+    "cv_rmse_gbt": 5.562,
+    "cv_rmse_harmonic": 4.568,
+    "lag0_corr_eta_syn": -0.0397,
+    "lag0_corr_eta_ferry": 0.0241,
+    "solar_hr_corr_ferry": -0.0587,
+    "f_lunar_gold": 0.42,
+    "f_constituents_gold": {
+      "M2": 0.42,
+      "S2": 1.72,
+      "K1": 1.34,
+      "O1": 0.66
+    },
+    "f_lunar_gam": 11.75,
+    "f_lunar_gbt": 12.01,
+    "f_lunar_ols": 17.18,
+    "cond_matrix": 9.54
+  },
+  "step2_diagnostics": {
+    "kz_hat_m2_s": 2.601,
+    "kz_hat_m2_yr": 8208.7,
+    "qin_hat_yr": {
+      "2027-Q2": 1.152,
+      "2027-Q3": 0.851,
+      "2027-Q4": 1.346,
+      "2028-Q1": 2.205
+    },
+    "ta_rms_gold": 1.36,
+    "ta_rms_excl_wk8": 1.36,
+    "ta_rms_zero": 11.85,
+    "ta_rms_sal_only": 14.97,
+    "r2_apparent_o2": 0.9785,
+    "cv_o2_ols": 4.35,
+    "cv_o2_ridge": 5.047,
+    "cv_o2_gbt": 4.482,
+    "cv_o2_pde": 10.638,
+    "direct_o2_grad_Rbio": {
+      "2027-Q2": 22.55,
+      "2027-Q3": 66.63,
+      "2027-Q4": 78.28,
+      "2028-Q1": 22.22
+    },
+    "cond_matrix": 1.85,
+    "cond_matrix_l2": 1.85
+  },
+  "step3_diagnostics": {
+    "chronology": {
+      "Inner Trough": {
+        "w_cm_yr": 0.462,
+        "Lb_cm": 6.07,
+        "Db_cm2_yr": 3.5
+      },
+      "Central Sump": {
+        "w_cm_yr": 0.394,
+        "Lb_cm": 5.6,
+        "Db_cm2_yr": 2.54
+      },
+      "Outer Slope": {
+        "w_cm_yr": 0.351,
+        "Lb_cm": 5.16,
+        "Db_cm2_yr": 2.43
+      }
+    },
+    "cs_rms_gold": 1.26,
+    "cs_rms_nobio": 7.32,
+    "cv_cp_gam": 0.0372,
+    "cv_cp_gbt": 0.0513,
+    "cv_cp_pde": 0.0356,
+    "r2_core_gam": 0.9813
+  },
+  "rivals": {
+    "rigorous_gam_ridge": {
+      "D_base": {
+        "2027-Q2": 242.99,
+        "2027-Q3": 146.29,
+        "2027-Q4": 104.36,
+        "2028-Q1": 174.12
+      },
+      "R_bio": {
+        "2027-Q2": 27.74,
+        "2027-Q3": 90.89,
+        "2027-Q4": 77.35,
+        "2028-Q1": 16.48
+      },
+      "J_P": {
+        "2027-Q2": 2.558,
+        "2027-Q3": 2.58,
+        "2027-Q4": 2.602,
+        "2028-Q1": 2.624
+      },
+      "J_P_2026_zones": {
+        "Inner Trough": 2.966,
+        "Central Sump": 2.463,
+        "Outer Slope": 1.834
+      },
+      "Psi": {
+        "2027-Q2": 1.309,
+        "2027-Q3": 0.99,
+        "2027-Q4": 0.708,
+        "2028-Q1": 0.931
+      }
+    },
+    "frontier_gbt": {
+      "D_base": {
+        "2027-Q2": 207.66,
+        "2027-Q3": 137.54,
+        "2027-Q4": 110.76,
+        "2028-Q1": 134.97
+      },
+      "R_bio": {
+        "2027-Q2": 27.4,
+        "2027-Q3": 91.03,
+        "2027-Q4": 77.82,
+        "2028-Q1": 16.23
+      },
+      "J_P": {
+        "2027-Q2": 2.296,
+        "2027-Q3": 2.296,
+        "2027-Q4": 2.296,
+        "2028-Q1": 2.296
+      },
+      "J_P_2026_zones": {
+        "Inner Trough": 2.771,
+        "Central Sump": 2.238,
+        "Outer Slope": 1.723
+      },
+      "Psi": {
+        "2027-Q2": 1.12,
+        "2027-Q3": 0.928,
+        "2027-Q4": 0.73,
+        "2028-Q1": 0.723
+      }
+    },
+    "direct_ols": {
+      "D_base": {
+        "2027-Q2": 223.43,
+        "2027-Q3": 137.66,
+        "2027-Q4": 101.88,
+        "2028-Q1": 160.43
+      },
+      "R_bio": {
+        "2027-Q2": 27.49,
+        "2027-Q3": 91.23,
+        "2027-Q4": 77.65,
+        "2028-Q1": 16.08
+      },
+      "J_P": {
+        "2027-Q2": 2.753,
+        "2027-Q3": 2.77,
+        "2027-Q4": 2.786,
+        "2028-Q1": 2.803
+      },
+      "Psi": {
+        "2027-Q2": 1.207,
+        "2027-Q3": 0.955,
+        "2027-Q4": 0.703,
+        "2028-Q1": 0.859
+      }
+    }
+  },
+  "valid_routes": [
+    {
+      "name": "Golden super-Nyquist 4-constituent harmonic + (S,T) PDE budget + Tikhonov lambda=8 deconvolution",
+      "D_2027Q2": 153.45,
+      "Rbio_Q3": 209.9,
+      "Jp_2027Q4": 4.353,
+      "Psi_2027Q2": 0.899,
+      "Psi_2027Q3": 1.354,
+      "Psi_2027Q4": 1.107,
+      "Psi_2028Q1": 0.716
+    },
+    {
+      "name": "Extended 5-constituent harmonic (+N2) + seasonal K_z PDE budget + Tikhonov lambda=5 deconvolution",
+      "D_2027Q2": 153.47,
+      "Rbio_Q3": 209.86,
+      "Jp_2027Q4": 4.342,
+      "Psi_2027Q2": 0.899,
+      "Psi_2027Q3": 1.353,
+      "Psi_2027Q4": 1.107,
+      "Psi_2028Q1": 0.716
+    },
+    {
+      "name": "Equal-platform-weighted harmonic + standardized Ridge (S,T) PDE + parametric softplus deconvolution",
+      "D_2027Q2": 153.42,
+      "Rbio_Q3": 209.1,
+      "Jp_2027Q4": 4.413,
+      "Psi_2027Q2": 0.899,
+      "Psi_2027Q3": 1.357,
+      "Psi_2027Q4": 1.109,
+      "Psi_2028Q1": 0.716
+    },
+    {
+      "name": "Ridge-stabilized harmonic + 3-tracer joint (S+T+TA) PDE + piecewise-linear deconvolution",
+      "D_2027Q2": 153.41,
+      "Rbio_Q3": 209.96,
+      "Jp_2027Q4": 4.327,
+      "Psi_2027Q2": 0.899,
+      "Psi_2027Q3": 1.351,
+      "Psi_2027Q4": 1.104,
+      "Psi_2028Q1": 0.716
+    },
+    {
+      "name": "Huber-IRLS robust harmonic + stricter +/-1-week flushing buffer PDE + joint 210Pb+137Cs chronology",
+      "D_2027Q2": 153.44,
+      "Rbio_Q3": 209.9,
+      "Jp_2027Q4": 4.456,
+      "Psi_2027Q2": 0.9,
+      "Psi_2027Q3": 1.364,
+      "Psi_2027Q4": 1.116,
+      "Psi_2028Q1": 0.718
+    },
+    {
+      "name": "Station-FE harmonic + Huber-IRLS (S,T) PDE + logistic-taper bioturbation deconvolution",
+      "D_2027Q2": 153.44,
+      "Rbio_Q3": 210.09,
+      "Jp_2027Q4": 4.525,
+      "Psi_2027Q2": 0.901,
+      "Psi_2027Q3": 1.372,
+      "Psi_2027Q4": 1.12,
+      "Psi_2028Q1": 0.718
+    }
+  ],
   "pack_constants": {
-    "q_ref": 12.0,
-    "f_ref": 0.15,
-    "g_ref": 45.0,
-    "phi_crit": 1.0,
-    "block_side": 400.0,
-    "domain_side": 4000.0,
-    "t_target": 4.5,
-    "declination_deg": 22.4,
-    "brine_density": 1.012,
-    "n_compartments": 4,
-    "n_wells_per_comp": 36,
-    "n_boreholes_per_comp": 24,
-    "n_months": 36,
-    "n_solutes": 5,
-    "n_blocks_per_comp": 100,
-    "probe_repeatability_pct": 2,
-    "mc_draws": 5000,
-    "cv_folds": 5,
-    "cluster_scales": [
-      25,
-      75,
-      200,
-      400
+    "O_crit_umol_kg": 190.0,
+    "O2_sat_ref_umol_kg": 310.0,
+    "J_ref_g_m2_yr": 2.5,
+    "gamma_benthic": 0.65,
+    "tau_res": {
+      "2027-Q2": 0.2,
+      "2027-Q3": 0.45,
+      "2027-Q4": 0.38,
+      "2028-Q1": 0.16
+    },
+    "threshold_Psi": 1.0,
+    "compliance_depth_min_m": 85,
+    "compliance_depth_max_m": 160,
+    "sill_depth_m": 65,
+    "basin_depth_m": 190,
+    "ferry_intake_depth_m": 52,
+    "ferry_offset_umol_kg": -34.0,
+    "mooring_depths_m": [
+      72.5,
+      122.5,
+      172.5,
+      65.0
     ],
-    "seed": 20270209,
-    "mc_seed": 20270310,
-    "right_angle_deg": 90,
-    "subgrid_n": 8,
-    "krig_subgrid_n": 4
-  },
-  "R1_table": {
-    "Kauri Flats": 17.16,
-    "Miro Basin": 12.59,
-    "Rimu Terrace": 14.29,
-    "Tawa Ridge": 15.63
-  },
-  "R3_table": {
-    "Kauri Flats": 0.1591,
-    "Miro Basin": 0.1408,
-    "Rimu Terrace": 0.1341,
-    "Tawa Ridge": 0.0994
-  },
-  "R5_table": {
-    "Kauri Flats": 35.48,
-    "Miro Basin": 75.22,
-    "Rimu Terrace": 31.68,
-    "Tawa Ridge": 41.51
+    "mooring_dz_m": 50.0,
+    "zone_weights": {
+      "Inner Trough": 0.35,
+      "Central Sump": 0.4,
+      "Outer Slope": 0.25
+    },
+    "zone_weights_pct": [
+      35,
+      40,
+      25
+    ],
+    "zone_rho_d": [
+      0.48,
+      0.52,
+      0.58
+    ],
+    "o2_ml_to_umol": 44.6596,
+    "o2_mg_to_umol": 31.2512,
+    "pb210_half_life_yr": 22.23,
+    "cs137_half_life_yr": 30.17,
+    "m2_period_hr": 12.4206,
+    "s2_period_hr": 12.0,
+    "k1_period_hr": 23.9345,
+    "o1_period_hr": 25.8193,
+    "m2_alias_days": 943.65,
+    "k1_alias_days": 365.24,
+    "o1_alias_days": 263.32,
+    "quadrature_deg": 90,
+    "synoptic_rows": 24832,
+    "synoptic_casts": 776,
+    "synoptic_campaigns": 97,
+    "ferrybox_casts": 420,
+    "tide_gauge_hours": 35064,
+    "moored_o2_rows": 20398,
+    "moored_weeks": 208,
+    "stagnant_weeks": 200,
+    "flushing_weeks": 8,
+    "alkalinity_surveys": 64,
+    "sediment_rows": 2250,
+    "sediment_cores": 15,
+    "sediment_slices": 50,
+    "sediment_annual_steps": 76,
+    "week_days": 7.0,
+    "slice_dz_cm": 0.5,
+    "tikhonov_lambda": 8.0,
+    "tikhonov_lambda_low": 5.0,
+    "tikhonov_lambda_high": 14.0,
+    "tikhonov_rel_sigma": 0.025,
+    "tikhonov_pre_penalty": 50.0,
+    "pb210_log_sigma": 0.03,
+    "cs137_ratio_1963_1986": 0.25,
+    "step3_trend_years": 8,
+    "step3_trend_start": 2018.5,
+    "step3_trend_end": 2025.5,
+    "yr_days_exact": 365.2422,
+    "ml_random_state": 42,
+    "gam_knots_syn": 10,
+    "gam_knots_syn_cv": 32,
+    "gam_knots_core": 16,
+    "ridge_alpha": 1.0,
+    "syn_multilag_k1_f": 46.98,
+    "syn_multilag_s2_f": 10.33,
+    "num_variants": 14,
+    "min_margin_ratio": 4.84,
+    "q2_margin": 0.1008,
+    "q3_margin": 0.354,
+    "q4_margin": 0.107,
+    "q1_margin": 0.2837,
+    "pct_dilution_r2": 56,
+    "pct_dilution_r3": 41,
+    "rubric_golden": 100,
+    "rubric_one_lost": 60,
+    "rubric_two_lost": 35,
+    "rubric_reflex": 10
   }
 }

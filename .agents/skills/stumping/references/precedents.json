@@ -256,6 +256,22 @@
       "move": "re-weights historical strata to a target population mix when stratum sizes and weights are explicitly provided",
       "source": "frontier solver reflex blacklist",
       "quote": "Direct post-stratification and mix re-weighting executed from explicit stratum tables."
+    },
+    {
+      "id": "R15",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits linear 6-component 3D symmetric tensor OLS from oriented directional sensors and computes deviatoric invariants when the tensor identity and coordinate conventions are stated in the protocol",
+      "source": "task2 arch 1 platform Run 1 (33m)",
+      "quote": "Design columns [u_N^2, u_E^2, u_D^2, 2u_N u_E, 2u_N u_D, 2u_E u_D]; ordinary least squares over 24 boreholes, 6 tensor components; Tensor residual RMS 0.72-1.07 microstrain/yr."
+    },
+    {
+      "id": "R16",
+      "kind": "reflex",
+      "class": "missingness-measurement",
+      "move": "joins a 1-to-1 per-sample companion nuisance archive (such as steam fraction or discharge state keyed to every assay) to strip multiplicative phase concentration directly before running linear WLS",
+      "source": "task2 arch 1 platform Run 1 (33m)",
+      "quote": "weirbox_enthalpy_logs.tsv: 2,304 rows, one-to-one with chemistry samples... Applied pre-flash correction C_pre = C_measured x (1 - steam_fraction_quartz); raw mixture residuals fell from 34.416% to 3.630% RMS."
     }
   ]
 }

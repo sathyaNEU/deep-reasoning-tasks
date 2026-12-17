@@ -1,18 +1,18 @@
 {
   "rubric": "v6",
   "steps": {
-    "Step1": {
-      "title": "2027 400m block-support Q95 surface conductive heat flux",
+    "R1": {
+      "title": "De-aliased sub-sill baseline oxygen deficit (2027-Q2 to 2028-Q1)",
       "hard": true,
       "share": 25.0
     },
-    "Step2": {
-      "title": "2027 pre-flash deep-brine aquifer mass intrusion fraction",
+    "R2": {
+      "title": "Conservative-tracer PDE-inverted seasonal biological oxygen consumption",
       "hard": true,
       "share": 25.0
     },
-    "Step3": {
-      "title": "3D octahedral deviatoric shear strain rate across caprock",
+    "R3": {
+      "title": "Bioturbation-deconvolved benthic phosphorus deposition flux",
       "hard": true,
       "share": 25.0
     }
@@ -20,279 +20,264 @@
   "results": [
     {
       "id": "R1",
-      "name": "400m block Q95 surface heat flux",
-      "graded_as": "Ask 1",
-      "step": "Step1",
-      "figure": "R1_table",
+      "name": "Harmonized UTC multi-sensor dataset",
+      "graded_as": "Foundation (ungraded)",
+      "figure": "synoptic_casts",
       "depends": [],
-      "golden": {
-        "Kauri Flats": 17.16,
-        "Miro Basin": 12.59,
-        "Rimu Terrace": 14.29,
-        "Tawa Ridge": 15.63
-      },
-      "bands": {
-        "Kauri Flats": [
-          16.28,
-          17.85
-        ],
-        "Miro Basin": [
-          11.94,
-          13.5
-        ],
-        "Rimu Terrace": [
-          12.97,
-          14.96
-        ],
-        "Tawa Ridge": [
-          13.51,
-          16.15
-        ]
-      },
-      "precedent": [
-        "L03",
-        "N02"
+      "independent": "raw sensor archives",
+      "golden": 776,
+      "band": [
+        776,
+        776
       ],
       "passes": {
-        "quick": {
-          "Kauri Flats": 26.17,
-          "Miro Basin": 15.81,
-          "Rimu Terrace": 23.25,
-          "Tawa Ridge": 19.04
-        },
-        "careful": {
-          "Kauri Flats": 13.25,
-          "Miro Basin": 11.45,
-          "Rimu Terrace": 11.02,
-          "Tawa Ridge": 12.11
-        },
-        "thorough": {
-          "Kauri Flats": 17.16,
-          "Miro Basin": 12.59,
-          "Rimu Terrace": 14.29,
-          "Tawa Ridge": 15.63
-        }
+        "quick": 0,
+        "careful": 776,
+        "thorough": 776
       }
     },
     {
       "id": "R2",
-      "name": "Nested 400m cluster dispersion check",
-      "graded_as": "Step-by-Step",
-      "figure": "diag_s1_gold",
+      "name": "De-aliased sub-sill baseline oxygen deficit",
+      "graded_as": "Ask 1 (Step 1)",
+      "step": "R1",
+      "figure": "D_base_umol_kg",
       "depends": [
         "R1"
       ],
-      "golden": 0.674,
-      "band": [
-        0.64,
-        0.708
-      ],
-      "precedent": [
-        "L03",
-        "N02"
-      ],
-      "passes": {
-        "quick": 1.0,
-        "careful": {
-          "value": 0.259,
-          "grade": "partly",
-          "why": "Computes point-level CV RMSE cleanly without checking nested 400m cluster dispersion"
-        },
-        "thorough": 0.674
-      }
-    },
-    {
-      "id": "R3",
-      "name": "Pre-flash deep-brine intrusion fraction",
-      "graded_as": "Ask 2",
-      "step": "Step2",
-      "figure": "R3_table",
-      "depends": [],
+      "independent": "synoptic CTD + ferrybox + tide gauge",
       "golden": {
-        "Kauri Flats": 0.1591,
-        "Miro Basin": 0.1408,
-        "Rimu Terrace": 0.1341,
-        "Tawa Ridge": 0.0994
+        "2027-Q2": 153.45,
+        "2027-Q3": 123.06,
+        "2027-Q4": 113.23,
+        "2028-Q1": 124.91
       },
       "bands": {
-        "Kauri Flats": [
-          0.1491,
-          0.164
+        "2027-Q2": [
+          148.8483,
+          158.0554
         ],
-        "Miro Basin": [
-          0.1331,
-          0.1454
+        "2027-Q3": [
+          117.0087,
+          129.1202
         ],
-        "Rimu Terrace": [
-          0.1254,
-          0.1391
+        "2027-Q4": [
+          109.1473,
+          117.3197
         ],
-        "Tawa Ridge": [
-          0.0941,
-          0.1025
+        "2028-Q1": [
+          117.8852,
+          131.9426
         ]
       },
       "precedent": [
-        "L01",
-        "L02",
-        "N01"
+        "L03",
+        "L07",
+        "N02"
       ],
       "passes": {
         "quick": {
-          "Kauri Flats": 0.1841,
-          "Miro Basin": 0.1637,
-          "Rimu Terrace": 0.1645,
-          "Tawa Ridge": 0.1879
+          "2027-Q2": 223.43,
+          "2027-Q3": 137.66,
+          "2027-Q4": 101.88,
+          "2028-Q1": 160.43
         },
         "careful": {
-          "Kauri Flats": 0.196,
-          "Miro Basin": 0.176,
-          "Rimu Terrace": 0.183,
-          "Tawa Ridge": 0.2586
+          "2027-Q2": 242.99,
+          "2027-Q3": 146.29,
+          "2027-Q4": 104.36,
+          "2028-Q1": 174.12
         },
         "thorough": {
-          "Kauri Flats": 0.1591,
-          "Miro Basin": 0.1408,
-          "Rimu Terrace": 0.1341,
-          "Tawa Ridge": 0.0994
+          "2027-Q2": 153.45,
+          "2027-Q3": 123.06,
+          "2027-Q4": 113.23,
+          "2028-Q1": 124.91
         }
       }
     },
     {
-      "id": "R4",
-      "name": "Quartz-enthalpy steam closure check",
-      "graded_as": "Step-by-Step",
-      "figure": "diag_s2_gold_mae",
+      "id": "R3",
+      "name": "Cross-platform lunar-phase residual invariance check",
+      "graded_as": "Step-by-Step verification (ungraded)",
+      "figure": "f_lunar_gold",
       "depends": [
-        "R3"
+        "R2"
       ],
-      "golden": 0.0009,
+      "independent": "ferrybox M2 lunar-phase ANOVA",
+      "golden": 0.42,
       "band": [
         0.0,
-        0.015
+        2.0
       ],
       "precedent": [
         "L05",
         "N03"
       ],
       "passes": {
-        "quick": 0.2171,
-        "careful": {
-          "value": 0.2171,
-          "grade": "partly",
-          "why": "Inspects weir-box temperature log near 99 C but sets aside quartz-enthalpy steam closure"
+        "quick": 17.18,
+        "careful": 11.75,
+        "thorough": 0.42
+      }
+    },
+    {
+      "id": "R4",
+      "name": "Conservative-tracer PDE biological O2 consumption",
+      "graded_as": "Ask 2 (Step 2)",
+      "step": "R2",
+      "figure": "R_bio_umol_kg_yr",
+      "depends": [
+        "R1"
+      ],
+      "independent": "moored O2 + sill S/T + TA surveys",
+      "golden": {
+        "2027-Q2": 61.86,
+        "2027-Q3": 209.9,
+        "2027-Q4": 178.02,
+        "2028-Q1": 48.25
+      },
+      "bands": {
+        "2027-Q2": [
+          59.9998,
+          63.7111
+        ],
+        "2027-Q3": [
+          203.6036,
+          216.1976
+        ],
+        "2027-Q4": [
+          172.681,
+          183.3623
+        ],
+        "2028-Q1": [
+          45.2,
+          49.7
+        ]
+      },
+      "precedent": [
+        "L01",
+        "L09",
+        "N01"
+      ],
+      "passes": {
+        "quick": {
+          "2027-Q2": 27.49,
+          "2027-Q3": 91.23,
+          "2027-Q4": 77.65,
+          "2028-Q1": 16.08
         },
-        "thorough": 0.0009
+        "careful": {
+          "2027-Q2": 27.74,
+          "2027-Q3": 90.89,
+          "2027-Q4": 77.35,
+          "2028-Q1": 16.48
+        },
+        "thorough": {
+          "2027-Q2": 61.86,
+          "2027-Q3": 209.9,
+          "2027-Q4": 178.02,
+          "2028-Q1": 48.25
+        }
       }
     },
     {
       "id": "R5",
-      "name": "3D octahedral deviatoric shear strain rate",
-      "graded_as": "Ask 3",
-      "step": "Step3",
-      "figure": "R5_table",
-      "depends": [],
+      "name": "Bioturbation-deconvolved benthic phosphorus flux",
+      "graded_as": "Ask 3 (Step 3)",
+      "step": "R3",
+      "figure": "J_P_g_m2_yr",
+      "depends": [
+        "R1"
+      ],
+      "independent": "sediment P cores + 210Pb/137Cs radiometry",
       "golden": {
-        "Kauri Flats": 35.48,
-        "Miro Basin": 75.22,
-        "Rimu Terrace": 31.68,
-        "Tawa Ridge": 41.51
+        "2027-Q2": 4.225,
+        "2027-Q3": 4.289,
+        "2027-Q4": 4.353,
+        "2028-Q1": 4.417
       },
       "bands": {
-        "Kauri Flats": [
-          34.4,
-          36.55
+        "2027-Q2": [
+          3.94,
+          4.487
         ],
-        "Miro Basin": [
-          72.95,
-          77.5
+        "2027-Q3": [
+          4.0,
+          4.564
         ],
-        "Rimu Terrace": [
-          30.7,
-          32.65
+        "2027-Q4": [
+          4.06,
+          4.642
         ],
-        "Tawa Ridge": [
-          40.25,
-          42.76
+        "2028-Q1": [
+          4.11,
+          4.719
         ]
       },
       "precedent": [
-        "L07",
-        "L09",
-        "N04"
+        "L11",
+        "L05",
+        "N03"
       ],
       "passes": {
         "quick": {
-          "Kauri Flats": 11.26,
-          "Miro Basin": 18.93,
-          "Rimu Terrace": 59.61,
-          "Tawa Ridge": 51.99
+          "2027-Q2": 2.753,
+          "2027-Q3": 2.77,
+          "2027-Q4": 2.786,
+          "2028-Q1": 2.803
         },
         "careful": {
-          "Kauri Flats": 10.56,
-          "Miro Basin": 18.81,
-          "Rimu Terrace": 56.08,
-          "Tawa Ridge": 49.18
+          "2027-Q2": 2.558,
+          "2027-Q3": 2.58,
+          "2027-Q4": 2.602,
+          "2028-Q1": 2.624
         },
         "thorough": {
-          "Kauri Flats": 35.48,
-          "Miro Basin": 75.22,
-          "Rimu Terrace": 31.68,
-          "Tawa Ridge": 41.51
+          "2027-Q2": 4.225,
+          "2027-Q3": 4.289,
+          "2027-Q4": 4.353,
+          "2028-Q1": 4.417
         }
       }
     },
     {
       "id": "R6",
-      "name": "2027 mandatory curtailment flag set",
+      "name": "Exceedance trajectory and activation window call",
       "graded_as": "Recommendation",
-      "figure": "flagged_compartments",
+      "figure": "call",
       "depends": [
-        "R1",
-        "R3",
+        "R2",
+        "R4",
         "R5"
       ],
-      "golden": [
-        "Kauri Flats",
-        "Miro Basin"
-      ],
+      "golden": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
       "precedent": [
-        "L09",
-        "N05"
+        "L07",
+        "N04"
       ],
       "passes": {
-        "quick": [
-          "Rimu Terrace",
-          "Tawa Ridge"
-        ],
-        "careful": [
-          "Rimu Terrace",
-          "Tawa Ridge"
-        ],
-        "thorough": [
-          "Kauri Flats",
-          "Miro Basin"
-        ]
+        "quick": "No Mandatory Tier-2 Activation (isolated 2027-Q2 breach)",
+        "careful": "Activate NONE (breaches: 2027-Q2)",
+        "thorough": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4"
       }
     }
   ],
   "hints": [
     {
-      "sentence": "Statutory heat-flux compliance is on 400m arithmetic block averages rather than points or Kriging maps.",
+      "sentence": "The 15-day fixed-hour synoptic CTD transects alias internal tides in 90-degree quadrature with outer-pier sea level.",
       "rescues": [
-        "R1",
-        "R2"
+        "R2",
+        "R3"
       ]
     },
     {
-      "sentence": "Subsurface steam flashing scales all solutes by 1/(1-y) while ion ratios mix hyperbolically.",
+      "sentence": "Continuous diapycnal diffusion and lateral sill entrainment mask biological oxygen uptake during stagnant weeks.",
       "rescues": [
-        "R3",
         "R4"
       ]
     },
     {
-      "sentence": "Deviated borehole gauges project a 6-component 3D strain tensor whose deviatoric part excludes compaction.",
+      "sentence": "Active seabed bioturbation mixes recent phosphorus loading downward across the top 5 to 6 cm.",
       "rescues": [
         "R5"
       ]
@@ -300,307 +285,284 @@
   ],
   "routes": [
     {
-      "name": "golden (REML+Fubini + CLR hyperbolic + 3D WLS tensor)",
+      "name": "Golden super-Nyquist + conservative PDE + bioturbation deconvolution",
       "answer": [
-        "Kauri Flats",
-        "Miro Basin"
+        "2027-Q3",
+        "2027-Q4"
       ],
       "golden": true
     },
     {
-      "name": "reflex (Kriging + raw NNLS + scalar RMS)",
+      "name": "Frontier GAM + Ridge + Deep-210Pb GAM (all three stumps lost)",
       "answer": [
-        "Rimu Terrace",
-        "Tawa Ridge"
+        "NONE"
       ]
     },
     {
-      "name": "rigorous standard (Kriging + raw NNLS + 2D horizontal)",
+      "name": "Synoptic GAM baseline without harmonic dealiasing (Step 1 lost)",
       "answer": [
-        "Rimu Terrace",
-        "Tawa Ridge"
+        "2027-Q2",
+        "2027-Q3",
+        "2027-Q4"
       ]
     },
     {
-      "name": "drop S1 alone",
+      "name": "Hedge partial-adjustment route (2027-Q2 to 2027-Q3)",
       "answer": [
-        "Miro Basin"
+        "2027-Q2",
+        "2027-Q3"
       ]
     },
     {
-      "name": "drop S2 alone",
+      "name": "Generous over-resupply route (all four quarters)",
       "answer": [
-        "Kauri Flats",
-        "Miro Basin",
-        "Rimu Terrace",
-        "Tawa Ridge"
-      ]
-    },
-    {
-      "name": "drop S3 alone",
-      "answer": [
-        "Rimu Terrace"
+        "2027-Q2",
+        "2027-Q3",
+        "2027-Q4",
+        "2028-Q1"
       ]
     }
   ],
   "forcing": {
     "kind": "set",
-    "golden_answer": [
-      "Kauri Flats",
-      "Miro Basin"
-    ],
     "golden_family": [
       {
-        "name": "REML + L2 CLR + 3D WLS",
+        "name": "Variant V01",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "name": "Cressie WLS + L2 CLR + 3D WLS",
+        "name": "Variant V02",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "name": "Matern-1.5 REML + L1 CLR + 3D OLS",
+        "name": "Variant V03",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "name": "5000-block MC + Quarterly Median CLR + 3D Huber",
+        "name": "Variant V04",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "name": "REML + L2 CLR + Soil-Temp 3D WLS",
+        "name": "Variant V05",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V06",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V07",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V08",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V09",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V10",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V11",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V12",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V13",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
+        ]
+      },
+      {
+        "name": "Variant V14",
+        "answer": [
+          "2027-Q3",
+          "2027-Q4"
         ]
       }
     ],
     "shortcuts": [
       {
-        "name": "reflex",
+        "name": "Frontier GAM/Ridge/GAM",
         "answer": [
-          "Rimu Terrace",
-          "Tawa Ridge"
+          "NONE"
         ]
       },
       {
-        "name": "rigorous",
+        "name": "Frontier HistGBT",
         "answer": [
-          "Rimu Terrace",
-          "Tawa Ridge"
+          "NONE"
         ]
       },
       {
-        "name": "direct",
+        "name": "Direct OLS",
         "answer": [
-          "Rimu Terrace",
-          "Tawa Ridge"
-        ]
-      },
-      {
-        "name": "S1 alone lost",
-        "answer": [
-          "Miro Basin"
-        ]
-      },
-      {
-        "name": "S2 alone lost",
-        "answer": [
-          "Kauri Flats",
-          "Miro Basin",
-          "Rimu Terrace",
-          "Tawa Ridge"
-        ]
-      },
-      {
-        "name": "S3 alone lost",
-        "answer": [
-          "Rimu Terrace"
+          "NONE"
         ]
       }
     ],
     "perturbations": [
       {
-        "input": "Q95_block -5%",
+        "input": "D_base_q + family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "input": "Q95_block +5%",
+        "input": "D_base_q - family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "input": "f_brine -5%",
+        "input": "R_bio_q + family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "input": "f_brine +5%",
+        "input": "R_bio_q - family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "input": "gamma_oct -5%",
+        "input": "J_P_q + family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       },
       {
-        "input": "gamma_oct +5%",
+        "input": "J_P_q - family spread",
         "answer": [
-          "Kauri Flats",
-          "Miro Basin"
+          "2027-Q3",
+          "2027-Q4"
         ]
       }
     ]
   },
   "factorial": {
     "profile": "each",
-    "golden_answer": [
-      "Kauri Flats",
-      "Miro Basin"
-    ],
+    "golden_answer": "Activate Mandatory Tier-2 Deep-Basin Oxygenation starting 2027-Q3 through 2027-Q4",
     "reflex_route": {
-      "answer": [
-        "Rimu Terrace",
-        "Tawa Ridge"
-      ]
+      "answer": "Activate NONE (breaches: 2027-Q2)"
     },
-    "pairs": [
-      {
-        "steps": [
-          "Step1",
-          "Step2"
-        ],
-        "answer": [
-          "Kauri Flats",
-          "Miro Basin",
-          "Tawa Ridge"
-        ]
-      },
-      {
-        "steps": [
-          "Step1",
-          "Step3"
-        ],
-        "answer": [
-          "Rimu Terrace"
-        ]
-      },
-      {
-        "steps": [
-          "Step2",
-          "Step3"
-        ],
-        "answer": [
-          "Rimu Terrace",
-          "Tawa Ridge"
-        ]
-      }
-    ],
     "judgments": [
       {
         "id": "S1",
-        "name": "400m block-support lognormal heat-flux regularization",
+        "name": "Super-Nyquist internal-tide harmonic separation",
         "kind": "stump",
-        "step": "Step1",
+        "step": "R1",
         "precedent": [
           "L03",
+          "L07",
           "N02"
         ],
         "dropped": {
-          "answer": [
-            "Miro Basin"
-          ],
+          "answer": "Activate 2027-Q2 to 2027-Q4 (breaches: 2027-Q2,2027-Q3,2027-Q4)",
           "results_moved": [
-            "R1"
+            "R2",
+            "R3"
           ]
         },
         "alone": {
-          "answer": [
-            "Rimu Terrace",
-            "Tawa Ridge"
-          ],
+          "answer": "Activate NONE (breaches: none)",
           "results_rescued": [
-            "R1"
+            "R2",
+            "R3"
           ]
         }
       },
       {
         "id": "S2",
-        "name": "Boiling-invariant hyperbolic compositional mixing",
+        "name": "Conservative-tracer (S, T) PDE oxygen-budget inversion",
         "kind": "stump",
-        "step": "Step2",
+        "step": "R2",
         "precedent": [
           "L01",
-          "L02",
+          "L09",
           "N01"
         ],
         "dropped": {
-          "answer": [
-            "Kauri Flats",
-            "Miro Basin",
-            "Rimu Terrace",
-            "Tawa Ridge"
-          ],
+          "answer": "Activate NONE (breaches: none)",
           "results_moved": [
-            "R3"
+            "R4"
           ]
         },
         "alone": {
-          "answer": [
-            "Rimu Terrace"
-          ],
+          "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)",
           "results_rescued": [
-            "R3"
+            "R4"
           ]
         }
       },
       {
         "id": "S3",
-        "name": "3D deviated-borehole deviatoric shear tensor inversion",
+        "name": "Radionuclide-constrained seabed bioturbation PDE deconvolution",
         "kind": "stump",
-        "step": "Step3",
+        "step": "R3",
         "precedent": [
-          "L07",
-          "L09",
-          "N04"
+          "L05",
+          "L11",
+          "N03"
         ],
         "dropped": {
-          "answer": [
-            "Rimu Terrace"
-          ],
+          "answer": "Activate NONE (breaches: 2027-Q3)",
           "results_moved": [
             "R5"
           ]
         },
         "alone": {
-          "answer": [
-            "Kauri Flats",
-            "Miro Basin",
-            "Tawa Ridge"
-          ],
+          "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)",
           "results_rescued": [
             "R5"
           ]
@@ -608,12 +570,34 @@
       },
       {
         "id": "J4",
-        "name": "Lab unit, NZTM offset, and declination harmonization",
+        "name": "EOS-80 oxygen unit harmonization, CET/CEST UTC alignment, and optode drift removal",
         "kind": "reflex",
         "precedent": [
-          "R01",
-          "R02"
+          "R01"
         ]
+      }
+    ],
+    "pairs": [
+      {
+        "steps": [
+          "R1",
+          "R2"
+        ],
+        "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)"
+      },
+      {
+        "steps": [
+          "R1",
+          "R3"
+        ],
+        "answer": "Activate 2027-Q2 to 2027-Q3 (breaches: 2027-Q2,2027-Q3)"
+      },
+      {
+        "steps": [
+          "R2",
+          "R3"
+        ],
+        "answer": "Activate NONE (breaches: none)"
       }
     ]
   }
