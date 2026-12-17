@@ -312,6 +312,30 @@
       "move": "inverts linear physical exchange or advection-diffusion transport coefficients directly from multi-depth conservative tracers (salinity, temperature) when depths align cleanly, verifies mass-balance closure on a third conservative tracer (alkalinity), and subtracts physical transport to recover non-conservative uptake",
       "source": "task2 arch 2 platform Run 1 (399 resources)",
       "quote": "splitting by calendar quarter produced separately fitted upper and deep-lower fractions within 0.0008 of each other, so the filed equal-fraction constraint f_upper=f_lower=f and f_sill=1-2f was used... In-fit interval RMS: Q1 S .000935 psu/T .001570 C... Independent tracer closure: propagated alkalinity through the identical interval law... Filed quarter residuals... .016-.028 umol/kg... Oxygen uptake was not measured directly. For constant interval uptake, O_1 = O_transport - (R/k)(1-q), rearranged/superposed to recover positive R after subtracting exchange."
+    },
+    {
+      "id": "R22",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "detects multi-campaign residual drift and sign-flipping in a primary spatial profile when paired with a single-purpose long-horizon boundary-forcing archive and automates a 1D transient advection-conduction PDE inversion",
+      "source": "task2 arch 3 platform Run 1 (58m, 220 resources)",
+      "quote": "I first fitted the layered steady advection-conduction profile independently per campaign. It did not converge to a stable sector signal: fits drifted and changed sign over 2018-2026... with about 0.06-0.08 degC RMS. That is a transient artifact, not seepage. I therefore solved the layered transient equation C_bulk dT/dt = d/dz(k dT/dz) + rho_f c_f v dT/dz on a 0-300 m, 1 m grid at monthly steps."
+    },
+    {
+      "id": "R23",
+      "kind": "reflex",
+      "class": "missingness-measurement",
+      "move": "collapses pre-binned frequency-domain cospectral summaries labeled by discrete meteorological regimes into a per-regime empirical ratio lookup table sum(Co_wc)/sum(Co_wt), bypassing continuous spectral transfer-function modeling",
+      "source": "task2 arch 3 platform Run 1 (58m, 220 resources)",
+      "quote": "For each tower/regime, attenuation was sum(co_wc_norm)/sum(co_wt_norm) over the 12 bands... Measured flux was divided by this factor. Day intervals were split low/moderate at 4.5 m/s wind; night intervals neutral/stable gale at z/L = 0.15... Joint nonlinear least squares across all retained intervals... E_geo_dome = 26.555705 t CO2/day."
+    },
+    {
+      "id": "R24",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "fits a flexible Dirichlet step-plus-ramp 1-domain advection-dispersion model to rising monitoring-well breakthroughs alongside a post-hoc first-order core-lag ODE, approximating coupled Robin dual-domain loading closely enough to preserve wide middle compliance bands",
+      "source": "task2 arch 3 platform Run 1 (58m, 220 resources)",
+      "quote": "A step-plus-linear-ramp ADE source with onset optimized converged at 1 February 2021, v = 31.565357 m/yr, D = 7,872.633 m2/yr... RMS 3.179023 mg/L against far-well scatter about 3.20... I fitted a first-order mobile-to-bulk transfer dC_bulk/dt = alpha (C_mobile - C_bulk) to all 36 cores; alpha = 0.920980 1/yr... J_brine_2027 = 162.867227 t Cl/yr."
     }
   ]
 }

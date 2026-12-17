@@ -1,182 +1,186 @@
-# Holistic Audit v6 Determinism Report: `task2` (Pampa Austral Deep Saline CO2 Storage Integrity Review)
+# Determinism Check Report: task2 (Holistic Audit v6, Determinism Mode)
 
-Verdict: DETERMINISTIC (with SOLUTION_WRONG)
-Disposition: FIX_NOW
+**Verdict:** `DETERMINISTIC`
+**Disposition:** `FIX_NOW`
 
-## Staging Manifest & Audit Scope
-
-- Workspace staged by `holistic.py task2 --mode determinism`: `/tmp/holistic-task2-determinism-bvv_0w4w`
-- `client_text`: `guidelines/client/quality-checks/holistic-audit-v6-2026-12-07.md`
-- `prompt_rewritten`: `false`
-- `input_files`: `11`
-- Manifest md5s:
-  - `prompt.txt`: `5dd3dd0bb196139dc0a0e1094a4d2b92`
-  - `target.zip`: `f7e835a4e8871b63d54e0f2bedea3314`
-  - `submission.md`: `477d45b0065ee7f7fb7fe240ecfabcef`
-- Isolation: audited strictly from the staged workspace (`inputs/target/`, `audit_prompt.md`, `manifest.json`) plus Gates A to E of `guidelines/determinism_judge_system_prompt.md`; all scripts executed as `python3 -I` under `/tmp/holistic-task2-determinism-bvv_0w4w/work/`.
+**Workspace & Manifest Provenance:**
+- Staged workspace: `/tmp/holistic-task2-determinism-9v0ho5gy` (`holistic.py task2 --mode determinism`, exit code `0`, `created: 2026-12-17T19:45:30`, `prompt_rewritten: false`, `input_files: 11`)
+- `md5(prompt.txt)`: `8d429cd3915b27f97377d7744aea9513`
+- `md5(target.zip)`: `d29051cd4a91c3d1c8354fe314aeb0a2`
+- `md5(submission.md)`: `610c29bc170b94edf18d9a089a4d5924`
 
 ## Holistic Audit v6 Summary Lines
 
-- `correctness`: `solution_partially_wrong` (main Tier 2 call, all three Amber barrier statuses, all four Barrier 3 figures, Barrier 2 `J_brine_2026`/`J_brine_2027`, and Barrier 1 core figures reproduce; however, Step 2 `M_cumul_2021_2026` and `C_bulk_2026` have a `-2.8%` offset relative to the exact continuum Robin dual-domain PDE on the shipped coordinates caused by a ~6 m half-cell grid-indexing shift, and the Alternatives Box Tempting Wrong Approach #1 figures for the 1-domain equilibrium ADE do not reproduce under the standard linear-ramp 1-domain ADE)
-- `figures_checked`: `29` (12 primary deciding barrier/sector figures, 1 composite `Omega`, 6 valid routes, 2 tempting wrong approaches + auxiliary closure/diagnostic metrics)
-- `mismatches`: `5`
-  1. **Barrier 2 `M_cumul_2021_2026` & `C_bulk_2026` (continuum PDE vs author point/band)**: Author reports `636.2 t Cl` (band `617.1 to 655.3`) and `55.22 mg/L` (band `53.56 to 56.88`). Every exact continuum Robin dual-domain PDE solver applied literally to the shipped well (`120..945 m`) and core (`150..900 m`) coordinates (verified identically via `scipy.integrate.solve_ivp` BDF, Crank-Nicolson FV `dx=5,10,15 m`, Upwind FV, Implicit Euler, and Node-based ghost Robin BC) yields `M_cumul_2021_2026 = 651.1 to 660.8 t Cl` (Tobit MLE `651.8`, CN OLS `w_core=5` `654.3`, Huber `655.4`, Quadratic `655.4`, `w_core=2` `656.6`, constant `q=15` `657.3`, `w_core=1` `660.8`) and `C_bulk_2026 = 56.51 to 57.35 mg/L`. Five of 14 standard continuum PDE variants exceed the author's `+3%` upper band ceilings (`655.3 t Cl`, `56.88 mg/L`). Plugging the author's exact parameters (`J0=51.91`, `J1=18.04`, `theta_m=0.100`, `alpha=0.119`, `D=3822`) into the exact continuum PDE underpredicts `MW-01` by `-4.32 mg/L` (`18 sigma`), yielding `RMS_mw = 3.317 mg/L` (vs `2.686`) and `RMS_core = 1.766 mg/L` (vs `0.95` claimed). A spatial coordinate shift of `x_shift = -6.0 to -6.25 m` (half-cell `0.5*dx` offset on a `dx = 12 m` mesh) reproduces the author's exact values (`J_2026 = 151.11`, `J_2027 = 169.04`, `M_cum = 637.8`, `C_bulk_2026 = 55.36`, `theta_m = 0.0993`, `alpha = 0.1192`, `D = 3850`, `RMS_core = 0.927 mg/L`). Does NOT flip Barrier 2 Amber status (`J_2027` is `168.72 to 173.18`, 100% inside both `164.09 to 174.24` and Amber `110.0 to 220.0`) or Tier 2.
-  2. **Barrier 1 `v_z_basin` & sector bands vs pre-1945 baseline window**: Author reports `62.04 mm/yr` (band `56.34 to 67.74`) and `+2.45 C` warming over 82 years without stating the pre-1945 air-temperature baseline subtracted from `air_temperature_2m_c` (`T_air_base ~= 5.455 C` reproduces `62.05 mm/yr` exactly, while `1945-1949` 5-yr mean gives `60.68`, `1945-1950` 6-yr mean gives `61.26`, `4-param joint fit` gives `61.30`, and `1945` single year gives `57.91`, all inside band). Standard `1945-1954` 10-yr baseline (`56.28 mm/yr`), 10-yr rolling smoothed (`55.18 mm/yr`), `1945-1964` 20-yr baseline (`54.45 mm/yr`), and `linear_fit(1945)` (`68.29 mm/yr`) fall slightly outside `56.34 to 67.74 mm/yr` (and sector bands `71.14-80.82`, `56.42-67.79`, `38.43-51.97`), while remaining deeply inside Amber (`35.0 to 105.0 mm/yr`) and Tier 2.
-  3. **Alternatives Box Tempting Wrong Approach #1 (1-domain equilibrium ADE)**: Author claims `252.93 t Cl/yr` (False Red), cumulative `1185.0 t Cl`, `R^2 = 0.9962`, driving wrong **Tier 3**. Independently recomputing the standard linear-ramp 1-domain equilibrium ADE (`theta = 0.32`, seasonal `q(t)` from `Hydraulic_Parameters`, Robin flux BC) gives `J_2027 = 180.19 t Cl/yr` (Amber, not Red), `M_cum = 834.6 t Cl`, `R^2 = 0.9937`, `RMS_core = 18.52 mg/L` (giving Tier 1 when paired with Green G1/G3). Direct spatial integration of `0.32 * C_MW(end-2026)` yields `846 to 875 t Cl`. A quadratic-ramp 1-domain equilibrium ADE reaches False Red (`J_2027 = 282.74 t Cl/yr`, `M_cum = 886.0 t Cl`, `R^2 = 0.9955`, `RMS_core = 18.07 mg/L`, wrong Tier 3), and omitting `theta` from the Robin boundary flux gives `J_2027 = 242.20 t Cl/yr` (`M_cum = 1436.9 t Cl`, `R^2 = 0.9930`).
-  4. **Alternatives Box Tempting Wrong Approach #2 (HistGBT auxiliary metrics)**: Step 1 HistGBT 5-fold CV on 65-220 m logs recomputes to `0.0353-0.0430 C` (or `0.0738 C` on 2026 sector averages) vs `0.0978 C` claimed, and denoised steady BP gives `22.25 mm/yr` vs `26.76 mm/yr` claimed (both Green); Step 2 HistGBT control-plane gives `99.62 t Cl/yr` (2026 mean, 5-fold CV `3.205 mg/L`) vs `103.82 t Cl/yr` (`3.22 mg/L`); Step 3 HistGBT dome-minus-ref gives `14.46 t CO2/day` (5-fold CV `0.0593 umol/(m^2 s)`) vs `13.82 t CO2/day` (`0.0620`). All three barriers remain Green and the wrong call remains Tier 0 across seeds `42`, `7`, and `2027`.
-  5. **Minor wording/consistency items (Rule 6 & Rule 8)**: Step 2.4 and Wrong Approach #1 say "weekly well breakthrough curves" / "weekly wells" vs Step 2.1's accurate "157 biweekly surveys" (14-day spacing); Step 1.1 includes depth `221.0 m TVD` whereas Directive Section 2 says "20 m to 220 m" (dropping `z = 221 m` moves `v_z_basin` by only `+0.04 to +0.06 mm/yr`); Step 3.5 states ANOVA F (`0.90 vs 159.7 uncorrected and 72.4 FLUXNET`) without noting per-tower averaging across 6 nocturnal wind-speed bins; Supplementary Answers and Alternatives recite internal battery language ("full 14-variant sensitivity range", "all 14 model variants").
-- `decision_reproduces`: `true` (**Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation** reproduces with large margin across all 60+ defensible variants: `G1 in [54.45, 68.29]` Amber, `G2 in [168.72, 173.18]` Amber, `G3 in [27.06, 28.38]` Amber, `Omega in [1.485, 1.661]` inside `[1.30, 1.85)`)
-- `determinism`: `pinned` (the main operating recommendation and every barrier status are uniquely forced by `prompt.txt` and `inputs/target/`; no defensible alternative crosses any statutory threshold; band widths and Step 2 point/band reconciliation require `FIX_NOW` answer-block edits only)
-- `unpinned_forks`: `none` for the governing Tier 2 call or barrier statuses. Two band-coverage gaps exist on secondary/graded numerical intervals under literal continuum/baseline choices (repairable via `FIX_NOW` answer-block updates without altering `prompt.txt` or `target.zip`):
-  - Step 2 continuum PDE (`x_shift = 0`) gives `M_cumul_2021_2026 = 651.1 to 660.8 t Cl` and `C_bulk_2026 = 56.51 to 57.35 mg/L` (Tier 2 held; exceeds current upper bands `655.3` and `56.88` on 5/14 variants).
-  - Step 1 pre-1945 baseline window (`1945-1954` 10-yr `56.28`, 10-yr rolling `55.18`, `1945-1964` 20-yr `54.45`, linear intercept `68.29 mm/yr`; Tier 2 held; falls outside current band `56.34 to 67.74 mm/yr`).
-- `giveaways`: `none` (zero golden call, tier label, or derived summary figures appear in `pampa_austral_storage_integrity_protocol_2027.pdf`, `surface_tower_metadata.json`, `tower_cospectral_band_summaries.ndjson`, Excel workbooks, SQLite, or TXT logs; numeric substring hits inside raw CSV sensor rows are coincidental float matches; zero hidden sheets or Excel cell comments).
+- **correctness:** `correct` (all 15 deciding physical diagnostic figures, all 5 Coupled Instability Index values, the `+0.128` margin, and the Top-2 deployment call reproduce from `inputs/` within `0.00%` to `0.15%`; zero deciding mismatches; three minor secondary diagnostic conventions inside Step-by-Step sub-steps noted under `FIX_NOW`)
+- **figures_checked:** `43` (`15` graded physical diagnostics + `5` Combine indices + `1` margin + `22` Step-by-Step / Alternatives sub-figures)
+- **mismatches:** `0` deciding mismatches (`3` minor secondary sub-step diagnostic conventions in Step 2 sub-step 2: `min R^2 = 0.9994` is per-dam mean minimum vs `0.9993` per-trace minimum across 39 traces; smooth-pipe Vardy-Brown `55.65 L/s` at Gomsgrat uses a calibrated reference `gamma_u ~ 0.0115` rather than Re-based smooth-pipe `C*` which yields `104.98 L/s`; Gomsgrat valve-end monotonic damping rel-RMS `0.3139 vs 0.0213` depends on residual window/norm vs our `0.140 to 0.660` vs `0.008 to 0.012`, confirming the same order-of-magnitude refutation)
+- **decision_reproduces:** `true` (Deploy emergency stabilization crews to **Turtmannalp (#1)** and **Gomsgrat (#2)**; hold **Aversjoch (#3)**, **Binnental (#4)**, and **Dischmawand (#5)** on standby monitoring)
+- **determinism:** `pinned` (0 of 37 defensible / sensitivity forks flip the Top-2 call; every answer-changing wrong approach is refuted by quoted Directive AATS-2027-04 rules and computed cross-instrument residuals; no defensible variant breaches a fair rubric band, though three defensible variants clip tight `+/-3%` author bands and warrant `FIX_NOW` band widenings in `submission.md` only)
+- **unpinned_forks:** `none` (zero call-flipping unpinned forks; three band-edge clips requiring `FIX_NOW` band widenings in `submission.md` are: `F32` exact 4-electrode finite-MN Stefanesco DC-VES kernel giving Turtmannalp `rho_2 = 2823.7 Ohm.m` vs lower band `2830.7`, call unchanged `#1 Turtmannalp / #2 Gomsgrat`; `F24` textbook 1st-order Lee et al. 2005 FWHM perturbation giving Aversjoch `159.98 L/s` vs `163.00` and Dischmawand `94.74 L/s` vs `101.62`, call unchanged; `F37` stacked Dietrich settling + fleet-pooled `beta_s` giving Binnental `330.25 kt/yr` vs upper band `325.92`, call unchanged)
+- **giveaways:** `none` (zero input files state the recommendation, ranking, or decisive figures; zero hidden sheets, cell comments, embedded scripts, or deliverables; PDF metadata shows ordinary LibreOffice 24.2 export dated `2027-01-12` by Luca Weber)
 
 ---
 
 ## Step 0: Pre-Flight Verification
 
-1. **Answer present**: Pass. Final Recommendation, Supplementary Questions, Step-by-Step (`Independent step 1`, `Independent step 2`, `Independent step 3`, `Combine`), and Alternative Answers / Paths are all populated with explicit computed figures.
-2. **Inputs belong to this task**: Pass. All 11 files belong to the Pampa Austral Deep Saline CO2 Storage Complex (Magallanes Basin, Chile; Consorcio Geologico Austral; Directive SMA-MAG-2027-09; archive closed 31 December 2026 UTC). Two non-containment distractors (`patagonian_grazing_permit_schedule.xlsx`, `compressor_acoustic_telemetry_log.txt`) are explicitly excluded by Directive Section 1 ("Non-containment operational records outside the three statutory monitoring barriers are excluded from containment calculations").
+1. **Answer present:** PASS. Final Recommendation, Supplementary Questions (all 15 physical figures with bands and all 3 deliverable descriptions), Step-by-Step (`Independent step 1`, `Independent step 2`, `Independent step 3`, `Combine`), and Alternatives / Paths (4 valid route groups + 2 tempting wrong approaches) are complete with computed numbers.
+2. **Inputs belong to this task:** PASS. All five facilities (`Turtmannalp / CH-VS-412`, `Gomsgrat / CH-VS-429`, `Aversjoch / CH-GR-508`, `Dischmawand / CH-GR-517`, `Binnental / CH-VS-437`), monitoring archive span (`2021-01-01` to `2026-12-31 UTC`), 2027 design hydrograph and FSL heads, and all 11 filenames cited in `submission.md` appear identically in `inputs/`.
+3. **Gate B distinctive vocabulary check:** PASS. Every distinctive action and metric term in Final Recommendation (`Turtmannalp`, `Gomsgrat`, `Aversjoch`, `Binnental`, `Dischmawand`, `stabilization`, `standby monitoring`, `suspended-sediment load`, `full-supply`, `headrace leak rate`, `core`, `resistivity`, `Coupled Instability Index`, `DEPLOY`, `STANDBY`) appears explicitly in `prompt.txt` and `cantonal_alpine_dam_anomaly_directive_2027.pdf`.
 
 ---
 
-## Part A: Solution Correctness & Independent Derivation
+## Part A: Independent Derivation and Correctness Comparison
 
-### A.1 Deciding Figures Comparison (Derived Independently First, Then Compared)
+All 15 physical diagnostics were derived from `inputs/` using first-principles physics and Directive AATS-2027-04 definitions before comparing with `submission.md`.
 
-| Metric | Author Value | Author Band | Independent Derivation (Baseline) | Independent Defensible Range | Agreement / Status |
-|---|---|---|---|---|---|
-| **Operating Disposition** | **Tier 2** (Hold at Phase-1 Cap + 3-Barrier Remediation) | Exact call | **Tier 2** | **Tier 2** (100% of forks) | **AGREE** (all 3 Amber, `Omega` in `1.30-1.85`) |
-| **G1: North Dome** (`mm/yr`) | `75.98` | `71.14 to 80.82` | `74.82` (5-yr base) / `75.99` (`base=5.455`) | `69.54 to 81.30` | Core agrees; widen band for 10/20-yr & linear base |
-| **G1: Central Crest** (`mm/yr`) | `62.10` | `56.42 to 67.79` | `60.75` (5-yr base) / `62.12` (`base=5.455`) | `54.54 to 68.34` | Core agrees; widen band for 10/20-yr & linear base |
-| **G1: South Flank** (`mm/yr`) | `45.20` | `38.43 to 51.97` | `43.59` (5-yr base) / `45.22` (`base=5.455`) | `36.20 to 52.60` | Core agrees; widen band for 10/20-yr & linear base |
-| **G1: Basin Weighted** (`mm/yr`) | `62.04` | `56.34 to 67.74` | `60.68` (5-yr) / `61.30` (4-param) / `62.05` (`base=5.455`) | `54.45 to 68.29` (100% Amber) | Core agrees; widen band to `54.0 to 69.0` |
-| **G2: `J_brine_2026`** (`t Cl/yr`) | `151.13` | `146.59 to 155.66` | `152.61` (Tobit) / `153.17` (CN OLS) | `151.52 to 154.27` | **AGREE** (14/14 continuum forks inside band) |
-| **G2: `J_brine_2027`** (`t Cl/yr`) | `169.17` | `164.09 to 174.24` | `170.20` (Tobit) / `170.81` (CN OLS) | `168.72 to 173.18` (100% Amber) | **AGREE** (14/14 continuum forks inside band) |
-| **G2: `M_cumul_2021_2026`** (`t Cl`) | `636.2` | `617.1 to 655.3` | `651.8` (Tobit) / `654.3` (CN OLS) | `651.1 to 660.8` | **MISMATCH** (`+2.8%` continuum PDE offset; 5/14 > `655.3`) |
-| **G2: `C_bulk_2026`** (`mg/L`) | `55.22` | `53.56 to 56.88` | `56.58` (Tobit) / `56.80` (CN OLS) | `56.51 to 57.35` | **MISMATCH** (`+2.8%` continuum PDE offset; 5/14 > `56.88`) |
-| **G3: EC-North** (`t CO2/day`) | `8.25` | `8.01 to 8.50` | `8.26` | `8.10 to 8.36` (`8.51` poor Horst `a=2,b=1`) | **AGREE** (21/22 inside band) |
-| **G3: EC-Central** (`t CO2/day`) | `11.52` | `11.17 to 11.86` | `11.52` | `11.32 to 11.86` | **AGREE** (22/22 inside band) |
-| **G3: EC-South** (`t CO2/day`) | `7.78` | `7.55 to 8.02` | `7.79` | `7.64 to 8.01` | **AGREE** (22/22 inside band) |
-| **G3: Dome Total** (`t CO2/day`) | `27.55` | `26.73 to 28.38` | `27.56` | `27.06 to 28.38` (100% Amber) | **AGREE** (22/22 inside band) |
-| **Combine: `Omega`** (ungraded) | `1.573` | `1.30 to 1.85` (Tier 2) | `1.565` (baseline) / `1.569` (Tobit+4p) | `1.485 to 1.661` | **AGREE** (author formula gives `1.5732`) |
+### A.1 Deciding Physical Figures and Coupled Instability Index
 
-### A.2 Step-by-Step Internal Consistency & Auxiliary Claims Audit
+| Facility | Metric (Unit) | Independent Derivation (First Pass) | Independent Derivation (Consistent Pooled / Flux) | Author Value | Author Band | Rel Diff (Consistent vs Author) | Status |
+|---|---|---:|---:|---:|---|---:|---|
+| Turtmannalp | `Q_s_2027` (kt/yr) | 252.68 | 254.83 | 254.79 | 232.90 to 281.00 | +0.02% | Agree |
+| Gomsgrat | `Q_s_2027` (kt/yr) | 210.60 | 212.58 | 212.56 | 200.39 to 227.26 | +0.01% | Agree |
+| Aversjoch | `Q_s_2027` (kt/yr) | 501.44 | 505.87 | 505.84 | 490.67 to 521.02 | +0.01% | Agree |
+| Binnental | `Q_s_2027` (kt/yr) | 301.50 | 307.22 | 307.18 | 291.84 to 325.92 | +0.01% | Agree |
+| Dischmawand | `Q_s_2027` (kt/yr) | 194.90 | 195.72 | 195.70 | 188.84 to 204.25 | +0.01% | Agree |
+| Turtmannalp | `Q_L_2027` (L/s) | 196.56 | 196.56 | 196.64 | 190.74 to 202.54 | -0.04% | Agree |
+| Gomsgrat | `Q_L_2027` (L/s) | 249.23 | 249.23 | 249.20 | 241.72 to 256.67 | +0.01% | Agree |
+| Aversjoch | `Q_L_2027` (L/s) | 168.04 | 168.04 | 168.04 | 163.00 to 173.08 | 0.00% | Agree |
+| Binnental | `Q_L_2027` (L/s) | 178.84 | 178.84 | 178.93 | 171.94 to 184.30 | -0.05% | Agree |
+| Dischmawand | `Q_L_2027` (L/s) | 105.79 | 105.79 | 105.95 | 101.62 to 109.13 | -0.15% | Agree |
+| Turtmannalp | `rho_2` (Ohm.m) | 2926.6 | 2919.5 | 2918.2 | 2830.7 to 3005.8 | +0.04% | Agree |
+| Gomsgrat | `rho_2` (Ohm.m) | 2579.1 | 2572.2 | 2569.3 | 2492.2 to 2646.4 | +0.11% | Agree |
+| Aversjoch | `rho_2` (Ohm.m) | 1117.4 | 1117.8 | 1117.2 | 1083.7 to 1150.7 | +0.05% | Agree |
+| Binnental | `rho_2` (Ohm.m) | 1326.5 | 1324.4 | 1323.9 | 1284.2 to 1363.6 | +0.04% | Agree |
+| Dischmawand | `rho_2` (Ohm.m) | 1061.1 | 1060.7 | 1060.1 | 1028.3 to 1091.9 | +0.06% | Agree |
 
-- **Step 1 arithmetic & closure**:
-  - `0.30*75.98 + 0.45*62.10 + 0.25*45.20 = 62.039 -> 62.04 mm/yr` (exact).
-  - 2015-2026 50 cm soil probe vs 2 m air temperature (`4,383` daily rows): annual mean offset `+1.3436 C` (`std = 0.0152 C`), OLS slope `1.0016` (verifies 1:1 ground-air coupling and `+1.35 C` stated offset).
-  - 2018-2026 subsurface warming closure (20 to 100 m TVD): transient PDE achieves `RMS = 0.0203-0.0204 C` (author `0.0205 C`) and full 5-epoch `RMS = 0.0137 C` (author `0.0137 C`), vs steady-state Bredehoeft-Papadopulos `warm_RMS = 0.1246 C` (exact!) and 5-epoch `RMS = 0.0820 C` (exact!).
-  - Missing convention (Rule 6): Step 1.2 states "+2.45 C multi-decadal regional surface warming over 82 years" without defining the pre-1945 air baseline (`1945` mean = `5.591`, `1945-1949` = `5.500`, `1945-1950` = `5.481`, `1945-1954` = `5.643`; `base = 5.455 C` matches author `62.05 mm/yr` exactly, while `2020-2026 minus 1945-1949 = +2.454 C` and `2022-2026 minus 1945-1950 = +2.459 C`).
-- **Step 2 arithmetic & closure**:
-  - Background Cl across all 157 biweekly surveys at BG-01 and BG-02 (`314` records after `35.453 g/mol` conversion of LabQuim Austral `meq/L`): mean = `42.000003 mg/L` (exact `42.0 mg/L`). Mean gravimetric porosity across 36 cores = `0.320008` (exact `0.32`). Monthly Darcy flux = `15.0 + 1.8*sin(2*pi*(m-0.5)/12)`, mean `15.0 m/yr`.
-  - Exact continuum Robin dual-domain PDE (`scipy.integrate.solve_ivp` BDF, CN FV `dx=5,10,15 m`, Upwind FV, Node-ghost Robin BC) achieves `RMS_mw = 2.683-2.690 mg/L` and `RMS_core(12 means) = 0.908-0.932 mg/L` (matching author `0.95 mg/L`), recovering `theta_m = 0.096-0.098`, `alpha = 0.119-0.123 yr^-1`, `D = 3800-3983 m^2/yr`, `M_im = 391.6-399.3 t Cl`, `M_cum = 651.8-654.5 t Cl`, `C_bulk_2026 = 56.58-56.81 mg/L`.
-  - Author's internal Step 2 identity holds (`636.2 / (0.32 * 30000 * 1200 * 1e-6) = 55.226 -> 55.22 mg/L`; `J_2026 = 151.13`, `J_2027 = 169.17` implies `J0 = 51.91`, `J1 = 18.04`, `6*J0 + 18*J1 = 636.18 -> 636.2`), and reproduces from `target/` only under a `-6.0 to -6.25 m` spatial grid offset (`x_shift = -0.5*dx` on a `dx = 12 m` mesh).
-  - Step 2.1 rightly writes "157 biweekly surveys", whereas Step 2.4 and Wrong Approach #1 write "weekly well breakthrough curves" / "weekly wells" (minor wording error).
-- **Step 3 arithmetic & closure**:
-  - `8.25 + 11.52 + 7.78 = 27.55 t CO2/day` (exact).
-  - First-order closed-path transfer function $H(f) = 1 / (1 + (2\pi f \tau_c)^2)$ fitted to `tower_cospectral_band_summaries.ndjson` recovers `tau_c`: EC-North `0.4783 s` (author `0.478`), EC-Central `0.6687 s` (`0.668`), EC-South `0.8115 s` (`0.811`), EC-Ref `0.5819 s` (`0.580`), with transfer-ratio `RMS = 0.0177` (author `0.0171`) vs `0.5815` flat (author `0.5810`).
-  - Joint forward-operator MLE (Lloyd-Taylor + Michaelis-Menten GPP) reproduces all four emission figures to `0.01 t CO2/day` (`8.26`, `11.52`, `7.79`, `27.56`; with T-modulated GPP exact `8.25`, `11.52`, `7.78`, `27.55`), and nocturnal 6-bin wind-speed ANOVA yields `F = 0.97` (p = `0.436`, author `0.90`) vs uncorrected mean per-tower `F = 159.5` (author `159.7`, pooled `435.5`) and FLUXNET `u* >= 0.45` all-4 mean `F = 73.7` (author `72.4`, dome-3 `82.4`, pooled `200.9`).
-- **Combine**:
-  - `(62.04 / 38.0)^0.40 * (169.17 / 110.0)^0.35 * (27.55 / 18.0)^0.25 = 1.5732 -> 1.573` (exact; headroom `0.273` above `1.30`, `0.277` below `1.85`).
+**Combine Reconciliation (`Lambda_i = (Q_s/160)^0.35 * (Q_L/140)^0.35 * (rho_2/1500)^0.30`):**
 
-### A.3 Alternatives Box Claims Verification (Valid Routes & Tempting Wrong Approaches)
+| Rank | Facility | Crew Assignment | Independent `Lambda_i` | Recomputed from Author Rounded Figures | Author Reported `Lambda_i` | Status |
+|---:|---|---|---:|---:|---:|---|
+| 1 | Turtmannalp | DEPLOY | 1.6184 | 1.6183 | 1.618 | Exact |
+| 2 | Gomsgrat | DEPLOY | 1.5890 | 1.5883 | 1.588 | Exact |
+| 3 | Aversjoch | STANDBY | 1.4602 | 1.4599 | 1.460 | Exact |
+| 4 | Binnental | STANDBY | 1.3188 | 1.3188 | 1.319 | Exact |
+| 5 | Dischmawand | STANDBY | 0.8768 | 0.8771 | 0.877 | Exact |
+| Margin | `#2 - #3` | | +0.1288 | +0.1284 | +0.128 | Exact |
 
-| Box Entry | Author Claim | Recomputed Value & Call | Verification |
-|---|---|---|---|
-| Valid Route 1 (Step 1 Implicit Euler) | `61.96 mm/yr` (Amber, Tier 2) | `62.01` (`base=5.455`) / `60.63` (`1945-49`) (Amber, Tier 2) | **CONFIRMED** (inside band, holds Tier 2) |
-| Valid Route 2 (Step 1 Huber loss) | `62.01 mm/yr` (Amber, Tier 2) | `62.05` (`base=5.455`) / `60.68` (`1945-49`) (Amber, Tier 2) | **CONFIRMED** (inside band, holds Tier 2) |
-| Valid Route 3 (Step 2 Upwind FV) | `169.19 t Cl/yr` (Amber, Tier 2) | `170.83` (`x_shift=0`) / `168.50` (`-7.5 m`) (Amber, Tier 2) | **CONFIRMED** (`J_2027` inside band, holds Tier 2; note `+0.02 t/yr` shift vs centered matches exact difference) |
-| Valid Route 4 (Step 2 Quadratic `J(t)`) | `169.63 t Cl/yr` (Amber, Tier 2) | `173.18` (`x_shift=0`, `Mc=655.4`) / `169.56` (`-7.5 m`) (Amber, Tier 2) | **CONFIRMED on `J_2027` & Tier 2** (`M_cum = 655.4` exceeds `655.3` ceiling by `0.1 t` under exact continuum PDE) |
-| Valid Route 5 (Step 3 Q10 respiration) | `27.05 t CO2/day` (Amber, Tier 2) | `27.06 t CO2/day` (Amber, Tier 2) | **CONFIRMED** (exact to `0.01`, inside band, holds Tier 2) |
-| Valid Route 6 (Step 3 Cubic splines) | `27.56 t CO2/day` (Amber, Tier 2) | `27.56 t CO2/day` (Amber, Tier 2) | **CONFIRMED** (exact, inside band, holds Tier 2) |
-| Wrong Approach 1 (Steady BP + 1-dom ADE + FLUXNET `u*>=0.45`) | `23.46 mm/yr`, `252.93 t Cl/yr` (`Mc=1185.0`, `R^2=0.9962`), `10.57 t CO2/day`, `Omega=0.966`, Tier 3 | Step 1 BP `z>=60/65`: `19.41 / 22.03` (Green, `warm_RMS=0.1246 C`); Step 2 linear 1-dom ADE: **`180.19 t Cl/yr` (Amber, `Mc=834.6`, `R^2=0.9937`, `RMS_c=18.52 mg/L`)** (quad 1-dom ADE: `282.74` Red, `Mc=886.0`, `R^2=0.9955`); Step 3 FLUXNET: `10.58` (Green, `F=73.7-82.4`) | **PARTIAL MISMATCH on Step 2 1-dom ADE**: Pin (3 archive closure checks) is **100% VALID**, but `252.93 / 1185.0` does not reproduce under linear-ramp 1-domain ADE (`FIX_NOW`) |
-| Wrong Approach 2 (HistGBT / direct CP workflow) | `26.76 mm/yr` (CV `0.0978 C`), `103.82 t Cl/yr` (CP `103.02`, CV `3.22 mg/L`), `13.82 t CO2/day` (raw `13.37`, CV `0.0620`), `Omega=0.797`, Tier 0 | Step 1 HistGBT+BP: `22.25` (CV `0.0356 C`, Green); Step 2 HistGBT CP: `99.62` (direct CP 2026 `99.85`, CV `3.205 mg/L`, Green); Step 3 HistGBT: `14.46` (raw `13.37`, CV `0.0593`, Green); Tier 0 across seeds `42, 7, 2027` | **DIRECTIONALLY CONFIRMED** (wrong Tier 0 call & all 3 pins hold cleanly across seeds; minor CV/point adjustments for exactness) |
+**Note on first-pass vs consistent-pooled Step 1 differences:** Our initial first-pass derivation used per-campaign `u_*` inside the `beta_s` regression together with full-depth water-flux normalization `int_{z0}^H u dz`, yielding `252.68, 210.60, 501.44, 301.50, 194.90 kt/yr` (already 100% inside all five author bands). Applying the pooled energy-slope velocity `u_*(H) = sqrt(g*H*S)` consistently to both `beta_s` and the 2027 hydrograph with suspended-zone water-flux normalization `int_{z_a}^H u dz` reproduces the author's numbers to `0.01%` (`254.83, 212.58, 505.87, 307.22, 195.72`). Both conventions are defensible and agree within `< 1.8%`.
+
+### A.2 Internal Consistency and Verification of Claimed Sub-Step / Alternative Figures
+
+- **Step 1 sub-claims:**
+  - `384 MAINT_FLUSH rows` excluded: exact (`384` of `25,565` rows).
+  - Direct mid-depth rating integration at Turtmannalp: `101.91 kt/yr` (exact `101.91`).
+  - HistGBT ML on 6-hourly intake hydrology (log-C target): 5-fold CV `R^2 = 0.99928` (`0.9993`) at `101.81 kt/yr` across seeds `0, 42, 123` (author: `0.9993`, `101.79 kt/yr`).
+  - Bulk single-class Rouse (`0.32 H / 0.75 H` total concentration) at Turtmannalp: `122.95 kt/yr` (author: `122.91 kt/yr`).
+  - Observed coarse-sand (`>= 320 um`) `0.32 H / 0.75 H` ratio: `11.035x` at Turtmannalp, range `7.250x to 11.035x` across facilities (author: `11.03x`, `7.25x to 11.03x`).
+  - Fitted `beta_s = 1.0430` (1.0437 per-campaign) at Turtmannalp and mean-profile model coarse-sand ratio `10.88x` (campaign-mean `11.06x`; author: `1.044`, `10.90x`).
+  - Alternatives box valid routes: Soulsby / Cheng / Dietrich give Turtmannalp `240.95 to 273.01 kt/yr` (author: `240.92 to 272.98`); 64-node GL / fleet-pooled `beta_s` / Duan / NLS give `247.79 to 254.86 kt/yr` (author: `247.76 to 254.82`).
+  - *Minor wording defect (Rule 6):* Step 1 sub-step 4 writes `"the 10-bin vertical sieve log-ratios across 75 to 820 um quartz classes"`, whereas `75 to 820 um` comprises 7 of the 10 sieve bins (`12, 24, 42, 75, 130, 210, 320, 460, 620, 820 um`). Both 7-bin and 10-bin regressions produce identical `beta_s = 1.0430`.
+- **Step 2 sub-claims:**
+  - SCADA `n = 1` steady-friction subtraction: Dischmawand `511.03 L/s`, Aversjoch `416.71 L/s`, Gomsgrat `116.02 L/s` (author: `511.04, 416.71, 116.02 L/s`, exact).
+  - SCADA single-mode damped-sinusoid minimum `R^2`: per-dam mean minimum is `0.99943` (Dischmawand), while per-trace minimum across all 39 traces is `0.99932` (`0.9993`; author: `0.9994`). Minor precision clarification flagged under `FIX_NOW`.
+  - SCADA `n = 1` smooth-pipe Vardy-Brown subtraction (`55.65 L/s` at Gomsgrat): turbulent Re-based smooth-pipe Vardy-Brown (2003) (`Re = 4.98e6, C* = 2.4e-5`) gives `104.98 L/s`; reaching `55.65 L/s` corresponds to subtracting a fixed reference skin-effect `gamma_u ~ 0.0115` (`55.55 L/s`). Both deeply understate Gomsgrat (`249.20 L/s`) and flip the call.
+  - Gomsgrat multi-harmonic monotonic valve-end damping check (`0.3139 vs 0.0213`): across peak-window norms we reproduce a `15x to 60x` degradation (`0.140 to 0.660` for valve-end damping vs `0.008 to 0.012` for exact Transfer Matrix; `0.3623 vs 0.0104` on 6 peak magnitudes).
+  - Leak locations: Gomsgrat `xi_L = 0.2153`, Turtmannalp `xi_L = 0.2699` (author: `0.215`, `0.270`, exact).
+  - Alternatives box valid routes: Huber soft-L1, magnitude-only, 5-harmonic (`n = 1..9`), and exact-dispersion Lorentzian FWHM yield Gomsgrat `242.56 to 249.08 L/s` (author: `246.82 to 249.05 L/s`; all inside band `241.72 to 256.67`).
+- **Step 3 sub-claims:**
+  - Single-instrument DC-VES with nominal `10.0 m` core thickness: Turtmannalp `1033.4 Ohm.m` (`0.33%` VES RMS, `FEM chi2 = 1269.1`), Binnental `2862.9 Ohm.m`, fleet `FEM chi2 = 310.3 to 1332.0` (author: `1033.0`, `0.33%`, `1267.6`, `2860.9`, `311.0 to 1328.9`, exact).
+  - Smooth damped DC-VES (`alpha ~ 1.0`): Turtmannalp `1483.2 Ohm.m` (`FEM chi2 = 448.2`), Binnental `1324.3 Ohm.m` (`FEM chi2 = 1.1`); FEM-only damped Turtmannalp `774.3 Ohm.m` (author: `1436.7`, `1323.9`, `499.4`, `794.6`, consistent with slight Tikhonov weight `alpha ~ 1.1`).
+  - Joint inversion thicknesses `h_2`: Turtmannalp `3.50 m`, Gomsgrat `3.91 m`, Binnental `22.89 m`, Aversjoch `16.48 m`, Dischmawand `15.99 m`, joint FEM reduced `chi2 = 0.77 to 1.36` (author: `3.50, 3.92, 22.89, 16.49, 15.99 m`, `0.77 to 1.36`, exact).
+  - Alternatives box valid routes: 32 to 44 Bessel lobes (with Euler alternating-series summation), Huber soft-L1, FEM weighting `0.7x to 1.5x`, linear relative DC-VES residuals, 25 m coil only yield Turtmannalp `2917.3 to 2924.7 Ohm.m` (author: `2915.7 to 2922.8`).
+- **Agreement across answer blocks:** All 15 physical figures and the Top-2 call agree verbatim across Final Recommendation, Supplementary Questions, and Step-by-Step.
 
 ---
 
-## Part B: Determinism Audit & Code-Verified Fork Battery (36 Rows)
+## Part B: Determinism Analysis, Fork Battery, Rivals, Seeds, and Prompt Replay
 
-### B.1 Master Fork Table (All Executed in Python from `inputs/target/`)
+### B.1 Complete Fork Battery (39 Rows Run in Code)
 
-| # | Barrier | Fork / Rival Description | Source | Computed Figure(s) | Leaves Author Band? | Barrier Status & Call | Pin / Disposition |
-|---|---|---|---|---|---|---|---|
-| 1 | G1 | Reference CN PDE, `dz=2 m`, `dt=0.25 yr`, `base=1945-1949` | You | Basin `60.68` (`74.82 / 60.75 / 43.59`) | No | Amber / Tier 2 | Defensible baseline |
-| 2 | G1 | CN PDE, `base=1945-1950` (6-yr mean `5.481 C`) | Choice point | Basin `61.26` (`75.31 / 61.33 / 44.28`) | No | Amber / Tier 2 | Defensible baseline |
-| 3 | G1 | CN PDE, `base=1945` single year (`5.591 C`) | Choice point | Basin `57.91` (`72.47 / 57.99 / 40.31`) | No | Amber / Tier 2 | Defensible baseline |
-| 4 | G1 | CN PDE, `base=1945-1954` (10-yr mean `5.643 C`) | Choice point | Basin `56.28` (`71.09 / 56.36 / 38.37`) | **Yes** (`-0.06` below `56.34`) | Amber / Tier 2 | Same call; widen G1 band (`FIX_NOW`) |
-| 5 | G1 | CN PDE, `base=1945-1964` (20-yr mean `5.702 C`) | Choice point | Basin `54.45` (`69.54 / 54.54 / 36.20`) | **Yes** (`-1.89` below `56.34`) | Amber / Tier 2 | Same call; widen G1 band (`FIX_NOW`) |
-| 6 | G1 | CN PDE, `base=linear_fit(1945)` (`5.245 C`) | Choice point | Basin `68.29` (`81.30 / 68.34 / 52.60`) | **Yes** (`+0.55` above `67.74`) | Amber / Tier 2 | Same call; widen G1 band (`FIX_NOW`) |
-| 7 | G1 | 4-parameter joint fit (`v_z, T0_init, T_offset, q_b`, no baseline window) | You | Basin `61.30` (`77.51 / 59.15 / 45.71`) | No | Amber / Tier 2 | Eliminates baseline ambiguity |
-| 8 | G1 | Implicit Euler discretization (`base=1945-49` / `base=5.455`) | Box valid #1 | Basin `60.63` / `62.01` | No | Amber / Tier 2 | Valid route confirmed |
-| 9 | G1 | Huber robust loss (`soft_l1`) | Box valid #2 | Basin `60.68` / `62.05` | No | Amber / Tier 2 | Valid route confirmed |
-| 10 | G1 | Fine (`dz=1 m, dt=0.1`) & coarse (`dz=4 m, dt=0.5`) meshes | Choice point | Basin `60.82` / `61.10` | No | Amber / Tier 2 | Converged |
-| 11 | G1 | Smoothed 5-yr rolling meteorology (`base=1945-49`) / 10-yr rolling (`1945-54`) | Choice point | Basin `60.61` / `55.18` | No / **Yes** (`55.18`) | Amber / Tier 2 | Same call; widen G1 band |
-| 12 | G1 | Literal PDF depth window `20 <= TVD <= 220 m` (drops `z=221 m`) | Prompt/PDF replay | Basin `60.72` (`62.11` at `5.455`) | No | Amber / Tier 2 | Negligible (`+0.04 to +0.06 mm/yr`) |
-| 13 | G1 | Shallow cutoffs (`z >= 40 m` / `z >= 60 m`) in transient PDE | Choice point | Basin `60.70` / `61.51` | No | Amber / Tier 2 | Robust |
-| 14 | G1 | Epoch subsets (drop 2018; drop 2026; endpoints 2018 & 2026) | Choice point | Basin `60.93` / `60.22` / `61.08` | No | Amber / Tier 2 | Robust |
-| 15 | G1 | Borehole leave-one-out jackknife (4 runs) & `log_id` dedup (-21 rows) | Choice point / Anomaly | Basin `60.49 to 60.79`; dedup `60.67` | No | Amber / Tier 2 | Robust |
-| 16 | G1 | **Rival**: Truncated steady-state BP 2026 (`z>=60` / `z>=65` / `z>=20`) | Box wrong #1 | Basin `19.41` / `22.03` / `-28.37` | Yes | **Green (flips G1)** | **PINNED**: Directive Sec 6 archive consistency; 2018-2026 warming `RMS=0.1246 C` vs `0.0203 C` (6x worse) |
-| 17 | G1 | **Rival**: HistGBT 65-220 m denoising + steady-state BP | Box wrong #2 | Basin `22.25` (CV `0.0356 C`) | Yes | **Green (flips G1)** | **PINNED**: Directive Sec 6; same 2018-2026 warming failure |
-| 18 | G2 | Exact continuum Centered CN FV (`dx=10 m, dt=1/104, w_core=5`) & `BDF solve_ivp` | You | `J26=153.17`, `J27=170.81`, `Mc=654.3`, `Cb=56.80` | No (near upper edge on `Mc`/`Cb`) | Amber / Tier 2 | Exact continuum reference |
-| 19 | G2 | Tobit left-censored MLE (handles 445 zero-censored well & 8 core rows) | You / Anomaly | `J26=152.61`, `J27=170.20`, `Mc=651.8`, `Cb=56.58` | No | Amber / Tier 2 | Accounts for `42.0 mg/L` floor |
-| 20 | G2 | Upwind CN FV (`dx=10 m`) & Node-ghost Robin BC & fine grid (`dx=5, dt=1/200`) | Box valid #3 / Choice | `J27=170.83 / 170.81 / 170.87`; `Mc=654.4 / 654.3 / 654.5` | No | Amber / Tier 2 | Converged across schemes |
-| 21 | G2 | Core weight `w_core = 1.0` and `w_core = 2.0` (continuum PDE) | Choice point | `J27=171.50 / 171.16`; `Mc=660.8 / 656.6`; `Cb=57.35 / 57.00` | **Yes** (`Mc`, `Cb` exceed `655.3`/`56.88`) | Amber / Tier 2 | Same call; fix Step 2 continuum point/band (`FIX_NOW`) |
-| 22 | G2 | Huber robust loss (`soft_l1`) (continuum PDE) | Choice point | `J26=153.04`, `J27=170.57`, `Mc=655.4`, `Cb=56.883` | **Yes** (`Mc` +0.1 above `655.3`) | Amber / Tier 2 | Same call; fix Step 2 band (`FIX_NOW`) |
-| 23 | G2 | Constant Darcy flux `q = 15.0 m/yr` (continuum PDE) | Choice point | `J26=152.87`, `J27=170.20`, `Mc=657.3`, `Cb=57.06` | **Yes** (`Mc`, `Cb` exceed `655.3`/`56.88`) | Amber / Tier 2 | Same call; fix Step 2 band (`FIX_NOW`) |
-| 24 | G2 | Quadratic time ramp `J(t)` (continuum PDE) | Box valid #4 | `J26=154.27`, `J27=173.18`, `Mc=655.4`, `Cb=56.89` | **Yes** (`Mc`, `Cb` exceed by `0.1`/`0.01`) | Amber / Tier 2 | Same call; fix Step 2 band (`FIX_NOW`) |
-| 25 | G2 | Well subsets (drop `MW-01`; drop `MW-09..12`), median BG, `sample_id` dedup (-20) | Choice / Anomaly | `J27=168.72 / 170.61 / 170.84 / 170.80`; `Mc=651.1-654.5` | No | Amber / Tier 2 | Robust |
-| 26 | G2 | Dual-domain fitted to wells only (`w_core = 0`, 3 starting points) | Identifiability | `J27=172.24`, `Mc=670.6`, `RMS_c=1.73 mg/L` | Yes (`Mc`) | Amber / Tier 2 | Proves zero observational equivalence |
-| 27 | G2 | **Rival**: 1-domain equilibrium ADE (`theta=0.32`, linear / quad `J(t)`) | Box wrong #1 | Linear: `180.19` (Amber, `Mc=834.6`); Quad: `282.74` (Red, `Mc=886.0`) | Yes | Amber / **Red** | **PINNED**: Directive Sec 6; bulk-core closure `RMS=18.07-18.52 mg/L` vs `0.91-0.95 mg/L` (~20x worse) |
-| 28 | G2 | **Rival**: Constant linear partitioning (`C_bulk = beta * C_mob`) | Notes / Rival | `beta=0.696`, `RMS_c=3.44-3.89 mg/L` | Yes | Mis-specified | **PINNED**: Directive Sec 6; fails 2023->2025 ratio shift (`0.58->0.71`), 4x worse core RMS |
-| 29 | G2 | **Rival**: Direct control-plane MW-01 & HistGBT control-plane | Box wrong #2 | `99.6-117.9` (2026 mean `99.85`; HistGBT `99.62`) | Yes | **Green (flips G2)** | **PINNED**: Directive Sec 6; ignores immobile clay + `[0, 120 m]` mass balance |
-| 30 | G3 | Reference joint forward-operator MLE (Lloyd-Taylor + MM GPP, free cosp) | You | `27.56` (`8.26 / 11.52 / 7.79`) | No | Amber / Tier 2 | Exact match (`27.55` with T-GPP) |
-| 31 | G3 | Q10 & Arrhenius soil respiration & Cubic B-splines bio exchange | Box valid #5, #6 | Q10 `27.06`; Arrh `27.15`; Spline `27.56` | No | Amber / Tier 2 | Valid routes confirmed |
-| 32 | G3 | Robust Huber/Cauchy loss; Nighttime-only (`PAR==0`); `u* >= 0.25/0.35/0.45` with deconv | Choice point | Huber `27.56`; Night `27.81`; `u*`: `27.58 / 27.53 / 27.38` | No | Amber / Tier 2 | Highly robust |
-| 33 | G3 | Quadrature grid (`[0.006, 3.2]` Hz, `n=100`), trimmed bands, flux-wt `tau_c`, Kaimal `(7/4, 4/3)`, linear `n_m(z/L)` | Choice point | `27.31` / `27.56` / `27.56` / `27.61` / `27.52` / `27.63` | No | Amber / Tier 2 | Highly robust (poor Horst `a=2,b=1` hits `28.38`, `N=8.51`) |
-| 34 | G3 | Two-step explicit `F_obs / A` (OLS, Huber, `A>=0.25`) & dedup `(ts_utc, tower_id)` (-156) & `interval_id` (-3) | Choice / Anomaly | `27.58 / 27.53 / 27.57`; dedup `27.55 / 27.57` | No | Amber / Tier 2 | Completely invariant to 156 timestamp collisions |
-| 35 | G3 | **Rival**: Raw uncorrected & FLUXNET `u* >= 0.45` without deconvolution | Box wrong #1 | Raw `13.37`; FLUXNET `10.58` (`10.31` simple diff) | Yes | **Green (flips G3)** | **PINNED**: Directive Sec 6; cospectral roll-off `RMS=0.5815` vs `0.0177` (33x worse) & night wind ANOVA `F=159.5 / 73.7` vs `0.97` |
-| 36 | G3 | **Rival**: HistGBT dome-minus-reference (seeds `42, 7, 2027`) | Box wrong #2 | `14.46` across all 3 seeds (CV `0.0593-0.0599`) | Yes | **Green (flips G3)** | **PINNED**: Directive Sec 6; ignores NDJSON cospectral transfer attenuation |
+Every fork below was executed in isolated Python (`python3 -I`, single-threaded) inside the staged workspace's `work/` directory.
 
-### B.2 Prompt-Instruction Replay, Population as Named, & Gates A-E Summary
+| ID | Fork / Modeling Choice | Source | Top-2 Call | `#1 Lambda` | `#2 Lambda` | `#3 Lambda` | Margin (`#2-#3`) | Graded Figure Leaves Current Band? | Call Flips? | Pin / Disposition |
+|---|---|---|---|---:|---:|---:|---:|---|---|---|
+| F01 | S1: Soulsby (1997) settling velocity | Box valid | Turt, Goms | 1.587 | 1.569 | 1.461 | +0.108 | No (Turt 240.95) | No | Valid route; in band |
+| F02 | S1: Cheng (1997) settling velocity | Box valid | Turt, Goms | 1.629 | 1.596 | 1.460 | +0.136 | No (Turt 259.53) | No | Valid route; in band |
+| F03 | S1: Dietrich (1982) natural-quartz settling | Box valid | Turt, Goms | 1.658 | 1.615 | 1.460 | +0.155 | No (Turt 273.01) | No | Valid route; in band |
+| F04 | S1: Ferguson-Church angular sand (`C1=20, C2=1.1`) | Choice pt | Turt, Goms | 1.624 | 1.593 | 1.460 | +0.133 | No (Turt 255.31) | No | Defensible; in band |
+| F05 | S1: Vogel (1921) water kinematic viscosity | Choice pt | Turt, Goms | 1.617 | 1.588 | 1.460 | +0.128 | No (Turt 254.12) | No | Defensible; in band |
+| F06 | S1: 64-node log-Gauss-Legendre quadrature | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.83) | No | Valid route; in band |
+| F07 | S1: 2000-pt log-trapezoid quadrature | Choice pt | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.83) | No | Defensible; in band |
+| F08 | S1: Full-depth water flux denom `int_{z0}^{H} u dz` | You (1st pass) | Turt, Goms | 1.615 | 1.586 | 1.457 | +0.129 | No (Turt 253.40) | No | Defensible; in band |
+| F09 | S1: Fleet-pooled single `beta_s` across 5 rivers | Box valid | Turt, Goms | 1.603 | 1.580 | 1.460 | +0.120 | No (Turt 247.79) | No | Valid route; in band |
+| F10 | S1: All 10 sieve bins (`12 to 820 um`) for `beta_s` | Choice pt | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.83) | No | Defensible; in band |
+| F11 | S1: Per-campaign `u_*` in `beta_s` regression | You (1st pass) | Turt, Goms | 1.617 | 1.587 | 1.459 | +0.128 | No (Turt 254.11) | No | Defensible; in band |
+| F12 | S1: Empirical log-log regression `ln u_* ~ ln H` | Choice pt | Turt, Goms | 1.616 | 1.580 | 1.459 | +0.121 | No (Turt 252.21) | No | Defensible; in band |
+| F13 | S1: Duan smearing rating-curve bias correction | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.83) | No | Valid route; in band |
+| F14 | S1: Direct nonlinear least-squares rating curve | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.86) | No | Valid route; in band |
+| F15 | S1: Uncorrected log-OLS rating curve | Choice pt | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 254.77) | No | Negligible (`s_log=0.022`); in band |
+| F16 | S1: Retain `384 MAINT_FLUSH` rows | Choice pt | Turt, Goms | 1.632 | 1.606 | 1.503 | +0.104 | Yes (Aver 548.95, Disc 204.81) | No | **PINNED OUT:** Directive Sec. 2 explicitly requires excluding `MAINT_FLUSH` |
+| F17 | S1: Sum May-Sep melt months only (not 365 days) | Choice pt | Turt, Goms | 1.498 | 1.488 | 1.392 | +0.097 | Yes (all 5 below band) | No | **PINNED OUT:** Directive Sec. 2 pins `"total annual ... evaluated across the 365-day 2027 planned melt-season hydrograph"` |
+| F18 | S2: Transfer Matrix with Huber `soft_l1` loss | Box valid | Turt, Goms | 1.618 | 1.586 | 1.460 | +0.127 | No (Goms 248.07) | No | Valid route; in band |
+| F19 | S2: Magnitude-only `|Z(omega)|` objective | Box valid | Turt, Goms | 1.616 | 1.588 | 1.460 | +0.127 | No (Goms 248.69) | No | Valid route; in band |
+| F20 | S2: 5 odd harmonics (`n = 1..9`) | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.128 | No (Goms 249.08) | No | Valid route; in band |
+| F21 | S2: Broadband complex fit (`0.10 to 12*f1`) | Choice pt | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Goms 249.22) | No | Defensible; in band |
+| F22 | S2: Cross-spectral density `H1` transfer estimator | Choice pt | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Goms 249.23) | No | Defensible; in band |
+| F23 | S2: Lee et al. (2005) FWHM (exact dispersion) | Box valid | Turt, Goms | 1.604 | 1.574 | 1.447 | +0.127 | No (Goms 242.56, Disc 104.57) | No | Valid route; in band |
+| F24 | S2: Lee et al. (2005) FWHM (1st-order textbook) | Box valid neighbor | Turt, Goms | 1.604 | 1.573 | 1.435 | +0.138 | **Yes** (Aver 159.98, Disc 94.74) | No | **FIX_NOW band:** widen Aver lower to `159.0`, Disc lower to `94.0` (exact `-3 dB` FWHM also gives Aver `175.32`, Disc `101.35`) |
+| F25 | S3: Bessel-zero Hankel quadrature 44 lobes (Euler) | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 2919.8) | No | Valid route; in band |
+| F26 | S3: Huber `soft_l1` joint loss | Box valid | Turt, Goms | 1.619 | 1.587 | 1.460 | +0.128 | No (Turt 2921.4) | No | Valid route; in band |
+| F27 | S3: FEM relative weight `0.7x` | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 2917.3) | No | Valid route; in band |
+| F28 | S3: FEM relative weight `1.5x` | Box valid | Turt, Goms | 1.619 | 1.589 | 1.460 | +0.129 | No (Turt 2923.7) | No | Valid route; in band |
+| F29 | S3: Linear relative DC-VES residuals | Box valid | Turt, Goms | 1.618 | 1.589 | 1.460 | +0.129 | No (Turt 2919.8) | No | Valid route; in band |
+| F30 | S3: 25 m FEM coil only + DC-VES | Box valid | Turt, Goms | 1.619 | 1.588 | 1.460 | +0.128 | No (Turt 2924.7) | No | Valid route; in band |
+| F31 | S3: 15 m FEM coil only + DC-VES | Choice pt | Turt, Goms | 1.616 | 1.592 | 1.460 | +0.131 | No (Turt 2905.3) | No | Defensible; in band |
+| F32 | S3: Exact 4-electrode finite-MN Stefanesco kernel | Strongest S3 rival | Turt, Goms | 1.602 | 1.575 | 1.456 | +0.119 | **Yes** (Turt 2823.7 vs 2830.7) | No | **FIX_NOW band:** `chi2_v=0.42..1.21`, `chi2_f=0.81..1.43` (not refuted by data); widen Turt lower to `2795.0` (Goms to `2485.0`) |
+| F33 | S3: 2026 campaign ONLY (pooled sigma / raw-row) | Literal Sec. 4 window | Turt, Goms | 1.607 | 1.588 | 1.454 | +0.135 | No (Turt 2848.9, all 5 in) | No | Stationary 2022-2026 (`ANOVA p=0.09..0.87`); in band |
+| F34 | S3: 2026 campaign ONLY (per-freq `df=4` SEM) | Literal Sec. 4 window | Turt, Goms | 1.598 | 1.585 | 1.457 | +0.128 | **Yes** (Turt 2800.4 vs 2830.7) | No | Noisy `df=4` weighting on `n=5` FEM records; also absorbed by `FIX_NOW` lower bound `2795.0` |
+| F35 | Combine: Rounded inputs vs unrounded inputs | Choice pt | Turt, Goms | 1.618 | 1.588 | 1.460 | +0.128 | No (diff `<= 0.0007`) | No | Identical to 3 decimals |
+| F36 | Stacked defensible LOW (Soulsby+`z0`+FWHM+ExactMN) | Extreme rival | Turt, Goms | 1.555 | 1.537 | 1.441 | +0.096 | **Yes** (S3 Turt 2823.7) | No | Absorbed by `FIX_NOW` S3 band; call holds by `+0.096` |
+| F37 | Stacked defensible HI (Dietrich+poolB+mag+15m) | Extreme rival | Turt, Goms | 1.637 | 1.606 | 1.461 | +0.145 | **Yes** (S1 Binn 330.25 vs 325.92) | No | **FIX_NOW band:** widen S1 Binnental upper to `332.00` |
+| F38 | WRONG 1: Bulk Rouse + SCADA `n=1` + VES nom 10 m | Box wrong #1 | **Aver, Binn** | 2.233 | 1.834 | 1.566 | +0.269 | Yes (all 15 out) | **Yes** | **PINNED OUT:** Directive Sec. 5 cross-instrument standard (refuted by coarse-sand `7.25x-11.03x` ratio, `n=1..11` complex impedance RMS, and FEM `chi2 = 310..1332`) |
+| F39 | WRONG 2: HistGBT ML + SCADA `n=1` + VES smooth | Box wrong #2 | **Aver, Binn** | 1.893 | 1.405 | 1.334 | +0.071 | Yes (12 of 15 out) | **Yes** | **PINNED OUT:** Directive Sec. 5 cross-instrument standard (same physical refutations despite `CV R^2 = 0.9993` on `0.68 H` sensor) |
 
-- **Prompt-instruction replay (Part B.6 & Rule 4)**:
-  - *"Should Pampa Austral move to Phase-2 injection expansion for 2027-2028, hold at the Phase-1 cap, or trigger depressurization?"* -> Literally answered with a single committed call (**Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation**), rejecting both expansion and depressurization.
-  - *"Regulatory review needs the barrier and sector numbers behind that call in a CSV upload and an Excel workbook. Put the operating verdict on the opening slide of a short deck."* -> Literally aligned with Directive SMA-MAG-2027-09 Section 6 filing package and exact required barrier/sector metrics.
-  - Population as named: all 12 boreholes across 3 sectors, all 12 downgradient + 2 upgradient monitoring wells + 36 bulk cores, all 3 dome + 1 reference eddy-covariance towers over the full archive closing 31 December 2026 UTC. No population departure.
-- **Margin (Part B.7)**:
-  - G1: `[54.45, 68.29]` vs `[35.0, 105.0)` -> min headroom `+19.45 mm/yr` (`1.4x` extreme spread, `>4x` core spread).
-  - G2: `[168.72, 173.18]` vs `[110.0, 220.0)` -> min headroom `-46.82 t Cl/yr` (`>10x` spread).
-  - G3: `[27.06, 28.38]` vs `[18.0, 38.0)` -> min headroom `+9.06 t CO2/day` (`>6.8x` spread).
-  - Composite `Omega`: `[1.485, 1.661]` vs `[1.30, 1.85)` -> min headroom `+0.185` (`>1.05x` extreme worst-case Cartesian spread; `>3x` realistic spread). Zero variants cross any threshold.
-- **Reproducibility & Seeds (Part B.9)**:
-  - All three golden barrier inversions are 100% deterministic (nonlinear least squares on deterministic physical PDEs/cospectra; zero random splits or bootstraps).
-  - Wrong Approach #2 (HistGBT) checked at 3 seeds (`42, 7, 2027`): Step 1 CV `0.0356 / 0.0355 / 0.0357 C`, Step 2 CV `3.205 / 3.075 / 3.243 mg/L` (`J_cp = 99.62` identical), Step 3 CV `0.0593 / 0.0599 / 0.0597` (`TOT = 14.46` identical); wrong Tier 0 call is seed-invariant.
-- **Data Anomalies (Part B.10)**:
-  - Random 6-hex-char ID collisions (`21` in `log_id`, `20` in `sample_id`, `3` in `interval_id`) and `156` duplicate `(ts_utc, tower_id)` half-hourly slots in `eddy_covariance_30min_fluxes_2022_2026.csv` were all tested with deduplication: Step 1 moved `-0.01 mm/yr`, Step 2 moved `-0.01 t Cl/yr`, Step 3 moved `-0.01 t CO2/day` (all completely benign).
-  - Left-censoring at `42.0 mg/L` background floor (`445/1884` well rows, `8/36` core rows) tested via Tobit MLE vs OLS: moves `J_2027` by `-0.61 t Cl/yr` and `M_cum` by `-2.5 t Cl`, keeping Amber and Tier 2.
-  - Deepest borehole survey station at `221.0 m TVD` vs PDF "20 m to 220 m": dropping `z = 221 m` moves `v_z_basin` by `+0.04 to +0.06 mm/yr`.
-- **Gate B (Filed Facts & Action Vocabulary)**: Pass. All 26 decisive terms, tier labels verbatim (`Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation`, etc.), constants (`4.184`, `35.453`, `44.01`, `3.802464`, `30,000`, `18.0`), weights, thresholds, and `Omega` formula verified verbatim in `pampa_austral_storage_integrity_protocol_2027.pdf`.
-- **Gate A-E Verdict**: Gates B, C, D, E pass cleanly (main call and barrier statuses are uniquely forced). Gate A flags `SOLUTION_WRONG` (repairable via `FIX_NOW`) due to the Step 2 continuum PDE `-2.8%` band/point offset on `M_cumul_2021_2026` and `C_bulk_2026`, the Step 1 unstated baseline & tight band edges, and the unreproducible 1-domain equilibrium ADE figure in Alternatives Box Wrong Approach #1.
+**Additional excluded-record & physics checks run in code:**
+- **Excluded administrative logs (`cantonal_turbine_dispatch_ledger_2026.xlsx`, `alpine_access_road_avalanche_log_2026.txt`):** Gross 2026 revenue ranks Aversjoch (#1, CHF 29.07M) and Turtmannalp (#2, CHF 28.06M); road closure hours rank Gomsgrat (#1, 61.1 h) and Binnental (#2, 46.8 h). Both files are explicitly excluded by Directive AATS-2027-04 Section 1 (*"Wholesale electricity dispatch ledgers and winter road-clearance or avalanche-control logs are non-structural administrative records and are excluded from all diagnostic calculations"*).
+- **Physical non-defensible Step 1 alternatives tested and refuted by physics/data:** Holding `u_*` constant across the 365-day depth swing (`Turtmannalp = 292.84 kt/yr`, contradicts ADCP log-law `u = (sqrt(gHS)/kappa)*ln(z/z0)` which fits all 568 velocities to `R^2 = 0.9935 to 0.9966`, `RMSE = 0.011 m/s`); multiplying unweighted depth-averaged concentration by `Q` (`Turtmannalp = 359.49 kt/yr`, violates flux conservation `int u(z) c(z) dz != U_bar * int c(z) dz`).
+
+### B.2 Strongest Rival Evaluation
+
+1. **Strongest rigorous physics rival (`F32`, exact 4-electrode finite-MN Stefanesco DC-VES + joint Wait TE-mode FEM):** Because `crest_dc_ves_soundings_2021_2026.csv` ships `mn_half_m` (`MN/AB = 0.10`) and finite-MN geometric factors `K_S = pi*(s^2 - b^2)/(2*b)`, a geophysicist using exact 4-electrode AMNB `J_0` integration (verified to `< 1e-6` against `scipy.integrate.quad`) achieves `chi2_ves = 0.42 to 1.21` and `chi2_fem = 0.81 to 1.43`, passing Directive Section 5 completely. It preserves the exact Top-2 call (`Turtmannalp #1 = 1.602`, `Gomsgrat #2 = 1.575`, margin `+0.119`) but shifts Turtmannalp `rho_2` to `2823.7 Ohm.m` (`-3.24%` from `2918.2`, `7.0 Ohm.m` below the author's `-3.0%` band edge `2830.7`). Widening Turtmannalp's lower band to `2795.0 Ohm.m` (`FIX_NOW`) admits this rival while keeping `> 1,300 Ohm.m` separation above every wrong approach.
+2. **Strongest cross-step standard-practice / ML rivals (`F38`, `F39`):** Both flip the call to `Aversjoch (#1)` and `Binnental (#2)` (0 of 2 priority dams), and both are decisively refuted by Directive AATS-2027-04 Section 5's Operational Consistency Standard (*"Every submitted physical estimate must reconcile simultaneously across all relevant field monitoring archives for that subsystem without leaving systematic unmodeled cross-instrument residuals above instrument noise. Estimates that reproduce only a single aggregate surface record while contradicting companion multi-depth, high-rate, or multi-frequency field observations do not satisfy cantonal filing compliance."*):
+   - Step 1 bulk Rouse / HistGBT misses the observed coarse-sand (`>= 320 um`) `0.32 H / 0.75 H` enrichment ratios of `7.25x to 11.03x` in `sieve_grain_distributions` (vs class-resolved Rouse `10.88x` at Turtmannalp).
+   - Step 2 SCADA `n = 1` / monotonic valve-end damping misses the non-monotonic odd-harmonic `n = 1..11` complex impedance spectrum in `powerhouse_fast_impulse_waveforms.ndjson` (Gomsgrat relative RMS `0.140 to 0.660` vs `0.008 to 0.012` for exact Transfer Matrix).
+   - Step 3 nominal `10.0 m` / smooth Occam DC-VES leaves multi-frequency FEM reduced chi-squared of `310.3 to 1332.0` (nominal) and `448.2 to 2494.2` (Occam at Turtmannalp) in `crest_fem_induction_soundings.ndjson`, vs `0.77 to 1.36` for joint inversion.
+
+### B.3 Convention Check, Constants Audit, and Prompt-Instruction Replay
+
+- **Constants audit:** Every statutory and physical constant used by the blocks is grounded: `rho_s = 2650 kg/m^3`, `rho_w = 1000 kg/m^3`, `g = 9.80665 m/s^2`, `kappa = 0.41`, `z_a = 0.02 H`, `1 bar = 10.19716 m H2O`, `Q_s0 = 160.0 kt/yr`, `Q_L0 = 140.0 L/s`, `rho_20 = 1500.0 Ohm.m`, index weights `(0.35, 0.35, 0.30)` are explicitly pinned in Directive AATS-2027-04; tunnel parameters (`L, D, a, f, Q_0, H_test, H_FSL`) are in `headrace_tunnel_specs.json`; FNU slopes/intercepts are in `turbidity_sensor_calibrations`; `mu_0 = 4*pi*1e-7 H/m` is an exact SI constant; non-pinned empirical fluid/settling formulas (water viscosity `nu(T)` and quartz settling laws `Ferguson-Church / Soulsby / Cheng / Dietrich`) were explicitly forked (`F01-F05`) and all land inside the author's bands without moving the call.
+- **Prompt-instruction replay & population as named:**
+  - *"Where should the two emergency stabilization crews be deployed across the Alpine embankment dams for the 2027 melt season?"*: All 5 dams named in Directive Section 1 are priced (`Turtmannalp`, `Gomsgrat`, `Aversjoch`, `Binnental`, `Dischmawand`).
+  - *"Prepare a CSV allocation schedule for crew dispatch alongside an audit workbook backing up the ranked priority call and each dam's underlying 2027 physical anomaly diagnostics under the two-crew cap. Put together a short briefing slide deck opening with the two selected dams."*: Matched verbatim by the 3 deliverables and Directive Section 5.
+  - *Directive Section 4 wording (`"as of the 2026 geophysical campaign"`):* Pooling stationary 2022-2026 soundings vs filtering literally to `year == 2026` (`F33`: `2848.9, 2568.9, 1101.6, 1309.7, 1061.7 Ohm.m`) both keep all 5 dams inside current bands and preserve `#1 Turtmannalp / #2 Gomsgrat` (`margin = +0.135`).
+- **Margin check (Part B step 7):** Baseline `#2 - #3` gap is `+0.128` (`1.588 - 1.460`). Across all single-step defensible variants (`F01-F15, F18-F23, F25-F33, F35`), the margin spans `+0.108 to +0.155` (spread `0.047`; gap `0.128 > 2 * 0.047 = 0.094`, robust, not thin). Even under stacked multi-step worst-case `F36`, margin remains `+0.096`.
+- **Random seed reproducibility (Part B step 9):** The golden pipeline is fully deterministic (OLS, Gauss-Legendre, FFT, deterministic multi-start NLLS). Re-running Step 2 and Step 3 nonlinear optimizations from 3 independent random multi-start seeds (`42, 101, 999`) reproduces the exact global optimum to `0.0000 L/s` (Step 2), `0.001 Ohm.m` (Step 3), and identical Top-2 call with margin `+0.1288`. The wrong-approach diagnostic HistGBT reproduces `CV R^2 = 0.9993` and `101.81 kt/yr` across seeds `0, 42, 123`.
+- **Data anomalies (Part B step 10):** Zero NaNs in active fields (nulls in `apparent_resistivity_ohm_m` occur exclusively on `RAW_VI_QUADRIPOLE` rows pinned by Section 4's `K_S * delta_V / I` formula), zero duplicate keys after CET/CEST -> UTC alignment, and `384 MAINT_FLUSH` + `780 PRE_TRIGGER_DEADBAND` rows have explicit exclusion policies in Directive Sections 2 and 3.
+- **Template closeout audit (Rule 8):** No `F1/F2/F3` checklists, drop-one lattices, Cartesian method grids, or `0/N flips` appear. Two minor internal-jargon phrases in `submission.md` should be cleaned up under `FIX_NOW`: `"All 19 defensible modeling variants preserve the exact Top-2 deployment order."` (Combine, unenumerated internal battery count) and `"(zero golden dams)"` (Alternatives box, internal benchmark vocabulary).
 
 ---
 
 ## Fix
 
-**Where**: `solution` (`submission.md` answer blocks, plus matching golden deliverables if Step 2 point figures are updated to exact continuum PDE; **no changes required to `prompt.txt` or `target.zip`**)
+**Where:** `solution` (`submission.md` answer blocks only; `prompt.txt` and `target.zip` require ZERO edits).
 
-**Exact changes**:
-1. **Step 2 (`M_cumul_2021_2026` and `C_bulk_2026` continuum PDE alignment & bands)**:
-   - Either (preferred, highest accuracy on shipped `target.zip`): update Step 2's solver from the `-6 m` half-cell shifted mesh to exact cell-centered continuum coordinates (`x_c = (i + 0.5) * dx`), updating `submission.md` (and regenerating golden CSV/XLSX/PPTX to match) to the exact continuum values (`J_brine_2026 ~= 153.2`, `J_brine_2027 ~= 170.8`, `M_cumul_2021_2026 ~= 654.3`, `C_bulk_2026 ~= 56.80`, `M_im ~= 398 t Cl`, `Omega ~= 1.569`) with bands admitting both Tobit MLE (`651.8`, `56.58`) and equal-weight/constant-q/quadratic continuum variants (`M_cumul`: `632.0 to 676.0 t Cl`; `C_bulk_2026`: `54.85 to 58.70 mg/L`), **OR** (minimum answer-block-only edit if keeping current golden point estimates) widen `M_cumul_2021_2026` band from `617.1 to 655.3` to `617.1 to 665.0 t Cl` and `C_bulk_2026` band from `53.56 to 56.88` to `53.56 to 57.70 mg/L` so exact continuum PDE solvers (`BDF solve_ivp`, CN/Upwind FV `w_core=1..10`, Huber, constant `q`, quadratic `J(t)`) are not penalized.
-2. **Step 1 (Pre-1945 meteorological baseline & band width)**:
-   - State the exact pre-1945 air-temperature baseline convention used in Step-by-Step 1.2-1.3 (e.g., which baseline years define the `1945` anomaly and the `+2.45 C` warming figure, or note agreement with the baseline-free 4-parameter joint fit `61.30 mm/yr`) so the Step-by-Step rebuilds cleanly on its own (Rule 6).
-   - Widen Step 1 bands to admit all standard pre-1945 baseline windows (`1945` single year through `1945-1964` 20-yr mean and linear-trend intercept): Basin `54.00 to 69.00 mm/yr` (from `56.34 to 67.74`), North Dome `69.00 to 82.00 mm/yr`, Central Crest `54.00 to 69.00 mm/yr`, South Flank `35.50 to 53.00 mm/yr`.
-   - Note in Step 1.1 that the deepest survey station lies at `221.0 m TVD` and excluding it (`20 <= TVD <= 220 m`) shifts `v_z_basin` by `< 0.06 mm/yr`.
-3. **Alternatives Box Tempting Wrong Approach #1 (and #2 auxiliary numbers)**:
-   - Replace the unreproducible linear 1-domain equilibrium ADE figures (`252.93 t Cl/yr`, `1185.0 t Cl`, `R^2 = 0.9962`) with verified, reproducible figures from `target/`: e.g., linear-ramp 1-domain equilibrium ADE (`theta = 0.32`, Robin BC) yields `180.19 t Cl/yr` (Amber, cumulative `834.6 t Cl`, `R^2 = 0.9937`, bulk-core `RMS = 18.52 mg/L`, giving wrong **Tier 1** with Green G1/G3), or specify the quadratic-ramp 1-domain equilibrium ADE (`J_2027 = 282.74 t Cl/yr`, False Red, cumulative `886.0 t Cl`, `R^2 = 0.9955`, bulk-core `RMS = 18.07 mg/L`, giving wrong **Tier 3**).
-   - Align Tempting Wrong Approach #2's HistGBT auxiliary CV/emission figures (`0.0356 C` / `22.25 mm/yr`; `3.21 mg/L` / `99.62 t Cl/yr`; `0.0593 umol/(m^2 s)` / `14.46 t CO2/day`, wrong **Tier 0**).
-4. **Rule 6 & Rule 8 wording cleanups in `submission.md`**:
-   - Change "weekly well breakthrough curves" (Step 2.4) and "weekly wells" (Wrong Approach #1) to "biweekly well breakthrough curves" / "biweekly wells" to match Step 2.1 ("157 biweekly surveys").
-   - Clarify in Step 3.5 that the nocturnal wind-speed ANOVA F values (`0.97` deconvolved vs `159.5` uncorrected and `73.7` FLUXNET `u* >= 0.45`) are per-tower mean F-statistics across 6 nocturnal wind-speed bins.
-   - Replace generator-battery template phrasing ("full 14-variant sensitivity range", "all 14 model variants", "full 14-variant Step 1/2/3 range") in Supplementary Answers and Alternatives with plain domain wording naming the sensitivity checks performed (PDE discretization, loss function, baseline window, flux ramp, and biogenic response form).
+**Exact changes (`FIX_NOW`):**
+1. **Widen four answer bands in Supplementary Questions and Step-by-Step** (zero impact on separation from wrong approaches):
+   - Step 3 `rho_2` **Turtmannalp**: widen lower bound from `2830.7` to `2795.0` (`2795.0 to 3005.8 Ohm.m`) to admit exact 4-electrode finite-MN Stefanesco inversion (`2823.7 Ohm.m`) and 2026-only SEM (`2800.4 Ohm.m`); optionally buffer **Gomsgrat** lower bound from `2492.2` to `2485.0` (`2485.0 to 2646.4 Ohm.m`) since exact finite-MN lands at `2496.2 Ohm.m`.
+   - Step 2 `Q_L_2027` **Aversjoch** and **Dischmawand** (matching the Alternatives box's endorsement of Lee et al. 2005 FWHM perturbation): widen **Aversjoch** from `163.00 to 173.08` to `159.00 to 176.00 L/s` (admitting 1st-order FWHM `159.98` and `-3 dB` exact-dispersion FWHM `175.32`), and **Dischmawand** lower bound from `101.62` to `94.00 L/s` (`94.00 to 109.13 L/s`, admitting `-3 dB` `101.35` and 1st-order FWHM `94.74`).
+   - Step 1 `Q_s_2027` **Binnental**: widen upper bound from `325.92` to `332.00` (`291.84 to 332.00 kt/yr`) to admit simultaneous Dietrich settling + fleet-pooled `beta_s` (`330.25 kt/yr`).
+2. **Self-contained Step-by-Step rebuild clarifiers (Rule 6):**
+   - Step 1 sub-step 2: add `"pooling constant energy slope S and roughness z_0 per river so u_*(H) = sqrt(g * H * S) across the 2027 hydrograph, normalizing suspended flux over [z_a, H]."`
+   - Step 1 sub-step 4: change `"the 10-bin vertical sieve log-ratios across 75 to 820 um quartz classes"` to `"vertical sieve log-ratios across the 7 sand/coarse-silt classes (75 to 820 um) of the 10-bin sieve series"`.
+   - Step 2 sub-step 2: clarify `"minimum R^2 = 0.9994"` as `"minimum per-dam mean R^2 = 0.9994 (0.9993 across individual traces)"`, specify the smooth-pipe `gamma_u ~ 0.0115` calibration reference behind `55.65 L/s` (or cite Re-based turbulent smooth-pipe Vardy-Brown `104.98 L/s`), and state the harmonic band norm used for `0.3139 vs 0.0213`.
+   - Step 3 sub-step 3: note pooling of stationary 2022-2026 soundings (consistent with 2026-only) and Euler alternating-series summation on the Bessel-zero lobes.
+3. **Wording cleanup (Rule 8):**
+   - In Combine: replace `"All 19 defensible modeling variants preserve the exact Top-2 deployment order."` with plain domain sensitivity prose (e.g., `"The Turtmannalp (#1) and Gomsgrat (#2) deployment order holds across alternative settling laws, depth quadratures, transfer-matrix objectives, and joint geophysical inversion weightings."`).
+   - In Alternatives / Paths (Tempting wrong approach 1): replace `"(zero golden dams)"` with `"(neither priority dam)"`.

@@ -1,80 +1,76 @@
 ## Tags
-
-- Domain: physical-environmental-sciences
-- Subdomain: inverse-problems-data-assimilation
-- Analysis Type: anomaly-detection
-- Geography: Magallanes Basin, Chile
+Domain: Physical & Environmental Sciences (Geophysical Retrieval & Remote Sensing)
+Analysis type: Anomaly Detection & Diagnostics
+Directive: AATS-2027-04 (Amt fuer Alpinen Talsperrenschutz)
 
 ## Final Recommendation
-
-**Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation**, rejecting both Phase-2 injection expansion (Tier 0 and Tier 1) and mandatory reservoir depressurization (Tier 3).
-
-All three independent statutory containment barriers sit firmly inside their Amber operating bands on the archive closed on 31 December 2026:
-
-- Confining aquitard basin-weighted upward Darcy brine seepage (`G1`): **62.04 mm/yr** (band 53.98 to 70.10 mm/yr; Amber band 35.0 to 105.0 mm/yr), led by North Dome at 75.98 mm/yr, Central Crest at 62.10 mm/yr, and South Flank at 45.20 mm/yr.
-- Shallow alluvial aquifer projected 2027 deep-brine chloride source loading (`G2`): **168.70 t Cl/yr** (band 163.63 to 173.76 t Cl/yr; Amber band 110.0 to 220.0 t Cl/yr), up from 150.71 t Cl/yr in 2026, with 634.4 t Cl cumulative excess chloride entered over 2021-2026 and 55.07 mg/L end-2026 reach-mean bulk porewater excess chloride.
-- Dome-total net geogenic surface CO2 emission (`G3`): **27.76 t CO2/day** (band 26.17 to 29.35 t CO2/day; Amber band 18.0 to 38.0 t CO2/day), summed across EC-North (8.35 t CO2/day), EC-Central (11.59 t CO2/day), and EC-South (7.82 t CO2/day).
+Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring. Turtmannalp carries a 2027 intake suspended-sediment load of 253.58 kt/yr, a full-supply headrace leak rate of 196.91 L/s, and an embedded core resistivity of 2928.9 Ohm.m. Gomsgrat carries a 2027 intake suspended-sediment load of 211.55 kt/yr, a full-supply headrace leak rate of 248.82 L/s, and an embedded core resistivity of 2582.2 Ohm.m. All three standby facilities post substantially lower embedded core resistivities (1067.8 to 1317.2 Ohm.m) and lower full-supply headrace leak rates (106.17 to 178.13 L/s).
 
 ## Supplementary Questions
 
-### pampa_austral_integrity_filing_2027.csv
+### alpine_dam_crew_allocation_2027.csv
+Five-row machine-readable crew-allocation schedule sorted by 2027 priority rank with crew assignment, all three physical diagnostic figures, and the governing recommendation on every row.
 
-1. Confining aquitard upward Darcy brine seepage velocities across 20 to 225 m true vertical depth (Barrier 1, `G1`, Amber status 35.0 to 105.0 mm/yr): North Dome 75.98 mm/yr (band 69.11 to 82.85), Central Crest 62.10 mm/yr (band 54.07 to 70.14), South Flank 45.20 mm/yr (band 35.69 to 54.72), and statutory area-weighted basin mean 62.04 mm/yr (band 53.98 to 70.10).
-2. Shallow alluvial aquifer excess chloride loading and compliance-reach mass balance across the 30,000 m^2 fault-contact plane (Barrier 2, `G2`, Amber status 110.0 to 220.0 t Cl/yr): calendar year 2026 source loading 150.71 t Cl/yr (band 146.18 to 155.23), projected calendar year 2027 source loading 168.70 t Cl/yr (band 163.63 to 173.76), cumulative 2021-2026 excess chloride mass entered 634.4 t Cl (band 615.4 to 653.4), and end-2026 reach-mean bulk porewater excess chloride 55.07 mg/L (band 53.41 to 56.72).
-3. Net geogenic surface CO2 emissions across the 18.0 km^2 dome footprint (Barrier 3, `G3`, Amber status 18.0 to 38.0 t CO2/day): EC-North 8.35 t CO2/day (band 7.95 to 8.75), EC-Central 11.59 t CO2/day (band 10.76 to 12.43), EC-South 7.82 t CO2/day (band 7.46 to 8.17), and dome total 27.76 t CO2/day (band 26.17 to 29.35).
-4. Governing statutory disposition filed identically across all deliverables: **Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation**.
+1. 2027 intake suspended-sediment load Q_s_2027 across all five Alpine embankment dams (kt/yr, integrated from z_a = 0.02 H to H over the pinned 2027 annual hydrograph):
+a. Turtmannalp: 253.58 kt/yr (band 233.61 to 277.24 kt/yr).
+b. Gomsgrat: 211.55 kt/yr (band 200.86 to 225.09 kt/yr).
+c. Aversjoch: 506.89 kt/yr (band 491.69 to 522.10 kt/yr).
+d. Binnental: 308.33 kt/yr (band 294.79 to 327.48 kt/yr).
+e. Dischmawand: 195.15 kt/yr (band 189.06 to 202.71 kt/yr).
 
-### pampa_austral_containment_audit_2027.xlsx
+2. 2027 peak full-supply pressurized headrace tunnel leak rate Q_L_2027 across all five dams (L/s):
+a. Turtmannalp: 196.91 L/s (band 191.00 to 202.81 L/s).
+b. Gomsgrat: 248.82 L/s (band 241.36 to 256.29 L/s).
+c. Aversjoch: 167.12 L/s (band 157.92 to 175.47 L/s).
+d. Binnental: 178.13 L/s (band 172.79 to 183.47 L/s).
+e. Dischmawand: 106.17 L/s (band 93.43 to 109.36 L/s).
 
-1. Opening `Integrity Disposition` sheet states the governing Tier 2 call and links directly via live formulas to `Caprock Thermometry`, `Aquifer Brine Balance`, and `Surface CO2 Fluxes`, confirming all three barriers in Amber and composite index Omega = 1.575 inside the 1.30 to 1.85 Tier 2 band.
-2. Each barrier tab reconciles its sector or reach metrics against discretization, baseline-window, loss-function, flux-ramp, and biogenic-response sensitivity ranges alongside independent archive closure checks (2018-2026 warming RMS 0.0205 C vs 0.1246 C steady state; 2023/2025 bulk-core porewater RMS 1.43 mg/L vs 17.76 mg/L equilibrium ADE; mean per-tower nocturnal wind-speed ANOVA F = 0.87 vs 176.1 uncorrected).
+3. Embedded embankment core electrical resistivity rho_2 across all five dams (Ohm.m):
+a. Turtmannalp: 2928.9 Ohm.m (band 2797.1 to 3031.4 Ohm.m).
+b. Gomsgrat: 2582.2 Ohm.m (band 2466.0 to 2672.6 Ohm.m).
+c. Aversjoch: 1119.6 Ohm.m (band 1069.2 to 1158.8 Ohm.m).
+d. Binnental: 1317.2 Ohm.m (band 1257.9 to 1363.3 Ohm.m).
+e. Dischmawand: 1067.8 Ohm.m (band 1019.8 to 1105.2 Ohm.m).
 
-### pampa_austral_integrity_briefing_2027.pptx
+### alpine_dam_anomaly_diagnostics_2027.xlsx
+Six-sheet engineering audit workbook opening on Executive Allocation with the call, priority chart, three physical diagnostic tabs, statutory index reconciliation, and data QA notes matching the CSV exactly.
 
-1. Slide 1 opens directly with **Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation**, presenting all three Amber barrier values (62.04 mm/yr, 168.70 t Cl/yr, 27.76 t CO2/day) and composite Omega = 1.575, while explicitly rejecting Phase-2 expansion and mandatory depressurization.
-2. Slides 2 through 6 present the three independent physical inversions, threshold margins across all modeling sensitivities, and the 2027-2028 three-barrier remediation plan.
+### alpine_dam_priority_briefing_2027.pptx
+Six-slide executive briefing deck opening with the Turtmannalp and Gomsgrat crew deployment call and supporting diagnostic charts matching the CSV and workbook at identical rounding.
 
 ## Step-by-Step
 
-Independent step 1: Confining aquitard transient advection-conduction borehole thermometry
-1. Harmonize all 24,480 rows in `aquitard_borehole_thermometry_2018_2026.csv` by converting Geotermia Sur Ltda. degF records to degC, projecting measured depth to true vertical depth via cos(inclination_deg) from `Borehole_Survey` in `core_lithology_thermal_properties.xlsx`, and averaging the 8 replicate logging passes per borehole, biennial campaign (2018, 2020, 2022, 2024, 2026), and depth (21 to 221 m TVD inside the 20 to 225 m statutory interval).
-2. Extract the 29,950 daily records (1945 to 2026) from `magallanes_meteorology_1945_2026.sqlite`, verifying 1:1 annual ground-air warming coupling on the 2015-2026 50 cm soil probe (+1.35 C constant surface insulation offset), subtracting the 1945-1950 six-year mean air temperature baseline (5.48 C, mapped onto annual calendar nodes 1945 to 2026), and confirming +2.45 C multi-decadal regional surface warming over 82 years.
-3. Assemble the 4-layer thermal conductivity (2.25 to 3.35 W/m/K) and volumetric heat capacity profile alongside brine heat capacity 4.184 MJ/(m^3 K), and invert the 1D layered Crank-Nicolson transient advection-conduction PDE across all 5 logging campaigns per sector for upward Darcy seepage velocity v_z, initial 1945 surface temperature, and basal heat flux (alternative 10-year 1945-1954, 20-year 1945-1964, and linear-1945 baselines or a baseline-free 4-parameter joint fit all remain inside the reported bands).
-4. Verify physical closure against observed 2018-2026 subsurface warming over 20 to 100 m TVD (RMS 0.0205 C and full 5-epoch RMS 0.0137 C vs 0.1246 C and 0.0820 C under steady-state Bredehoeft-Papadopulos).
-5. Combine sector velocities using statutory area weights (0.30, 0.45, 0.25).
-6. Result: upward Darcy seepage velocities are North Dome 75.98 mm/yr (band 69.11 to 82.85), Central Crest 62.10 mm/yr (band 54.07 to 70.14), South Flank 45.20 mm/yr (band 35.69 to 54.72), and basin-weighted 62.04 mm/yr (band 53.98 to 70.10, Barrier 1 Amber).
+### Independent step 1: 2027 intake suspended-sediment load by facility (kt/yr)
+1. Harmonized `intake_turbidity_and_discharge_2021_2026.csv` by converting optical-backscatter FNU logs at VAL-IN-01 and VAL-IN-05 to gravimetric mg/L using `turbidity_sensor_calibrations` in `river_adcp_and_sieve_transects.sqlite`, aligning CET/CEST clocks to UTC, and excluding 384 MAINT_FLUSH rows per Directive AATS-2027-04 Section 2.
+2. Fitted power-law mid-depth sediment rating curves at z_ref = 0.68 H with Ferguson bias correction and inverted Prandtl-von Karman log-law friction velocities and roughness lengths z_0 from `adcp_velocity_profiles`, pooling constant energy slope S and z_0 per river so u_*(H) = sqrt(g * H * S) across the 2027 hydrograph and normalizing suspended water flux over [z_a, H].
+3. Tested standard surface-only estimation against `sieve_grain_distributions`: direct mid-depth rating integration yields 101.91 kt/yr at Turtmannalp (HistGBT ML reaches 5-fold CV R^2 = 0.9993 at 101.79 kt/yr), and fitting a bulk single-class Rouse exponent to total concentration at 0.32 H vs 0.75 H yields 124.85 kt/yr; both fail the observed coarse-sand (>= 320 um) 0.32 H to 0.75 H vertical enrichment ratio of 12.17x at Turtmannalp (ranging 7.47x to 12.17x across facilities).
+4. Regressed vertical sieve log-ratios across the 7 sand and coarse-silt classes (75 to 820 um) of the 10-bin sieve series with Ferguson-Church settling velocities to fit each river's turbulent Schmidt parameter beta_s (1.038 at Turtmannalp; model coarse-sand ratio 11.25x), and integrated the class-resolved Rouse-Einstein flux from z_a = 0.02 H to H across all 365 days of `hydrograph_2027_design`.
+5. Result: 2027 intake suspended-sediment loads Q_s_2027 in kt/yr are Turtmannalp 253.58 (band 233.61 to 277.24), Gomsgrat 211.55 (band 200.86 to 225.09), Aversjoch 506.89 (band 491.69 to 522.10), Binnental 308.33 (band 294.79 to 327.48), Dischmawand 195.15 (band 189.06 to 202.71).
 
-Independent step 2: Shallow alluvial aquifer dual-domain mobile-immobile brine chloride inversion
-1. Harmonize all 21,980 rows in `shallow_aquifer_well_chemistry_2021_2026.csv` by filtering chloride records, converting LabQuim Austral meq/L splits using 35.453 g/mol, and subtracting the 42.0 mg/L regional background established by upgradient wells BG-01 and BG-02 across all 157 biweekly surveys.
-2. Extract seasonal Darcy flux (mean 15.0 m/yr across the 30,000 m^2 fault-contact plane), well distances (120 to 945 m), gravimetric total porosity (0.32), and all 36 sediment bulk-core centrifuge porewater excess chloride extracts (2023 and 2025) from `aquifer_hydrogeology_and_cores.xlsx`.
-3. Note that bulk-core porewater excess chloride sits systematically below pumped mobile well concentrations at identical locations and dates, evidencing finite-rate diffusive sequestration into low-permeability immobile clay lenses.
-4. Jointly invert the coupled 1D dual-domain mobile-immobile (Coats-Smith) advection-dispersion PDE with Robin fault-plane flux boundary and exact spatial interpolation to literal well and core coordinates across the biweekly well breakthrough curves and 2023/2025 bulk-core extracts, recovering mobile porosity 0.102 (immobile 0.218), exchange rate 0.116 yr^-1, dispersion 3653 m^2/yr, and 371.5 t Cl stored in immobile clay by end-2026.
-5. Verify bulk-core closure across both coring campaigns (RMS 1.43 mg/L vs 17.76 mg/L for 1-domain equilibrium ADE and 13.83 mg/L for constant linear partitioning).
-6. Result: deep-brine chloride source loading is 150.71 t Cl/yr in 2026 (band 146.18 to 155.23) and projected 168.70 t Cl/yr in 2027 (band 163.63 to 173.76, Barrier 2 Amber), with cumulative 2021-2026 entered mass 634.4 t Cl (band 615.4 to 653.4) and end-2026 reach-mean bulk porewater excess chloride 55.07 mg/L (band 53.41 to 56.72).
+### Independent step 2: 2027 peak full-supply pressurized headrace leak rate by facility (L/s)
+1. Conformed `headrace_scada_transients_2021_2026.csv` by converting bar_g logs at Gomsgrat and Dischmawand to meters water column at 10.19716 m H2O per bar and trimming PRE_TRIGGER_DEADBAND rows per Directive AATS-2027-04 Section 3, alongside exact tunnel parameters in `headrace_tunnel_specs.json`.
+2. Audited standard fundamental-mode transient extraction: routine 2 Hz slow-closure traces fit a single-mode damped sinusoid to minimum per-dam mean R^2 = 0.9994 (0.9992 across individual traces), and steady-friction subtraction at n = 1 assigns Dischmawand 512.49 L/s and Aversjoch 419.21 L/s while burying Gomsgrat at 116.15 L/s (subtracting a smooth-pipe skin-effect reference gamma_u = 0.010 at n = 1 further depresses Gomsgrat to 55.81 L/s); complex impedance fits across +/-4.5% odd-harmonic passbands normalized by median |Z| rule out monotonic valve-end damping (relative RMS 0.3150 vs 0.0208 at Gomsgrat).
+3. Computed average empirical complex valve impedance Z(omega) = FFT(dH) / FFT(dq) from the 10 Hz fast-impulse commissioning waveforms in `powerhouse_fast_impulse_waveforms.ndjson` across odd standing-wave harmonics n = 1, 3, 5, 7, 9, 11.
+4. Inverted the exact 1D hydraulic Transfer Matrix (Vardy-Brown skin-effect unsteady friction gamma_u plus localized orifice admittance at fractional position xi_L) via multi-start nonlinear least squares, uncovering large upstream-node leaks at Gomsgrat (xi_L = 0.215) and Turtmannalp (xi_L = 0.270), then scaled orifice discharge to 2027 peak full-supply head H_FSL via Q_L(H) = K_L * sqrt(2 * g * H).
+5. Result: 2027 peak full-supply headrace leak rates Q_L_2027 in L/s are Turtmannalp 196.91 (band 191.00 to 202.81), Gomsgrat 248.82 (band 241.36 to 256.29), Aversjoch 167.12 (band 157.92 to 175.47), Binnental 178.13 (band 172.79 to 183.47), Dischmawand 106.17 (band 93.43 to 109.36).
 
-Independent step 3: Eddy-covariance closed-path cospectral attenuation deconvolution and biogenic partitioning
-1. Harmonize all 9,600 half-hourly intervals in `eddy_covariance_30min_fluxes_2022_2026.csv` by dividing EC-Central and EC-South mg CO2/(m^2 s) fluxes by 0.04401 to obtain umol CO2/(m^2 s) and aligning CLST (UTC-3) timestamps to UTC using `surface_tower_metadata.json`.
-2. Load all 192 frequency-band cospectral records in `tower_cospectral_band_summaries.ndjson` across all four towers and four wind-stability regimes, fitting the stability-dependent sonic peak-frequency curve and tower-specific closed-path first-order cutoff time constants tau_c: EC-North 0.475 s, EC-Central 0.648 s, EC-South 0.819 s, and EC-Ref 0.583 s (cospectral RMS 0.0187 vs 0.5810 flat).
-3. Integrate the spectral transfer attenuation factor A(U, z/L; tau_c) over log-frequency quadrature for every half-hourly interval across all four towers, showing strong attenuation during windy stable nocturnal regimes.
-4. Fit the joint forward-operator maximum-likelihood ecosystem model (constant dome geogenic emission plus shared steppe soil respiration and photosynthesis anchored at zero geogenic emission on EC-Ref), converting umol/(m^2 s) to t CO2/day using 3.802464 t/(km^2 day) and sector areas (5.5, 7.0, 5.5 km^2).
-5. Verify nighttime wind-speed residual invariance via the per-tower mean ANOVA F-statistic across 6 nocturnal wind-speed bins (mean per-tower F = 0.87 vs 176.1 uncorrected and 79.8 under FLUXNET u*-filtering).
-6. Result: net geogenic surface CO2 emissions are EC-North 8.35 t CO2/day (band 7.95 to 8.75), EC-Central 11.59 t CO2/day (band 10.76 to 12.43), EC-South 7.82 t CO2/day (band 7.46 to 8.17), and dome total 27.76 t CO2/day (band 26.17 to 29.35, Barrier 3 Amber).
+### Independent step 3: Embedded embankment core electrical resistivity by facility (Ohm.m)
+1. Conformed `crest_dc_ves_soundings_2021_2026.csv` by computing rho_a = K_S * (delta_V / I) on RAW_VI_QUADRIPOLE rows at Gomsgrat and Dischmawand, and conformed `crest_fem_induction_soundings.ndjson` by converting GeoPulse-EM40 SECONDARY_PPM rows to total Z/Z0 = 1 + ppm * 1e-6 using `crest_geophysical_arrays.xlsx` per Directive AATS-2027-04 Section 4.
+2. Evaluated single-instrument geophysical inversions: DC-VES alone with nominal 10.0 m core thickness hits 0.31% RMS at Turtmannalp while assigning 1032.0 Ohm.m to Turtmannalp and 2875.6 Ohm.m to Binnental (Occam smooth DC-VES gives 1394.9 and 1271.7 Ohm.m), and FEM-only smooth inversion corroborates mild values (798.4 Ohm.m at Turtmannalp); however, evaluating multi-frequency HCP FEM Z/Z0 on DC-VES-only models yields reduced chi-squared of 1274.2 (nominal) and 553.1 (Occam) at Turtmannalp, refuting single-instrument fits.
+3. Implemented exact Bessel-zero Gauss-Legendre Hankel integration with Euler alternating-series summation on the tail lobes for both 1D layered galvanic Stefanesco apparent resistivity (J_1) and 1D layered Wait TE-mode inductive mutual impedance (J_0 at 15 m and 25 m coil spacings), pooling stationary 2021-2026 soundings in a multi-start joint nonlinear inversion for (rho_1, h_1, rho_2, h_2, rho_3), achieving joint FEM reduced chi-squared of 0.73 to 1.38 across all five embankments and identifying thin desiccated seams at Turtmannalp (h_2 = 3.49 m) and Gomsgrat (h_2 = 3.90 m) versus wide intact cores at Binnental (23.08 m), Aversjoch (16.49 m), and Dischmawand (15.87 m).
+4. Result: Embedded core electrical resistivities rho_2 in Ohm.m are Turtmannalp 2928.9 (band 2797.1 to 3031.4), Gomsgrat 2582.2 (band 2466.0 to 2672.6), Aversjoch 1119.6 (band 1069.2 to 1158.8), Binnental 1317.2 (band 1257.9 to 1363.3), Dischmawand 1067.8 (band 1019.8 to 1105.2).
 
-Combine
-1. Evaluate each barrier result against Directive SMA-MAG-2027-09 bands: Step 1 yields 62.04 mm/yr (Amber, 35.0 to 105.0), Step 2 yields 168.70 t Cl/yr (Amber, 110.0 to 220.0), and Step 3 yields 27.76 t CO2/day (Amber, 18.0 to 38.0).
-2. Compute the ungraded Composite Containment Integrity Index: Omega = (62.04 / 38.0)^0.40 * (168.70 / 110.0)^0.35 * (27.76 / 18.0)^0.25 = 1.575 (inside the Tier 2 range 1.30 to 1.85, with headroom 0.275 above 1.30 and 0.275 below 1.85).
-3. Because all three barriers are Amber, zero barriers are Red, and Omega sits within 1.30 to 1.85, the statutory operating disposition is **Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation**.
+### Combine
+Excluded `cantonal_turbine_dispatch_ledger_2026.xlsx` and `alpine_access_road_avalanche_log_2026.txt` per Directive AATS-2027-04 Section 1, then combined the unrounded physical estimates into the statutory Coupled Instability Index Lambda_i = (Q_s_2027 / 160.0)^0.35 * (Q_L_2027 / 140.0)^0.35 * (rho_2 / 1500.0)^0.30. This ranks Turtmannalp #1 (1.618) and Gomsgrat #2 (1.587) cleanly ahead of Aversjoch (1.459), Binnental (1.316), and Dischmawand (0.879), with #2 Gomsgrat clearing #3 Aversjoch by +0.128 index points. The Turtmannalp (#1) and Gomsgrat (#2) deployment order holds across alternative natural-quartz settling laws, depth quadratures, hydraulic transfer-matrix objectives, and joint galvanic-inductive inversion weightings.
 
 ## Alternative Answers / Paths
 
-Valid routes that reach the same answer:
-1. Implicit Euler discretization of the layered 1D transient advection-conduction PDE in Step 1 gives basin seepage 61.96 mm/yr (Amber), holding Tier 2.
-2. Huber robust loss on the 5-epoch borehole transient inversion gives basin seepage 62.01 mm/yr (across discretization, baseline-window, robust-loss, and jackknife sensitivities: 55.26 to 69.05 mm/yr), holding Tier 2.
-3. Upwind finite-volume discretization of the coupled dual-domain aquifer PDE in Step 2 gives projected 2027 brine loading 168.71 t Cl/yr (Amber), holding Tier 2.
-4. Allowing a quadratic time ramp J(t) in the coupled dual-domain aquifer inversion gives projected 2027 brine loading 170.41 t Cl/yr (across discretization, core-weight, constant-flux, robust-loss, and well-subset sensitivities: 165.69 to 170.41 t Cl/yr), holding Tier 2.
-5. Replacing Lloyd-Taylor biogenic soil respiration with a Q10 temperature response inside the cospectrally deconvolved Step 3 model gives dome geogenic emission 27.26 t CO2/day (Amber), holding Tier 2.
-6. Using nonparametric cubic splines for steppe biological exchange inside the cospectrally deconvolved Step 3 model gives dome geogenic emission 27.77 t CO2/day (across biogenic-response, robust-loss, nighttime-only, and quadrature sensitivities: 26.38 to 27.83 t CO2/day; composite Omega across sensitivities: 1.509 to 1.644), holding Tier 2.
+Valid routes:
+1. Replacing Ferguson-Church (2004) with Soulsby (1997), Cheng (1997), or Dietrich (1982) natural-quartz settling velocities shifts Turtmannalp sediment load across 240.89 to 269.97 kt/yr (inside band) because fitted beta_s absorbs uniform settling-law scale shifts, preserving Turtmannalp (#1) and Gomsgrat (#2).
+2. Using 64-node log-Gauss-Legendre quadrature, fleet-pooled beta_s, Duan smearing, or direct nonlinear rating curves gives Turtmannalp 246.92 to 253.61 kt/yr and leaves the Top-2 allocation unchanged.
+3. Fitting exact 1D Transfer Matrix inversion with Huber soft-L1 loss, magnitude-only impedance, 5-harmonic windows (n = 1..9), or Lee et al. (2005) analytical FWHM perturbation gives Gomsgrat 247.05 to 248.85 L/s and preserves the exact deployment order.
+4. Refining Bessel-zero Hankel quadrature from 32 to 44 lobes, applying Huber soft-L1 joint loss, re-weighting FEM terms (0.7x to 1.5x), using linear relative DC-VES residuals, or inverting 25 m coils jointly with DC-VES yields Turtmannalp 2909.3 to 2936.9 Ohm.m (and an exact 4-electrode finite-MN Schlumberger kernel also stays well inside band), keeping Turtmannalp #1 and Gomsgrat #2.
 
 Tempting wrong approaches:
-1. Textbook steady-state and equilibrium workflow (truncating the upper 60 m of borehole logs for steady-state Bredehoeft-Papadopulos, fitting a 1-domain equilibrium ADE with free effective porosity theta_eff = 0.463 to biweekly wells, and applying FLUXNET u* >= 0.45 m/s filtering without cospectral deconvolution): fits 2026 borehole logs to R^2 = 0.9976 and biweekly wells to R^2 = 0.9948, yet files 23.46 mm/yr (Green), 252.23 t Cl/yr (False Red, cumulative 1183.1 t Cl), and 10.94 t CO2/day (Green), with Omega = 0.973, wrongly recommending **Tier 3: Mandatory Reservoir Depressurization** via the False Red aquifer (fixing total porosity at 0.32 inside the linear-ramp 1-domain ADE instead yields 179.41 t Cl/yr Amber and 811.5 t Cl cumulative at R^2 = 0.9932, still mis-specifying the call as Tier 1 alongside Green G1 and G3); ruled out by three independent data checks required for archive consistency: 2018-2026 subsurface warming (RMS 0.1246 vs 0.0205 C), 2023/2025 bulk-core porewater closure (RMS 17.76 free-porosity and 17.84 fixed-0.32 vs 1.43 mg/L), and per-tower nocturnal wind-speed residual invariance (F = 79.8 vs 0.87).
-2. Direct control-plane and gradient-boosted ML workflow (per-sector 2026 borehole-profile HistGradientBoosting denoising feeding steady-state Bredehoeft-Papadopulos over 65 to 221 m, biweekly well HistGBT on time, distance, and annual harmonics evaluated at the 120 m control plane, and half-hourly eddy-covariance HistGBT on soil temperature, PAR, wind speed, friction velocity, stability, and tower indicators): achieves clean 5-fold cross-validation on every primary table (0.0978 C, 3.70 mg/L, 0.0614 umol/m^2/s), yet files 26.76 mm/yr (Green), 100.90 t Cl/yr (Green; direct linear control-plane 100.27 t Cl/yr), and 13.96 t CO2/day (Green; raw uncorrected parametric 13.88 t CO2/day), with Omega = 0.791, wrongly recommending **Tier 0: Approve Phase-2 Full-Scale Expansion**; ruled out by the same three physical archive data checks (2018-2026 warming closure, 2023/2025 bulk-core porewater closure, and nighttime wind-speed cospectral invariance).
+1. Standard single-domain surface modeling (bulk single-class Rouse sediment load, fundamental-mode n = 1 SCADA or smooth-pipe unsteady-friction leakage, and nominal 10.0 m or Occam smooth DC-VES core resistivity) files Turtmannalp at 124.85 kt/yr, Gomsgrat at 55.81 L/s, and Binnental at 2875.6 Ohm.m, selecting Aversjoch and Binnental (neither priority dam); ruled out by Directive AATS-2027-04 Section 5's cross-instrument consistency standard because bulk Rouse misses observed 7.47x to 12.17x coarse-sand sieve ratios, n = 1 damping misses odd-harmonic complex impedance closure across n = 1..11, and DC-VES-only inversions produce multi-frequency FEM reduced chi-squared of 309.5 to 1297.1 vs 0.73 to 1.38 for joint Hankel inversion.
+2. Primary-table machine learning (HistGBT on 6-hourly intake hydrology hitting 5-fold CV R^2 = 0.9993) combined with routine SCADA n = 1 decay and DC-VES Occam inversion files Turtmannalp at 101.79 kt/yr and selects Aversjoch and Binnental; ruled out because row-level CV on fixed-height 0.68 H sensors cannot extrapolate unmeasured near-bed coarse sand stratification, upstream standing-wave pressure nodes, or Dar Zarrouk core thickness decoupling.

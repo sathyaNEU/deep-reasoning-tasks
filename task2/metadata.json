@@ -1,107 +1,114 @@
 {
   "task": "task2",
-  "architecture": 3,
-  "domain": "physical-environmental-sciences",
-  "subdomain": "inverse-problems-data-assimilation",
-  "objective": "anomaly-detection",
-  "as_of": "2027-01-15",
-  "pull_date": "2027-01-15",
-  "source": "Deterministic geophysical, hydrogeological, and micrometeorological process simulation (Magallanes Basin, Chile)",
-  "license": "CC-BY-4.0",
-  "distractors": [
-    "compressor_acoustic_telemetry_log.txt",
-    "patagonian_grazing_permit_schedule.xlsx"
+  "title": "2027 Alpine Embankment Dam Stabilization Crew Allocation",
+  "as_of": "2027-01-14",
+  "decision": "Select the Top-2 priority Alpine embankment dams for 2027 melt-season emergency stabilization crew deployment under the hard two-crew cap.",
+  "deliverables": [
+    "alpine_dam_crew_allocation_2027.csv",
+    "alpine_dam_anomaly_diagnostics_2027.xlsx",
+    "alpine_dam_priority_briefing_2027.pptx"
   ],
-  "stated_inputs": [
-    "30,000",
-    "35.0",
-    "105.0",
-    "110.0",
-    "220.0",
-    "220",
-    "225",
-    "18.0",
-    "38.0",
-    "1.30",
-    "1.85"
+  "distractor_files": [
+    "cantonal_turbine_dispatch_ledger_2026.xlsx",
+    "alpine_access_road_avalanche_log_2026.txt"
   ],
-  "files": [
-    {
-      "file": "aquifer_hydrogeology_and_cores.xlsx",
-      "bytes": 13594,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+  "stated_inputs": {
+    "directive": "AATS-2027-04",
+    "facilities": [
+      "Turtmannalp",
+      "Gomsgrat",
+      "Aversjoch",
+      "Dischmawand",
+      "Binnental"
+    ],
+    "crew_cap": 2,
+    "reference_scales": {
+      "Q_s0_kt_yr": 160.0,
+      "Q_L0_L_s": 140.0,
+      "rho2_0_ohm_m": 1500.0
     },
-    {
-      "file": "aquitard_borehole_thermometry_2018_2026.csv",
-      "bytes": 2199542,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "index_weights": [
+      0.35,
+      0.35,
+      0.3
+    ],
+    "archive_close_utc": "2026-12-31"
+  },
+  "field_terms": [
+    "suspended-sediment load",
+    "headrace tunnel leak rate",
+    "embankment core resistivity",
+    "Coupled Instability Index",
+    "optical backscatter FNU",
+    "full-supply head",
+    "Schlumberger sounding"
+  ],
+  "files": {
+    "cantonal_alpine_dam_anomaly_directive_2027.pdf": {
+      "source": "Amt fuer Alpinen Talsperrenschutz",
+      "pull_date": "2027-01-12",
+      "license": "Cantonal Public Engineering Standard",
+      "method": "Authoritative regulatory directive compiled in LibreOffice Writer"
     },
-    {
-      "file": "compressor_acoustic_telemetry_log.txt",
-      "bytes": 10883,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "intake_turbidity_and_discharge_2021_2026.csv": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Hydrometry Network",
+      "pull_date": "2027-01-03",
+      "license": "Cantonal Monitoring Archive",
+      "method": "Simulated 6-hourly station telemetry export"
     },
-    {
-      "file": "core_lithology_thermal_properties.xlsx",
-      "bytes": 8304,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "river_adcp_and_sieve_transects.sqlite": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Field Hydrometry Unit",
+      "pull_date": "2027-01-06",
+      "license": "Cantonal Monitoring Archive",
+      "method": "Simulated relational transect, sieve, calibration, and design-hydrograph database"
     },
-    {
-      "file": "eddy_covariance_30min_fluxes_2022_2026.csv",
-      "bytes": 1056451,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "headrace_scada_transients_2021_2026.csv": {
+      "source": "Valais-Graubuenden Hydropower Safety Board Plant SCADA",
+      "pull_date": "2027-01-07",
+      "license": "Cantonal Operational Archive",
+      "method": "Simulated 2 Hz routine turbine load-rejection pressure archive"
     },
-    {
-      "file": "magallanes_meteorology_1945_2026.sqlite",
-      "bytes": 2662400,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "powerhouse_fast_impulse_waveforms.ndjson": {
+      "source": "Valais-Graubuenden Hydropower Safety Board Commissioning Engineering",
+      "pull_date": "2027-01-09",
+      "license": "Cantonal Operational Archive",
+      "method": "Simulated 10 Hz commissioning impulse pressure waveforms"
     },
-    {
-      "file": "pampa_austral_storage_integrity_protocol_2027.pdf",
-      "bytes": 60108,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "headrace_tunnel_specs.json": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Hydraulic Structures Registry",
+      "pull_date": "2027-01-08",
+      "license": "Cantonal Engineering Register",
+      "method": "Structured tunnel geometry and head specification register"
     },
-    {
-      "file": "patagonian_grazing_permit_schedule.xlsx",
-      "bytes": 7865,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "crest_dc_ves_soundings_2021_2026.csv": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
+      "pull_date": "2027-01-10",
+      "license": "Cantonal Monitoring Archive",
+      "method": "Simulated Schlumberger vertical electrical sounding campaign export"
     },
-    {
-      "file": "shallow_aquifer_well_chemistry_2021_2026.csv",
-      "bytes": 1731241,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "crest_fem_induction_soundings.ndjson": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
+      "pull_date": "2027-01-11",
+      "license": "Cantonal Monitoring Archive",
+      "method": "Simulated multi-frequency horizontal-coplanar loop-induction archive"
     },
-    {
-      "file": "surface_tower_metadata.json",
-      "bytes": 2001,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "crest_geophysical_arrays.xlsx": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
+      "pull_date": "2027-01-05",
+      "license": "Cantonal Engineering Register",
+      "method": "Structured crest array geometry and instrument register"
     },
-    {
-      "file": "tower_cospectral_band_summaries.ndjson",
-      "bytes": 42944,
-      "source": "Consorcio Geologico Austral / Magallanes environmental monitoring archive (process simulation)",
-      "pull_date": "2027-01-15",
-      "license": "CC-BY-4.0"
+    "cantonal_turbine_dispatch_ledger_2026.xlsx": {
+      "source": "Valais-Graubuenden Hydropower Safety Board Commercial Dispatch",
+      "pull_date": "2027-01-04",
+      "license": "Cantonal Commercial Ledger",
+      "method": "Simulated 2026 monthly electricity dispatch and wholesale tariff summary"
+    },
+    "alpine_access_road_avalanche_log_2026.txt": {
+      "source": "Amt fuer Alpinen Talsperrenschutz Valley Access Operations",
+      "pull_date": "2027-01-04",
+      "license": "Cantonal Operations Log",
+      "method": "Simulated winter road clearance and avalanche-control text log"
     }
-  ]
+  }
 }

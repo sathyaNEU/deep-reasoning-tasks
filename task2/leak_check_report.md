@@ -1,33 +1,31 @@
 # leak check, task2
 
-**Verdict: REVIEW.** 11 files read, 53 golden figures and 9 candidate names taken from submission.md, 25 stump terms taken from the design note.
+**Verdict: REVIEW.** 11 files read, 46 golden figures and 1 candidate names taken from submission.md, 25 stump terms taken from the design note.
 
 LEAK stops the ship. REVIEW is a reader's call and the /leak-check command's solver's-eye pass reads every REVIEW line. INFO is a sweep that ran and found nothing or was skipped.
 
-Stump terms swept: missed, histgbt, distinct, domain, chloride, disposition, borehole, transient, three-barrier, reflex, standard, frontier, routes, porewater, equilibrium, conversion, loading, result, rigorous, calibrated, cutoff, single, graded, advection-conduction, mobile-immobile
+Stump terms swept: missed, result, directive, reflex, resistivities, variant, spread, missing, zarrouk, hankel, rigorous, standard, hurried, graded, intake, shortcut, primary, closure, layer-, dc-ves, coupled, deployment, lambda, rouse-einstein, sediment
 
 ## 1 file names (REVIEW 1)
-- **REVIEW** `compressor_acoustic_telemetry_log.txt`: a text file in the pack: confirm it is the organisation's own record (a thread, a log, a letter) and does not describe the data
+- **REVIEW** `alpine_access_road_avalanche_log_2026.txt`: a text file in the pack: confirm it is the organisation's own record (a thread, a log, a letter) and does not describe the data
 
-## 3 answer figures in the pack (REVIEW 3)
-- **REVIEW** `eddy_covariance_30min_fluxes_2022_2026.csv`: golden figure 0.1246 appears: ...30:00,UTC,EC-North,14.7659,114.97,10.5657,0.9111,-0.1246,0.534677,umol_CO2_m2_s ECF-F016E9CACB,2023-01-04T...
-- **REVIEW** `eddy_covariance_30min_fluxes_2022_2026.csv`: golden figure 0.0205 appears: ...9:30:00,UTC,EC-North,6.3795,254.47,7.0693,0.5468,-0.0205,-0.394833,umol_CO2_m2_s ECF-EABD124BB0,2024-09-16...
-- **REVIEW** `pampa_austral_storage_integrity_protocol_2027.pdf`: carries 7 of 7 distinctive words of the committed call: 'Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation'
+## 3 answer figures in the pack (REVIEW 4)
+- **REVIEW** `cantonal_alpine_dam_anomaly_directive_2027.pdf`: golden figure 0.02 appears: ...the statutory suspended-load lower boundary z_a = 0.02 H to the water surface H, evaluated across the 3...
+- **REVIEW** `crest_dc_ves_soundings_2021_2026.csv`: golden figure 157.92 appears: ...1,Gomsgrat,2022-09-16,197.7,17.147,1.715,266.6097,157.92,136.5436,,RAW_VI_QUADRIPOLE VES-429-0623-R1,Gomsg...
+- **REVIEW** `crest_dc_ves_soundings_2021_2026.csv`: golden figure 109.36 appears: ...,Turtmannalp,2023-06-04,230.6,3.379,0.338,52.5315,109.36,203.0220,97.521,DIRECT_OHM_M VES-412-0884-R3,Turt...
+- **REVIEW** `crest_dc_ves_soundings_2021_2026.csv`: golden figure 172.79 appears: ...omsgrat,2025-05-24,245.3,130.600,13.060,2030.9609,172.79,6.9756,,RAW_VI_QUADRIPOLE VES-429-1604-R5,Gomsgra...
 
 ## 4 design-note vocabulary (REVIEW 1)
-- **REVIEW** `pampa_austral_storage_integrity_protocol_2027.pdf`: 8 of 25 stump-paragraph terms appear (chloride, disposition, borehole, three-barrier, standard, porewater); read whether the document names the move
+- **REVIEW** `cantonal_alpine_dam_anomaly_directive_2027.pdf`: 7 of 25 stump-paragraph terms appear (directive, standard, intake, coupled, deployment, lambda); read whether the document names the move
 
-## 6 ranking artifacts (REVIEW 4)
-- **REVIEW** `aquitard_borehole_thermometry_2018_2026.csv`: names 3 of 9 answer-set candidates beside numbers; confirm it does not rank them on the decision question
-- **REVIEW** `core_lithology_thermal_properties.xlsx`: names 3 of 9 answer-set candidates beside numbers; confirm it does not rank them on the decision question
-- **REVIEW** `pampa_austral_storage_integrity_protocol_2027.pdf`: names 6 of 9 answer-set candidates beside numbers; confirm it does not rank them on the decision question
-- **REVIEW** `surface_tower_metadata.json`: names 3 of 9 answer-set candidates beside numbers; confirm it does not rank them on the decision question
+## 5 announcements (REVIEW 1)
+- **REVIEW** `cantonal_alpine_dam_anomaly_directive_2027.pdf`: Continuous optical-backscatter stations reporting in FNU must be converted to gravimetric concentration (mg/L) via C_mg_L = slope * FNU + intercept using station calibration certificates, local Swiss CET/CEST timestamps must be harmonized to UTC, and flagged f
 
 ## 10 container metadata (INFO 1)
 - **INFO** `-`: container gate PASS (PASS: 0 FAIL, 0 WARN)
 
 ## 11 prompt gate (REVIEW 1)
-- **REVIEW** `prompt.txt`: shell quota: question form 'whether' at 50% of 2 prompts (cap 30%); second-sentence opener 'regulatory' at 50% of 2 prompts (cap 20%); deliverable set 'csv+pptx+xlsx' at 50% of 2 prompts (cap 35%); reword at the role level, not the verb
+- **REVIEW** `prompt.txt`: shell quota: question form 'where' at 50% of 2 prompts (cap 30%); second-sentence opener 'prepare' at 50% of 2 prompts (cap 20%); deliverable set 'csv+pptx+xlsx' at 50% of 2 prompts (cap 35%); reword at the role level, not the verb
 
 ## 12 client quality check (INFO 2)
 - **INFO** `-`: 11 usable files (10 or more required)
@@ -35,7 +33,7 @@ Stump terms swept: missed, histgbt, distinct, domain, chloride, disposition, bor
 
 ## 2 author vocabulary (clean)
 
-## 5 announcements (clean)
+## 6 ranking artifacts (clean)
 
 ## 7 hidden content (clean)
 
@@ -45,13 +43,12 @@ Stump terms swept: missed, histgbt, distinct, domain, chloride, disposition, bor
 
 ## Solver's-eye read
 
-Isolated `leak-reader` audit (read-only scratch copy of `prompt.txt` and `target/`, zero access to generator or answer): **CLEAN** across all six leak questions (zero methods or mechanisms announced, zero candidates ranked or favored, zero helper/README artifacts, zero answer leaks, zero single-fact shortcuts, zero hidden content or post-setting dates).
+Isolated `leak-reader` audit (`Overall: CLEAN`, read-only on staged scratch pack `prompt.txt` + `target/` only; Pass 2 `leak.py` re-verified `0 LEAK` after 6 domain-realism improvements):
 
-Review rulings on all mechanical `REVIEW` lines:
-- `compressor_acoustic_telemetry_log.txt`: **harmless** (authentic injection-pad mechanical maintenance log; contains no dataset descriptions or containment metrics).
-- `eddy_covariance_30min_fluxes_2022_2026.csv` (`0.0205`, `0.1246`): **harmless** (coincidental 4-decimal `stability_z_over_l` sensor values across 9,600 rows).
-- `pampa_austral_storage_integrity_protocol_2027.pdf` (tier text and domain nouns): **harmless** (statutory four-tier disposition schedule listing all four tiers symmetrically and standard geological nouns; leaves every estimation method, physical mechanism, and diagnostic check 100% silent).
-- `aquitard_borehole_thermometry_2018_2026.csv`, `core_lithology_thermal_properties.xlsx`, `pampa_austral_storage_integrity_protocol_2027.pdf`, `surface_tower_metadata.json` (candidate names beside numbers): **harmless** (raw sensor logs, stratigraphic tables, statutory weights/areas, and tower metadata; zero ranking on the decision question).
-- `prompt.txt` (`shell quota`): **harmless** (repo-level small-sample denominator of 2 prompts; prompt passes voice, length, ASCII, and zero-method checks).
+- `1 file names`: `alpine_access_road_avalanche_log_2026.txt` -> **harmless** (authentic cantonal winter road-clearance and avalanche-control log; describes zero dataset structure, methods, or answers; explicitly excluded under Directive Section 1).
+- `3 answer figures in the pack`: `0.02` in `cantonal_alpine_dam_anomaly_directive_2027.pdf` (`z_a = 0.02 H` statutory lower integration boundary) and coincidental current/voltage values (`157.92`, `109.36`, `172.79`) in `crest_dc_ves_soundings_2021_2026.csv` -> **harmless** (pinned physical boundary constant and unrelated raw instrument readings on non-matching facilities).
+- `4 design-note vocabulary`: ordinary domain nouns (`directive`, `standard`, `intake`, `coupled`, `deployment`, `lambda`) in `cantonal_alpine_dam_anomaly_directive_2027.pdf` -> **harmless** (zero methodology or analytical-move names appear anywhere in the pack).
+- `5 announcements`: unit-conversion and timestamp-alignment clauses in `cantonal_alpine_dam_anomaly_directive_2027.pdf` -> **harmless** (pins operational WHAT cleaning rules only; leaves all three Step 1-3 analytical methods 100% silent).
+- `11 prompt gate`: shell-quota `WARN` at small corpus count (`N = 2` prompts) -> **harmless** (no leaks, no method tells, plain 399-char ASCII question-first prompt).
 
-All physical realism improvements noted by the reader (Austral summer soil-temperature phase, astronomical CLST/UTC daylight alignment, zero duplicate timestamps or ID collisions, unclipped chloride and wind tails, staggered campaign dates, varied well screens, and `20 m to 225 m` TVD wording) were implemented in the final rebuild and verified in `generator/checks.py` (`30/30 PASS`).
+**Overall: CLEAN**

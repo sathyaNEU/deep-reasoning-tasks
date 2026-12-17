@@ -1,260 +1,759 @@
 {
-  "governing_disposition": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation",
-  "harmonized_records_count": 56060,
-  "borehole_csv_rows": 24480,
-  "aquifer_csv_rows": 21980,
-  "eddy_csv_rows": 9600,
-  "meteorology_sqlite_rows": 29950,
-  "cospectral_ndjson_rows": 192,
-  "core_plugs_count": 36,
-  "step1_seepage_dict": {
-    "vz_North": 75.9773,
-    "vz_Central": 62.1038,
-    "vz_South": 45.2006,
-    "vz_Basin": 62.04
+  "task": "task2",
+  "architecture": "v4",
+  "directive": "AATS-2027-04",
+  "as_of": "2027-01-14",
+  "call": "Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring.",
+  "top2_ordered": [
+    "Turtmannalp",
+    "Gomsgrat"
+  ],
+  "rank_order": [
+    "Turtmannalp",
+    "Gomsgrat",
+    "Aversjoch",
+    "Binnental",
+    "Dischmawand"
+  ],
+  "step1_qs_2027_kt_yr": {
+    "Turtmannalp": 253.58,
+    "Gomsgrat": 211.55,
+    "Aversjoch": 506.89,
+    "Dischmawand": 195.15,
+    "Binnental": 308.33
   },
-  "step1_dt8_rms_c": 0.0205,
-  "step2_aquifer_dict": {
-    "Jbrine_2026": 150.7059,
-    "Jbrine_2027": 168.6957,
-    "M_cumul_2021_2026": 634.3877,
-    "C_bulk_2026": 55.0656
-  },
-  "step3_surface_dict": {
-    "Egeo_North": 8.3526,
-    "Egeo_Central": 11.5925,
-    "Egeo_South": 7.8157,
-    "Egeo_Dome": 27.7608
-  },
-  "graded_figures": {
-    "vz_North": {
-      "golden": 75.9773,
-      "band_low": 69.1084,
-      "band_high": 82.8463
-    },
-    "vz_Central": {
-      "golden": 62.1038,
-      "band_low": 54.0662,
-      "band_high": 70.1413
-    },
-    "vz_South": {
-      "golden": 45.2006,
-      "band_low": 35.6862,
-      "band_high": 54.715
-    },
-    "vz_Basin": {
-      "golden": 62.04,
-      "band_low": 53.9838,
-      "band_high": 70.0962
-    },
-    "Jbrine_2026": {
-      "golden": 150.7059,
-      "band_low": 146.1847,
-      "band_high": 155.2271
-    },
-    "Jbrine_2027": {
-      "golden": 168.6957,
-      "band_low": 163.6348,
-      "band_high": 173.7566
-    },
-    "M_cumul_2021_2026": {
-      "golden": 634.3877,
-      "band_low": 615.3561,
-      "band_high": 653.4193
-    },
-    "C_bulk_2026": {
-      "golden": 55.0656,
-      "band_low": 53.4137,
-      "band_high": 56.7176
-    },
-    "Egeo_North": {
-      "golden": 8.3526,
-      "band_low": 7.9505,
-      "band_high": 8.7547
-    },
-    "Egeo_Central": {
-      "golden": 11.5925,
-      "band_low": 10.7571,
-      "band_high": 12.4278
-    },
-    "Egeo_South": {
-      "golden": 7.8157,
-      "band_low": 7.4606,
-      "band_high": 8.1709
-    },
-    "Egeo_Dome": {
-      "golden": 27.7608,
-      "band_low": 26.1681,
-      "band_high": 29.3534
-    }
-  },
-  "combine": {
-    "Omega": 1.5747,
-    "Omega_min": 1.5089,
-    "Omega_max": 1.6438,
-    "Omega_spread": 0.1349,
-    "Omega_margin_low": 0.2747,
-    "Omega_margin_high": 0.2753,
-    "Omega_ref_scales": [
-      38.0,
-      110.0,
-      18.0
+  "step1_bands": {
+    "Turtmannalp": [
+      233.61,
+      277.24
     ],
-    "Omega_weights": [
-      0.4,
-      0.35,
-      0.25
+    "Gomsgrat": [
+      200.86,
+      225.09
     ],
-    "Omega_thresholds": [
-      1.0,
-      1.3,
-      1.85
+    "Aversjoch": [
+      491.69,
+      522.1
     ],
-    "G1_thresholds": [
-      35.0,
-      105.0
+    "Dischmawand": [
+      189.06,
+      202.71
     ],
-    "G2_thresholds": [
-      110.0,
-      220.0
-    ],
-    "G3_thresholds": [
-      18.0,
-      38.0
+    "Binnental": [
+      294.79,
+      327.48
     ]
   },
-  "constants": {
-    "rho_w_c_w_mj": 4.184,
-    "sector_weights": [
-      0.3,
-      0.45,
-      0.25
-    ],
-    "tvd_interval_m": [
-      20.0,
-      220.0,
-      225.0,
-      21.0,
-      221.0,
-      60.0,
-      65.0,
-      100.0
-    ],
-    "k_range_w_mk": [
-      2.25,
-      2.65,
-      3.05,
-      3.35
-    ],
-    "soil_probe_depth_cm": 50,
-    "baseline_windows": [
-      1945,
-      1950,
-      1954,
-      1964,
-      6,
-      10,
-      20,
-      4
-    ],
-    "biweekly_surveys": 157,
-    "well_distance_range_m": [
-      120.0,
-      945.0
-    ],
-    "start_year": 2021,
-    "fault_plane_m": [
-      1200.0,
-      25.0,
-      30000.0
-    ],
-    "cl_atomic_wt": 35.453,
-    "bg_cl_mg_l": 42.0,
-    "theta_tot": 0.32,
-    "q_mean_m_yr": 15.0,
-    "tower_areas_km2": [
-      5.5,
-      7.0,
-      18.0
-    ],
-    "co2_molar_mass": 44.01,
-    "co2_flux_factor": 0.04401,
-    "co2_day_factor": 3.802464,
-    "soil_probe_offset_c": 1.35,
-    "climate_warming_c": 2.45,
-    "climate_years": 82
+  "step1_shortcuts": {
+    "direct_rating_curve": {
+      "Turtmannalp": 101.91,
+      "Gomsgrat": 121.67,
+      "Aversjoch": 436.21,
+      "Dischmawand": 133.44,
+      "Binnental": 188.68
+    },
+    "bulk_single_class_rouse": {
+      "Turtmannalp": 124.85,
+      "Gomsgrat": 137.79,
+      "Aversjoch": 454.81,
+      "Dischmawand": 145.81,
+      "Binnental": 209.03
+    },
+    "median_d50_rouse": {
+      "Turtmannalp": 102.32,
+      "Gomsgrat": 122.04,
+      "Aversjoch": 437.17,
+      "Dischmawand": 133.79,
+      "Binnental": 189.21
+    },
+    "histgbt_ml": {
+      "Turtmannalp": 101.79,
+      "Gomsgrat": 121.66,
+      "Aversjoch": 435.9,
+      "Dischmawand": 133.51,
+      "Binnental": 188.63
+    }
   },
-  "diagnostics": {
-    "s1_t_air_base_6yr": 5.481,
-    "s1_dt8_rms_gold": 0.0205,
-    "s1_dt8_rms_steady": 0.1246,
-    "s1_full_rms_gold": 0.0137,
-    "s1_full_rms_steady": 0.082,
-    "s1_r2_steady_2026": 0.9976,
-    "s1_cv_gbt": 0.0978,
-    "s1_spread": 13.785,
-    "s1_margin_mult": 1.96,
-    "s2_theta_m": 0.102,
-    "s2_theta_im": 0.218,
-    "s2_alpha_ex": 0.116,
-    "s2_Dm": 3653.4,
-    "s2_M_imm_2026": 371.45,
-    "s2_J_sink_2026": 95.29,
-    "s2_core_rms_gold": 1.429,
-    "s2_core_rms_ade": 17.761,
-    "s2_core_rms_ade_fixed032": 17.836,
-    "s2_ade_fixed032_J2027": 179.41,
-    "s2_ade_fixed032_Mcumul": 811.5,
-    "s2_ade_fixed032_well_r2": 0.9932,
-    "s2_core_rms_linpart": 13.826,
-    "s2_well_r2_ade": 0.9948,
-    "s2_r2_gbt": 0.9966,
-    "s2_cv_gbt": 3.702,
-    "s2_teff_ade": 0.463,
-    "s2_spread": 4.722,
-    "s3_tau_north": 0.4754,
-    "s3_tau_central": 0.6478,
-    "s3_tau_south": 0.8185,
-    "s3_tau_ref": 0.5827,
-    "s3_cospec_rms_gold": 0.0187,
-    "s3_cospec_rms_flat": 0.581,
-    "s3_f_wind_gold": 0.869,
-    "s3_f_wind_raw": 176.05,
-    "s3_f_wind_ustar": 79.79,
-    "s3_cv_gbt": 0.0614,
-    "s3_spread": 1.449
+  "step1_diagnostics": {
+    "Turtmannalp": {
+      "d50_um": 26.0,
+      "c_tot_32_75_ratio": 1.653,
+      "obs_coarse_sand_32_75": 12.17,
+      "pred_coarse_sand_32_75": 11.25,
+      "beta_s": 1.038,
+      "eff_rouse_mult": 2.488,
+      "histgbt_cv_r2": 0.9993
+    },
+    "Gomsgrat": {
+      "d50_um": 23.0,
+      "c_tot_32_75_ratio": 1.425,
+      "obs_coarse_sand_32_75": 11.33,
+      "pred_coarse_sand_32_75": 10.44,
+      "beta_s": 1.046,
+      "eff_rouse_mult": 1.739,
+      "histgbt_cv_r2": 0.9993
+    },
+    "Aversjoch": {
+      "d50_um": 19.6,
+      "c_tot_32_75_ratio": 1.159,
+      "obs_coarse_sand_32_75": 7.47,
+      "pred_coarse_sand_32_75": 7.2,
+      "beta_s": 1.053,
+      "eff_rouse_mult": 1.162,
+      "histgbt_cv_r2": 0.9994
+    },
+    "Dischmawand": {
+      "d50_um": 21.5,
+      "c_tot_32_75_ratio": 1.314,
+      "obs_coarse_sand_32_75": 10.61,
+      "pred_coarse_sand_32_75": 10.02,
+      "beta_s": 1.04,
+      "eff_rouse_mult": 1.463,
+      "histgbt_cv_r2": 0.9993
+    },
+    "Binnental": {
+      "d50_um": 22.0,
+      "c_tot_32_75_ratio": 1.357,
+      "obs_coarse_sand_32_75": 10.48,
+      "pred_coarse_sand_32_75": 9.8,
+      "beta_s": 1.048,
+      "eff_rouse_mult": 1.634,
+      "histgbt_cv_r2": 0.9994
+    }
   },
-  "valid_routes": {
-    "s1_implicit_euler_vz": 61.96,
-    "s1_huber_robust_vz": 62.01,
-    "s2_upwind_J2027": 168.71,
-    "s2_quad_ramp_J2027": 170.41,
-    "s3_q10_Egeo_dome": 27.26,
-    "s3_spline_Egeo_dome": 27.77,
-    "s1_fam_min": 55.26,
-    "s1_fam_max": 69.05,
-    "s2_fam_min": 165.69,
-    "s2_fam_max": 170.41,
-    "s3_fam_min": 26.38,
-    "s3_fam_max": 27.83
+  "step2_ql_2027_l_s": {
+    "Turtmannalp": 196.91,
+    "Gomsgrat": 248.82,
+    "Aversjoch": 167.12,
+    "Dischmawand": 106.17,
+    "Binnental": 178.13
   },
-  "wrong_approaches": {
-    "standard_s1_vz_truncated": 23.46,
-    "standard_s1_vz_direct": -28.37,
-    "standard_s1_vz_gam": 24.17,
-    "standard_s2_J2027_ade": 252.23,
-    "standard_s2_Mcumul_ade": 1183.1,
-    "standard_s2_J2027_ade_fixed032": 179.41,
-    "standard_s2_Mcumul_ade_fixed032": 811.5,
-    "standard_s3_Egeo_ustar045": 10.94,
-    "standard_s3_Egeo_ustar055": 9.95,
-    "standard_omega": 0.973,
-    "ml_s1_vz_gbt": 26.76,
-    "ml_s2_J2027_gbt": 100.9,
-    "ml_s2_J2027_direct": 100.27,
-    "ml_s3_Egeo_gbt": 13.96,
-    "ml_s3_Egeo_raw": 13.88,
-    "ml_omega_gbt": 0.791,
-    "ml_omega_direct": 0.212
-  }
+  "step2_bands": {
+    "Turtmannalp": [
+      191.0,
+      202.81
+    ],
+    "Gomsgrat": [
+      241.36,
+      256.29
+    ],
+    "Aversjoch": [
+      157.92,
+      175.47
+    ],
+    "Dischmawand": [
+      93.43,
+      109.36
+    ],
+    "Binnental": [
+      172.79,
+      183.47
+    ]
+  },
+  "step2_shortcuts": {
+    "scada_n1_steady": {
+      "Turtmannalp": 144.0,
+      "Gomsgrat": 116.15,
+      "Aversjoch": 419.21,
+      "Dischmawand": 512.49,
+      "Binnental": 347.97
+    },
+    "smooth_pipe_vardy_brown_n1": {
+      "Turtmannalp": 87.08,
+      "Gomsgrat": 55.81,
+      "Aversjoch": 448.18,
+      "Dischmawand": 578.5,
+      "Binnental": 356.28
+    },
+    "monotonic_unsteady_harmonics": {
+      "Turtmannalp": 120.22,
+      "Gomsgrat": 287.39,
+      "Aversjoch": 242.72,
+      "Dischmawand": 279.66,
+      "Binnental": 161.22
+    }
+  },
+  "step2_diagnostics": {
+    "Turtmannalp": {
+      "gamma_u": 0.0144,
+      "xi_L": 0.27,
+      "scada_n1_r2": 0.9997,
+      "tmm_rel_rms": 0.0175,
+      "monotonic_rel_rms": 0.2401
+    },
+    "Gomsgrat": {
+      "gamma_u": 0.0126,
+      "xi_L": 0.215,
+      "scada_n1_r2": 0.9998,
+      "tmm_rel_rms": 0.0208,
+      "monotonic_rel_rms": 0.315
+    },
+    "Aversjoch": {
+      "gamma_u": 0.0365,
+      "xi_L": 0.691,
+      "scada_n1_r2": 0.9995,
+      "tmm_rel_rms": 0.0102,
+      "monotonic_rel_rms": 0.093
+    },
+    "Dischmawand": {
+      "gamma_u": 0.056,
+      "xi_L": 0.873,
+      "scada_n1_r2": 0.9994,
+      "tmm_rel_rms": 0.0115,
+      "monotonic_rel_rms": 0.0409
+    },
+    "Binnental": {
+      "gamma_u": 0.0295,
+      "xi_L": 0.625,
+      "scada_n1_r2": 0.9996,
+      "tmm_rel_rms": 0.0105,
+      "monotonic_rel_rms": 0.1174
+    }
+  },
+  "step3_rho2_ohm_m": {
+    "Turtmannalp": 2928.9,
+    "Gomsgrat": 2582.2,
+    "Aversjoch": 1119.6,
+    "Dischmawand": 1067.8,
+    "Binnental": 1317.2
+  },
+  "step3_bands": {
+    "Turtmannalp": [
+      2797.11,
+      3031.42
+    ],
+    "Gomsgrat": [
+      2466.04,
+      2672.62
+    ],
+    "Aversjoch": [
+      1069.18,
+      1158.75
+    ],
+    "Dischmawand": [
+      1019.8,
+      1105.22
+    ],
+    "Binnental": [
+      1257.9,
+      1363.28
+    ]
+  },
+  "step3_shortcuts": {
+    "ves_only_nominal_10m": {
+      "Turtmannalp": 1032.0,
+      "Gomsgrat": 1015.3,
+      "Aversjoch": 1812.4,
+      "Dischmawand": 1665.6,
+      "Binnental": 2875.6
+    },
+    "ves_only_occam_smooth": {
+      "Turtmannalp": 1394.9,
+      "Gomsgrat": 1550.0,
+      "Aversjoch": 1144.4,
+      "Dischmawand": 1071.5,
+      "Binnental": 1271.7
+    },
+    "fem_only_smooth": {
+      "Turtmannalp": 798.4,
+      "Gomsgrat": 771.6,
+      "Aversjoch": 741.5,
+      "Dischmawand": 1745.7,
+      "Binnental": 1308.9
+    }
+  },
+  "step3_diagnostics": {
+    "Turtmannalp": {
+      "rho1_ohm_m": 93.9,
+      "h1_m": 5.2,
+      "rho2_ohm_m": 2928.9,
+      "h2_m": 3.49,
+      "rho3_ohm_m": 46.1,
+      "ves_nominal_rms_pct": 0.31,
+      "fem_chi2_joint": 0.89,
+      "fem_chi2_ves_nominal": 1274.2,
+      "fem_chi2_ves_occam": 553.1
+    },
+    "Gomsgrat": {
+      "rho1_ohm_m": 88.0,
+      "h1_m": 4.91,
+      "rho2_ohm_m": 2582.2,
+      "h2_m": 3.9,
+      "rho3_ohm_m": 43.9,
+      "ves_nominal_rms_pct": 0.32,
+      "fem_chi2_joint": 1.38,
+      "fem_chi2_ves_nominal": 1297.1,
+      "fem_chi2_ves_occam": 315.9
+    },
+    "Aversjoch": {
+      "rho1_ohm_m": 101.8,
+      "h1_m": 5.39,
+      "rho2_ohm_m": 1119.6,
+      "h2_m": 16.49,
+      "rho3_ohm_m": 50.1,
+      "ves_nominal_rms_pct": 0.39,
+      "fem_chi2_joint": 0.73,
+      "fem_chi2_ves_nominal": 309.5,
+      "fem_chi2_ves_occam": 1.4
+    },
+    "Dischmawand": {
+      "rho1_ohm_m": 92.0,
+      "h1_m": 5.11,
+      "rho2_ohm_m": 1067.8,
+      "h2_m": 15.87,
+      "rho3_ohm_m": 48.2,
+      "ves_nominal_rms_pct": 0.4,
+      "fem_chi2_joint": 0.94,
+      "fem_chi2_ves_nominal": 355.4,
+      "fem_chi2_ves_occam": 1.0
+    },
+    "Binnental": {
+      "rho1_ohm_m": 107.8,
+      "h1_m": 5.49,
+      "rho2_ohm_m": 1317.2,
+      "h2_m": 23.08,
+      "rho3_ohm_m": 51.5,
+      "ves_nominal_rms_pct": 0.78,
+      "fem_chi2_joint": 0.92,
+      "fem_chi2_ves_nominal": 604.9,
+      "fem_chi2_ves_occam": 2.0
+    }
+  },
+  "combine_lambda": {
+    "Turtmannalp": 1.618,
+    "Gomsgrat": 1.587,
+    "Aversjoch": 1.459,
+    "Dischmawand": 0.879,
+    "Binnental": 1.316
+  },
+  "combine_routes": {
+    "golden": {
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.618,
+        "Gomsgrat": 1.587,
+        "Aversjoch": 1.459,
+        "Dischmawand": 0.879,
+        "Binnental": 1.316
+      }
+    },
+    "direct": {
+      "top2": [
+        "Aversjoch",
+        "Binnental"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.771,
+        "Gomsgrat": 0.757,
+        "Aversjoch": 2.207,
+        "Dischmawand": 1.525,
+        "Binnental": 1.771
+      }
+    },
+    "reflex": {
+      "top2": [
+        "Aversjoch",
+        "Binnental"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.828,
+        "Gomsgrat": 0.791,
+        "Aversjoch": 2.24,
+        "Dischmawand": 1.573,
+        "Binnental": 1.836
+      }
+    },
+    "rigorous_standard": {
+      "top2": [
+        "Aversjoch",
+        "Binnental"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.719,
+        "Gomsgrat": 0.644,
+        "Aversjoch": 2.199,
+        "Dischmawand": 1.577,
+        "Binnental": 1.734
+      }
+    },
+    "histgbt_plus_n1_plus_occam": {
+      "top2": [
+        "Aversjoch",
+        "Binnental"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.843,
+        "Gomsgrat": 0.859,
+        "Aversjoch": 1.922,
+        "Dischmawand": 1.336,
+        "Binnental": 1.386
+      }
+    },
+    "occam_plus_monotonic_plus_bulk": {
+      "top2": [
+        "Aversjoch",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.85,
+        "Gomsgrat": 1.233,
+        "Aversjoch": 1.611,
+        "Dischmawand": 1.115,
+        "Binnental": 1.098
+      }
+    },
+    "history_mean": {
+      "top2": [
+        "Aversjoch",
+        "Dischmawand"
+      ],
+      "lambda": {
+        "Turtmannalp": 0.648,
+        "Gomsgrat": 0.639,
+        "Aversjoch": 1.578,
+        "Dischmawand": 1.462,
+        "Binnental": 1.3
+      }
+    }
+  },
+  "variants_count": 19,
+  "variants": [
+    {
+      "name": "V01_golden_base",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5872,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3164
+      }
+    },
+    {
+      "name": "V02_s1_soulsby",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.5894,
+        "Gomsgrat": 1.5696,
+        "Aversjoch": 1.4609,
+        "Dischmawand": 0.8727,
+        "Binnental": 1.3042
+      }
+    },
+    {
+      "name": "V03_s1_cheng",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6276,
+        "Gomsgrat": 1.5929,
+        "Aversjoch": 1.4583,
+        "Dischmawand": 0.8807,
+        "Binnental": 1.3203
+      }
+    },
+    {
+      "name": "V04_s1_dietrich",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6541,
+        "Gomsgrat": 1.6099,
+        "Aversjoch": 1.4583,
+        "Dischmawand": 0.887,
+        "Binnental": 1.3322
+      }
+    },
+    {
+      "name": "V05_s1_gauss_quad",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5873,
+        "Aversjoch": 1.4592,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3165
+      }
+    },
+    {
+      "name": "V06_s1_pooled_beta",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6032,
+        "Gomsgrat": 1.5893,
+        "Aversjoch": 1.462,
+        "Dischmawand": 0.8763,
+        "Binnental": 1.3202
+      }
+    },
+    {
+      "name": "V07_s1_duan_smear",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5872,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3164
+      }
+    },
+    {
+      "name": "V08_s1_nls_rc",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5872,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8787,
+        "Binnental": 1.3164
+      }
+    },
+    {
+      "name": "V09_s2_huber_tmm",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6178,
+        "Gomsgrat": 1.5853,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3163
+      }
+    },
+    {
+      "name": "V10_s2_mag_tmm",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6149,
+        "Gomsgrat": 1.5859,
+        "Aversjoch": 1.458,
+        "Dischmawand": 0.8794,
+        "Binnental": 1.3166
+      }
+    },
+    {
+      "name": "V11_s2_five_harmonics",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6183,
+        "Gomsgrat": 1.5873,
+        "Aversjoch": 1.4595,
+        "Dischmawand": 0.8789,
+        "Binnental": 1.3159
+      }
+    },
+    {
+      "name": "V12_s2_lee2005_fwhm",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6063,
+        "Gomsgrat": 1.5833,
+        "Aversjoch": 1.4474,
+        "Dischmawand": 0.8665,
+        "Binnental": 1.309
+      }
+    },
+    {
+      "name": "V13_s3_hankel_gridB",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5872,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3164
+      }
+    },
+    {
+      "name": "V14_s3_huber_joint",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6173,
+        "Gomsgrat": 1.5873,
+        "Aversjoch": 1.4589,
+        "Dischmawand": 0.8786,
+        "Binnental": 1.3168
+      }
+    },
+    {
+      "name": "V15_s3_fem_wt1p5",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6195,
+        "Gomsgrat": 1.5874,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3169
+      }
+    },
+    {
+      "name": "V16_s3_fem_wt0p7",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6173,
+        "Gomsgrat": 1.5871,
+        "Aversjoch": 1.4592,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3156
+      }
+    },
+    {
+      "name": "V17_s3_linear_ves",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6182,
+        "Gomsgrat": 1.5872,
+        "Aversjoch": 1.4591,
+        "Dischmawand": 0.8788,
+        "Binnental": 1.3164
+      }
+    },
+    {
+      "name": "V18_s3_coil25_only",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.6149,
+        "Gomsgrat": 1.5866,
+        "Aversjoch": 1.4578,
+        "Dischmawand": 0.8785,
+        "Binnental": 1.3154
+      }
+    },
+    {
+      "name": "V19_all_alt_combo",
+      "top2": [
+        "Turtmannalp",
+        "Gomsgrat"
+      ],
+      "lambda": {
+        "Turtmannalp": 1.589,
+        "Gomsgrat": 1.5677,
+        "Aversjoch": 1.4609,
+        "Dischmawand": 0.8727,
+        "Binnental": 1.3041
+      }
+    }
+  ],
+  "reference_constants": {
+    "z_a_frac": 0.02,
+    "z_ref_frac": 0.68,
+    "sieve_lo_frac": 0.32,
+    "sieve_hi_frac": 0.75,
+    "coarse_sand_min_um": 320.0,
+    "sieve_fit_min_um": 75.0,
+    "sieve_max_um": 820.0,
+    "hydrograph_days": 365,
+    "bar_to_mh2o": 10.19716,
+    "smooth_gamma_u_ref": 0.01,
+    "harmonic_passband_pct": 4.5,
+    "ref_qs_kt_yr": 160.0,
+    "ref_ql_l_s": 140.0,
+    "ref_rho2_ohm_m": 1500.0,
+    "w_qs": 0.35,
+    "w_ql": 0.35,
+    "w_rho2": 0.3,
+    "nominal_core_m": 10.0,
+    "coil_spacings_m": [
+      15.0,
+      25.0
+    ],
+    "fem_wt_range": [
+      0.7,
+      1.5
+    ],
+    "hankel_lobes": [
+      32,
+      44
+    ],
+    "gauss_nodes": 64
+  },
+  "submission_ranges": {
+    "obs_coarse_sand_min": 7.47,
+    "obs_coarse_sand_max": 12.17,
+    "scada_n1_r2_min": 0.9994,
+    "scada_trace_r2_min": 0.9992,
+    "fem_chi2_joint_min": 0.73,
+    "fem_chi2_joint_max": 1.38,
+    "fem_chi2_ves_nom_min": 309.5,
+    "fem_chi2_ves_nom_max": 1297.1,
+    "margin_2_3": 0.128,
+    "route1_turt_min": 240.89,
+    "route1_turt_max": 269.97,
+    "route2_turt_min": 246.92,
+    "route2_turt_max": 253.61,
+    "route3_goms_min": 247.05,
+    "route3_goms_max": 248.85,
+    "route4_turt_min": 2909.3,
+    "route4_turt_max": 2936.9
+  },
+  "conformed_flush_dropped": 384,
+  "qs_Turtmannalp": 253.58,
+  "qs_Gomsgrat": 211.55,
+  "qs_Aversjoch": 506.89,
+  "qs_Dischmawand": 195.15,
+  "qs_Binnental": 308.33,
+  "ql_Turtmannalp": 196.91,
+  "ql_Gomsgrat": 248.82,
+  "ql_Aversjoch": 167.12,
+  "ql_Dischmawand": 106.17,
+  "ql_Binnental": 178.13,
+  "rho2_Turtmannalp": 2928.9,
+  "rho2_Gomsgrat": 2582.2,
+  "rho2_Aversjoch": 1119.6,
+  "rho2_Dischmawand": 1067.8,
+  "rho2_Binnental": 1317.2
 }

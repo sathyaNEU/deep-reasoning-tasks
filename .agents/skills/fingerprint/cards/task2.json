@@ -1,103 +1,104 @@
 {
   "task": "task2",
   "project": "sulfur",
-  "architecture": "v3",
+  "architecture": "v4",
   "architecture_spent": false,
   "drawn": "2026-12-17",
-  "slot_note": "Pampa Austral deep saline CO2 storage containment certification (Magallanes, Chile): three-barrier non-additive multiplicative Containment Integrity Index combining transient advection-conduction borehole thermometry (mm/yr), coupled non-equilibrium dual-domain aquifer solute transport (t Cl/yr), and closed-path eddy-covariance cospectral deconvolution (t CO2/day) into a four-tier banded operational disposition.",
+  "slot_note": "Valais-Graubuenden Swiss Alpine embankment hydropower dam anomaly prioritization (Turtmannalp, Gomsgrat, Aversjoch, Dischmawand, Binnental): hard 2-crew cap Top-2 priority allocation via non-additive multiplicative instability index combining multi-class Rouse-Einstein turbulent suspended-sediment load (kt/yr), 1D hydraulic transfer-matrix multi-harmonic pressurized headrace leak rate (L/s), and joint galvanic DC-VES plus inductive Wait-TE FEM Dar Zarrouk embankment core resistivity (Ohm.m).",
   "domain": "physical-environmental-sciences",
-  "subdomain": "inverse-problems-data-assimilation",
-  "niche": "deep geological CO2 storage multi-barrier containment certification across transient aquitard thermometry, non-equilibrium dual-domain aquifer solute sequestration, and closed-path eddy-covariance spectral flux attenuation",
+  "subdomain": "geophysical-retrieval-remote-sensing",
+  "niche": "high-Alpine embankment hydropower dam anomaly prioritization combining multi-class Rouse-Einstein river sediment stratification, 1D hydraulic transient transfer-matrix standing-wave leak inversion, and joint galvanic-inductive Dar Zarrouk core resistivity retrieval",
   "objective": "anomaly-detection",
-  "shape": "16",
-  "decision_type": "go_hold_or_stop",
-  "answer_unit": "named_option",
-  "answer": "Tier 2: Hold at Phase-1 Injection Cap with Full Three-Barrier Remediation (G1_Caprock = 62.04 mm/yr Amber, G2_Aquifer = 168.70 t Cl/yr Amber, G3_Surface = 27.76 t CO2/day Amber, and Omega = 1.575 in [1.30, 1.85); rejects Phase-2 Expansion, Tier-1 Targeted Mitigation, and Mandatory Depressurization).",
-  "answer_source": "generator/core.py (CORE PASS level 5; multiplicative Containment Integrity Index Omega = (v_z / 38.0)^0.40 * (J_brine_2027 / 110.0)^0.35 * (E_geo / 18.0)^0.25 plus two-sided banded barrier gates)",
+  "shape": "01",
+  "decision_type": "ranked_slate_under_cap",
+  "answer_unit": "set_of_items",
+  "answer": "Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1, Lambda = 1.618) and Gomsgrat (#2, Lambda = 1.587), rejecting Aversjoch (#3, 1.459), Binnental (#4, 1.316), and Dischmawand (#5, 0.879).",
+  "answer_source": "generator/build.py (verified by standalone verify.py + core.py CORE PASS level 5; Top-2 allocation on multiplicative Coupled Instability Index Lambda_i = (Q_s_2027 / 160)^0.35 * (Q_L_2027 / 140)^0.35 * (rho_2 / 1500)^0.30)",
   "gap": [
-    "population",
-    "time"
+    "objective",
+    "population"
   ],
   "pattern": [
     "none"
   ],
   "generators": [
-    "G3",
     "G2",
+    "G3",
     "G17"
   ],
-  "gate_g": "signal_vs_noise_or_hold",
-  "calibration_form": "physical_verification",
+  "gate_g": "binding_constraint",
+  "calibration_form": "parallel_run_overlap",
   "stump_strategy": "other",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "monitoring_export",
+  "context_artifact": "operations_log",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst who cleans every Fahrenheit-to-Celsius borehole log, borehole inclination TVD correction, meq/L chloride conversion, and half-hourly CO2 flux unit conversion still fits truncated steady-state Bredehoeft-Papadopulos profiles to 2026 borehole logs, fits 1-domain equilibrium ADE or control-plane integration to biweekly monitoring wells, and runs standard FLUXNET u*-filtering with Lloyd-Taylor partitioning or HistGBT on raw closed-path CO2 fluxes, landing on wrong barrier statuses (False Green on caprock and surface; False Red on free-porosity equilibrium ADE or False Green on control-plane/GBT) and missing the Tier 2 Hold with Full Three-Barrier Remediation disposition.",
-  "domain_test": "Only coupled geophysical and micrometeorological inverse modeling across 1D transient advection-conduction borehole heat transport, 2-domain mobile-immobile solute mass-transfer PDEs, and Kaimal-Horst closed-path cospectral transfer-function deconvolution recovers the true three-barrier containment state; swapping geological storage physics nouns for business or finance breaks Peclet thermal curvature, immobile clay porewater diffusion, and Monin-Obukhov turbulent cospectra.",
+  "analyst_test": "A careful but hurried analyst who cleans every nephelometric-to-gravimetric sediment conversion, bar-to-meter hydraulic head alignment, and RAW_VI_QUADRIPOLE current-voltage-to-apparent-resistivity conversion still integrates fixed-height turbidity rating curves or bulk single-class Rouse exponents on river intakes, extracts fundamental-mode n=1 SCADA pressure decay or smooth-pipe unsteady friction on headrace tunnels, and runs nominal-thickness or Occam smooth DC-VES inversion on dam crests, landing on Aversjoch and Binnental (or Aversjoch and Dischmawand) with neither priority dam in the Top-2 slate and scoring 10/100.",
+  "domain_test": "Only coupled continuum physics inversion across 10-class Rouse-Einstein turbulent suspended-sediment integration, exact 1D frequency-domain hydraulic transfer-matrix standing-wave deconvolution, and joint Stefanesco galvanic plus Wait TE-mode inductive Hankel transforms breaks the three noise-floor illusions and recovers the true Top-2 priority slate; swapping Alpine dam hydraulics and electromagnetic geophysics nouns for business or finance breaks Rouse numbers, standing-wave pressure nodes, and Dar Zarrouk transverse-resistance equivalence.",
   "layer2_family": "field_method",
-  "layer2_pattern": "own:geostorage_thermometry_mim_cospectral_inversion",
+  "layer2_pattern": "own:alpine_dam_rouse_tmm_dar_zarrouk_inversion",
   "layer1": [
-    "borehole thermistor contractor Fahrenheit-to-Celsius conversion and measured-depth-to-true-vertical-depth cosine inclination correction",
-    "groundwater laboratory meq/L-to-mg/L chloride unit conversion and upgradient background chloride baseline subtraction",
-    "eddy-covariance mg/m^2/s-to-umol/m^2/s CO2 flux harmonization and Magallanes CLST-to-UTC timestamp alignment",
-    "domain-native unlabelled non-CSV distractors (compressor_acoustic_telemetry_log.txt and patagonian_grazing_permit_schedule.xlsx)"
+    "optical-backscatter FNU-to-gravimetric mg/L calibration conversion and Swiss CET/CEST-to-UTC timestamp alignment on 6-hourly intake sediment records",
+    "bar-gauge-to-meters-water-column head conversion and turbine governor deadband-trimming on 2 Hz SCADA and 10 Hz commissioning pressure waveforms",
+    "electrode current-voltage apparent-resistivity normalization across seasonal crest traverses and coil-spacing phase-sign harmonization on inductive soundings",
+    "domain-native unlabelled non-CSV distractors (cantonal_turbine_dispatch_ledger_2026.xlsx and alpine_access_road_avalanche_log_2026.txt)"
   ],
-  "stakeholder_role": "Chief Subsurface Integrity Officer",
-  "role_family": "compliance_or_audit",
+  "stakeholder_role": "Chief Alpine Dam Safety Engineer",
+  "role_family": "field_unit_lead",
   "scoring_unit": "index points",
   "spine": {
-    "file": "aquitard_borehole_thermometry_2018_2026.csv",
-    "rows": 24480,
-    "entity": "one row is one depth-resolved borehole thermistor temperature observation from a multi-year aquitard logging campaign at Pampa Austral",
-    "grain": "borehole_id x depth_m x logging_campaign",
+    "file": "intake_turbidity_and_discharge_2021_2026.csv",
+    "rows": 26000,
+    "entity": "one row is one 6-hourly intake discharge, depth, water temperature, and fixed-height suspended-sediment observation at an Alpine hydropower dam",
+    "grain": "dam_id x timestamp_utc",
     "source": "synthetic"
   },
-  "forum": "regulator_or_inspector",
-  "forcing_event": "statutory_or_regulatory_filing",
-  "org_family": "utility_or_infrastructure",
+  "forum": "executive_team",
+  "forcing_event": "season_or_peak",
+  "org_family": "government_agency",
   "world": {
-    "geography": "Chile",
-    "currency": "CLP",
-    "org_type": "geological carbon storage operator and environmental regulator",
+    "geography": "Switzerland",
+    "currency": "CHF",
+    "org_type": "cantonal alpine hydropower dam-safety engineering authority",
     "invented_names": [
-      "Consorcio Geologico Austral",
-      "Pampa Austral Storage Complex",
-      "Superintendencia del Medio Ambiente de Magallanes",
-      "North Dome",
-      "Central Crest",
-      "South Flank"
+      "Amt fuer Alpinen Talsperrenschutz",
+      "Valais-Graubuenden Hydropower Safety Board",
+      "Turtmannalp",
+      "Gomsgrat",
+      "Aversjoch",
+      "Dischmawand",
+      "Binnental"
     ],
     "people": [
-      "Manuel Parada",
-      "Alfredo Rivas",
-      "Pablo Romero",
-      "Camila Albornoz"
+      "Luca Weber",
+      "Denis Schnyder",
+      "Florian Bolliger",
+      "Matilde Brun"
     ]
   },
   "deliverables": [
-    "pampa_austral_integrity_filing_2027.csv",
-    "pampa_austral_containment_audit_2027.xlsx",
-    "pampa_austral_integrity_briefing_2027.pptx"
+    "alpine_dam_crew_allocation_2027.csv",
+    "alpine_dam_anomaly_diagnostics_2027.xlsx",
+    "alpine_dam_priority_briefing_2027.pptx"
   ],
   "opening_move": "question-first",
-  "question_form": "whether",
-  "driver": "Three orthogonal subsurface-to-surface inverse physics problems on disjoint monitoring networks (82-year downward-diffusing surface climate warming masking concave-downward upward brine seepage in aquitard borehole thermometry, finite-rate immobile clay-lens chloride sequestration causing control-plane integration and boosted trees to understate source loading while free-porosity 1-domain equilibrium ADE overshoots effective porosity, and frequency-dependent closed-path analyzer tube attenuation causing FLUXNET u*-filtering and boosted trees to erase windy nighttime geogenic CO2 emissions) combine multiplicatively into a two-sided banded four-tier containment verdict, causing standard geophysical, hydrogeological, and ML models to misclassify every barrier and miss Tier 2 Hold with Full Three-Barrier Remediation.",
-  "driver_concrete": "Each barrier gate (caprock upward seepage v_z in mm/yr, aquifer deep-brine chloride loading J_brine_2027 in t Cl/yr, and surface geogenic CO2 emission E_geo in t CO2/day) is evaluated against two-sided Green/Amber/Red bands and combined via the multiplicative index Omega; standard truncated Bredehoeft-Papadopulos, equilibrium ADE or control-plane flux, and u*-filtered raw eddy covariance fail all three barriers on distinct sides (False Green on caprock and surface; False Red on free-porosity equilibrium ADE or False Green on control-plane/GBT) and miss the Tier 2 Hold disposition.",
-  "stump": "Every standard geophysical, hydrogeological, and frontier ML route misses all three independent barriers and scores 10/100: steady-state and truncated Bredehoeft-Papadopulos fits achieve R^2 = 0.998 on 2026 borehole logs while filing -28.4 to 24.2 mm/yr (False Green vs golden 62.04 mm/yr), free-porosity 1-domain equilibrium ADE achieves R^2 = 0.995 on biweekly wells while overshooting to 252.2 t Cl/yr (False Red) and control-plane/HistGBT understate to 100.3-100.9 t Cl/yr (False Green vs golden 168.70 t Cl/yr), and FLUXNET u*-filtering and HistGBT pass 5-fold CV while filing 9.95-13.96 t CO2/day (False Green vs golden 27.76 t CO2/day).",
-  "answer_shape": "composite-score",
+  "question_form": "where",
+  "driver": "Three orthogonal continuum-physics inverse problems on disjoint monitoring networks (grain-size-resolved Rouse-Einstein turbulent near-bed sediment stratification hidden behind fine-silt median d50 and gentle bulk depth ratios, upstream standing-wave pressure-node masking of localized pressurized tunnel leaks compounded by rough-wall Vardy-Brown unsteady friction in hydraulic transients, and Dar Zarrouk transverse-resistance equivalence in DC vertical electrical soundings broken only by joint galvanic-inductive Hankel inversion) combine multiplicatively into a hard two-slot priority allocation across five physical structures, causing standard geophysical, hydraulic, and ML models to hit noise-floor fits on every primary table while selecting zero true priority sites.",
+  "driver_concrete": "Each Alpine dam's 2027 Coupled Instability Index combines projected suspended-sediment intake load (kt/yr), full-supply pressurized headrace leak rate (L/s), and embedded embankment core resistivity (Ohm.m) multiplicatively to fill a hard two-crew stabilization cap; standard rating curves or bulk Rouse, fundamental-mode SCADA transient decay or smooth-pipe unsteady friction, and nominal-thickness or Occam smooth DC-VES inversions all hit primary-table noise floors while flipping Aversjoch, Dischmawand, and Binnental ahead of the true Top-2 slate (Turtmannalp and Gomsgrat).",
+  "stump": "Every standard hydraulic, geophysical, and ML route misses all three independent steps and scores 10/100 by selecting neither priority dam (Aversjoch and Binnental, or Aversjoch and Dischmawand, instead of Turtmannalp and Gomsgrat): bulk 1-class Rouse and rating curves pass primary-table CV while cutting Turtmannalp sediment load by 51% (124.85 vs 253.58 kt/yr), fundamental-mode SCADA damping and smooth-pipe unsteady friction pass time-domain fits while inverting Dischmawand (512.49 vs 106.17 L/s) above Gomsgrat (116.15 vs 248.82 L/s), and DC-VES nominal/Occam inversions hit 0.3-0.8% RMS while collapsing Turtmannalp core resistivity by 65% (1032.0 vs 2928.9 Ohm.m) and inflating Binnental by 118% (2875.6 vs 1317.2 Ohm.m).",
+  "answer_shape": "ranked-list-cap",
   "weight": "hard-to-measure",
   "chain_signature": [
     "assembly-reconciliation",
+    "missingness-measurement",
     "modeling",
     "validation",
-    "missingness-measurement",
     "forecasting",
     "synthesis"
   ],
-  "results": "R1 transient advection-conduction aquitard Darcy seepage velocity by sector and basin (mm/yr) verified by 2018-2026 subsurface warming, R2 dual-domain mobile-immobile deep-brine chloride source loading, cumulative entered mass, and reach-mean bulk porewater excess chloride (t Cl/yr, t Cl, mg/L) verified by 2023/2025 bulk-core porewater closure, R3 cospectrally deconvolved geogenic surface CO2 emission by tower and dome (t CO2/day) verified by nighttime wind-speed invariance, Combine multiplicative Containment Integrity Index Omega and Tier 2 operational disposition.",
-  "one_fact_test": "Naming any single physical mechanism (82-year climate warming diffusion, immobile clay-lens chloride sequestration, or closed-path IRGA tube attenuation) rescues 0% of its own step under the obvious one-step fix (deep 85 m steady-state truncation, static core-ratio rescaling, or uniform mean cospectral multiplier) and leaves 4 dependent multi-record PDE or spectral-integration steps.",
+  "results": "R1 multi-class Rouse-Einstein 2027 intake suspended-sediment loads across five dams (kt/yr) verified by coarse-sand vertical enrichment, R2 transfer-matrix multi-harmonic 2027 full-supply headrace leak rates across five dams (L/s) verified by odd-harmonic standing-wave closure, R3 joint galvanic DC-VES and inductive Wait-TE FEM embedded core resistivities across five dams (Ohm.m) verified by multi-frequency FEM mutual-impedance closure, Combine multiplicative Coupled Instability Index and Top-2 crew deployment call.",
+  "one_fact_test": "Naming any single physical mechanism (Rouse coarse-sand stratification, upstream standing-wave pressure-node leak masking, or Dar Zarrouk transverse-resistance equivalence) leaves the obvious one-step fix (median-d50 Rouse adjustment, fleet-mean unsteady-friction subtraction on n=1, or peak apparent-resistivity scaling) missing both the Top-2 call and 100% of its step's graded criteria, with four dependent multi-record PDE or Hankel-inversion steps still required.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
   "differentiation": {},
@@ -202,6 +203,56 @@
           "unused_distractor"
         ]
       }
+    },
+    {
+      "architecture": "v3",
+      "fate": "RETIRED after Platform Run 1 (58 min, 220 resources) landed golden Tier 2 Hold call (~37.5-50/100) despite missing Step 1 (-18.8%) and Step 2 (-3.5% to -9.7%) because the wide middle Amber/Tier-2 bucket absorbed double-digit misses, drifting BP residuals triggered automated 1D PDE coding (R22), pre-binned 4-regime cospectra enabled an empirical ratio lookup (R23), and Dirichlet step+ramp ADE + post-hoc core-lag ODE stayed inside Amber (R24)",
+      "domain": "physical-environmental-sciences",
+      "objective": "anomaly-detection",
+      "gate_g": "signal_vs_noise_or_hold",
+      "decision_type": "go_hold_or_stop",
+      "gap": [
+        "population",
+        "time"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "driver": "Three orthogonal subsurface-to-surface inverse physics problems on disjoint monitoring networks (82-year downward-diffusing surface climate warming masking concave-downward upward brine seepage in aquitard borehole thermometry, finite-rate immobile clay-lens chloride sequestration causing control-plane integration and boosted trees to understate source loading while free-porosity 1-domain equilibrium ADE overshoots effective porosity, and frequency-dependent closed-path analyzer tube attenuation causing FLUXNET u*-filtering and boosted trees to erase windy nighttime geogenic CO2 emissions) combine multiplicatively into a two-sided banded four-tier containment verdict, causing standard geophysical, hydrogeological, and ML models to misclassify every barrier and miss Tier 2 Hold with Full Three-Barrier Remediation.",
+      "stump": "Every standard geophysical, hydrogeological, and frontier ML route misses all three independent barriers and scores 10/100: steady-state and truncated Bredehoeft-Papadopulos fits achieve R^2 = 0.998 on 2026 borehole logs while filing -28.4 to 24.2 mm/yr (False Green vs golden 62.04 mm/yr), free-porosity 1-domain equilibrium ADE achieves R^2 = 0.995 on biweekly wells while overshooting to 252.2 t Cl/yr (False Red) and control-plane/HistGBT understate to 100.3-100.9 t Cl/yr (False Green vs golden 168.70 t Cl/yr), and FLUXNET u*-filtering and HistGBT pass 5-fold CV while filing 9.95-13.96 t CO2/day (False Green vs golden 27.76 t CO2/day).",
+      "skeleton": {
+        "decision_form": "banded_call_on_figure",
+        "combination_structure": "counterfactual_or_program_verdict",
+        "answer_pattern": "each_correction_alone_flips",
+        "lessons": [
+          "transient_advection_conduction_peclet_inversion",
+          "non_equilibrium_dual_domain_solute_inversion",
+          "cospectral_high_frequency_flux_attenuation"
+        ],
+        "mechanisms": [
+          "multidecadal_climate_diffusion_vs_peclet_seepage",
+          "mobile_immobile_clay_matrix_chloride_sequestration",
+          "closed_path_irga_cospectral_lowpass_attenuation"
+        ],
+        "detection": [
+          "back_test_on_held_out_period",
+          "second_source_at_other_grain",
+          "naive_depends_on_what_it_should_not"
+        ],
+        "moves": [
+          "transient_advection_conduction_pde_inversion",
+          "coupled_mobile_immobile_solute_pde_inversion",
+          "cospectral_transfer_function_flux_deconvolution"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "reference_register",
+          "exogenous_long_record",
+          "unused_distractor"
+        ]
+      }
     }
   ],
   "lineage_shells": [
@@ -214,46 +265,50 @@
       "question form": "when",
       "second-sentence opener": "we",
       "deliverable set": "csv+pptx+xlsx"
+    },
+    {
+      "question form": "whether",
+      "second-sentence opener": "regulatory",
+      "deliverable set": "csv+pptx+xlsx"
     }
   ],
-  "notes": "Architecture 3 full re-root for task2 after v2 failed Platform Run 1 (cracked Steps 1-2 via R20/R21 with protocol-hinted diagnostics; missed Step 3 upward without flipping one-sided call). Uses silent-HOW protocol PDF, two-sided Green/Amber/Red banded anti-cancellation call geometry so both under-estimation and wrong-family over-estimation flip the disposition, three brand-new non-linear/non-local geophysical and micrometeorological inverse problems, zero OS-55 closed strategies, zero R01-R21 reflexes, and 7 distinct wrong calls across the 2^3 lattice.",
+  "notes": "Architecture 4 full re-root for task2 after v3 failed Platform Run 1 (58 min, 220 resources) by absorbing -10% to -19% misses inside a forgiving middle Amber/Tier-2 bucket and hitting R22-R24. Eliminates all three Arch 3 weaknesses: replaces middle-bucket banding with a sharp discrete Top-2 allocation under a hard 2-crew cap across 5 named Swiss Alpine dams, engineers Dual-Confirmation Noise-Floor Illusions (chi2_red ~ 1.0 on primary tables AND confirming 1st-order companion checks) on all three independent continuum-physics inverse steps, removes all pre-binned lookup tables, and proves zero observational equivalence (cond(J) <= 18) across 19 defensible variants and 5 RNG seeds.",
   "skeleton": {
-    "decision_form": "banded_call_on_figure",
-    "combination_structure": "counterfactual_or_program_verdict",
-    "answer_pattern": "each_correction_alone_flips",
+    "decision_form": "ranked_list_under_cap",
+    "combination_structure": "constrained_allocation_or_schedule",
+    "answer_pattern": "naive_leader_drops_winner_climbs",
     "lessons": [
-      "transient_advection_conduction_peclet_inversion",
-      "non_equilibrium_dual_domain_solute_inversion",
-      "cospectral_high_frequency_flux_attenuation"
+      "multiclass_rouse_turbulent_sediment_stratification",
+      "hydraulic_transient_transfer_matrix_leak_inversion",
+      "dar_zarrouk_joint_galvanic_inductive_inversion"
     ],
     "mechanisms": [
-      "multidecadal_climate_diffusion_vs_peclet_seepage",
-      "mobile_immobile_clay_matrix_chloride_sequestration",
-      "closed_path_irga_cospectral_lowpass_attenuation"
+      "multiclass_rouse_nearbed_coarse_sand_stratification",
+      "headrace_standing_wave_node_transfer_matrix_leak",
+      "dar_zarrouk_transverse_resistance_ves_fem_coupling"
     ],
     "detection": [
-      "back_test_on_held_out_period",
       "second_source_at_other_grain",
-      "naive_depends_on_what_it_should_not"
+      "naive_ignores_what_it_should_depend_on",
+      "layout_or_physics"
     ],
     "moves": [
-      "transient_advection_conduction_pde_inversion",
-      "coupled_mobile_immobile_solute_pde_inversion",
-      "cospectral_transfer_function_flux_deconvolution"
+      "multiclass_rouse_einstein_pde_integration",
+      "hydraulic_transfer_matrix_harmonic_inversion",
+      "joint_stefanesco_wait_hankel_inversion"
     ],
     "file_roles": [
       "governing_standard",
       "primary_record",
       "second_grain_source",
       "reference_register",
-      "exogenous_long_record",
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-17T15:00:00Z",
+  "registered": "2026-12-17T19:12:00Z",
   "shell": {
-    "question form": "whether",
-    "second-sentence opener": "regulatory",
+    "question form": "where",
+    "second-sentence opener": "prepare",
     "deliverable set": "csv+pptx+xlsx"
   }
 }
