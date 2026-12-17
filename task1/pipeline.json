@@ -1,49 +1,28 @@
 {
   "task": "task1",
-  "status": "READY",
-  "stage": 5,
+  "status": "DESIGN",
+  "stage": 2,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
   "subdomain": "portfolio-construction-risk",
   "objective": "opportunity-sizing-decision",
-  "architecture": 2,
-  "loops": 1,
-  "call": "Hedged Multi-Factor Equity mandate",
-  "chain": "R1 (25, hard: S1) + R2 (25, hard: S2) + R3 (25, hard: S3) + REC (15) + IF (10) = 100",
-  "precut": {
-    "exit": 0,
-    "date": "2026-12-17"
-  },
-  "template_check": {
-    "exit": 0,
-    "blocks": 0,
-    "date": "2026-12-17"
-  },
-  "effort": {
-    "exit": 0,
-    "careful_score": 16.2,
-    "date": "2026-12-17"
-  },
-  "leak": {
-    "mechanical": "REVIEW",
-    "reader": "CLEAN",
-    "pass": 2,
-    "date": "2026-12-17"
-  },
-  "duplicate_check": {
-    "heart": "PASS",
-    "surface": "PASS",
-    "date": "2026-12-17"
-  },
-  "judge": {
-    "mode": "determinism",
-    "verdict": "DETERMINISTIC",
-    "disposition": "APPROVE",
-    "pass": 2,
-    "report": "determinism_check_report_pass2.md",
-    "date": "2026-12-17"
-  },
+  "architecture": 3,
+  "loops": 2,
+  "call": "Approve 3 proposed 2027 balance-sheet sleeves under GBP 195.0m cap: Macro-Funding Premia, Sterling Corporate Carry, and Real-Asset Liability Overlay",
+  "chain": [
+    "modeling",
+    "validation",
+    "causal-reasoning",
+    "forecasting",
+    "synthesis"
+  ],
+  "precut": "117/117 design checks PASS (0 WARN); only stale Arch 2 effort.json awaits Stage 3 rebuild",
+  "template_check": "PASS (0 BLOCK, 0 WARN; nearest task2 v3 matches 1/6 axes)",
+  "effort": null,
+  "leak": null,
+  "duplicate_check": null,
+  "judge": null,
   "holistic": [
     {
       "architecture": 1,
@@ -98,6 +77,19 @@
         "first_break": "method_shortcut",
         "route": "REDESIGN",
         "summary": "Response 1 failed Step 1 (Stambaugh-Nickell panel predictive-regression bias), but cracked Step 2 via spatial 2SLS W*p -> W*y + Leontief inverse (R17) and cracked Step 3 via 48-node GH Chamberlain-Mundlak CRE ordered logit (R18). Retired and re-rooted to Architecture 2."
+      },
+      {
+        "architecture": 2,
+        "date": "2026-12-17",
+        "file": "runs/arch2/run1.md",
+        "single_response": true,
+        "run1_score": 87.5,
+        "counterfactual_score": 87.5,
+        "hard_steps_missed": 0,
+        "spread": "Run 1 cracked R1b (c_imp 39.64), R2a/R2b (beta -4.84, RC_rate 8.08%), R3a/R3b (GPME 0.9516, alpha -139.10 bps/yr), REC (Hedged Multi-Factor Equity 69.16), and IF (10 pts); missed only R1a (zeta_active 0.6838 vs 0.5446).",
+        "first_break": "none",
+        "route": "REDESIGN",
+        "summary": "Response 1 cracked all three steps in 52m via R22 (FD-2SLS peer flow pressure + bisection clearing), R23 (Rigobon 4-regime Gaussian profile MLE on labeled calendar_regime), and R24 (Korteweg-Nagel closed-form power SDF on exact-moment benchmark NDJSON). Primary root causes: Charter PDF Governance-standard clauses telegraphed all three methodologies verbatim, and explicit schema handles (calendar_regime, net_client_flow_chf_m, exact-moment lev15x) removed discovery difficulty. Retired and re-rooted to Architecture 3."
       }
     ]
   },
@@ -105,5 +97,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "READY (arch 2): all 16 gates PASS, leak-reader Pass 2 CLEAN, determinism-judge Pass 2 DETERMINISTIC (0 unpinned forks, single WA2 FIX_NOW applied); awaiting author prompt voice rewrite (voice-check.py task1 --rewrite), platform upload, and Run 1 triage."
+  "resume": "DESIGN complete (arch 3, CORE PASS level 5, template_check 0 BLOCK 0 WARN, skeleton severity none, voice-check PASS). Ready for Stage 3 BUILD: clear stale Arch 2 generator/target/golden files and execute ## Build brief."
 }

@@ -1,1649 +1,1343 @@
 #!/usr/bin/env python3
-"""task1 Architecture 2 analytical core (Limmat Vorsorge Cooperative, 2027 Strategic Mandate Selection).
+"""task1 Architecture 3 (v3) analytical stump core: Caledonian Sterling Assurance plc
+2027 Balance-Sheet Risk-Capital Sleeve Allocation.
 
-Three genuinely independent, brand-new Quantitative Finance (portfolio-construction-risk) hard steps
-combined via a non-additive Risk-Adjusted Return on Stress Capital ratio (RAROC_k,
-combination_structure = multiplicative_or_ratio_composition):
+Three genuinely independent Level 5 all-hard quantitative-finance steps (25/25/25 + 15 REC + 10 IF = 100):
+  S1 (R1): Cross-sectional asset pricing under omitted moderate-variance high-Sharpe latent factors
+           and factor measurement error (Giglio-Xiu 2021 three-pass / RP-PCA vs Fama-MacBeth, RidgeCV, PLS-CV, K=4 PCA).
+  S2 (R2): Label-free, instrument-free simultaneous daily credit-spread / portfolio feedback identified via
+           non-Gaussian higher moments & independent volatility (Lanne-Meitz-Saikkonen 2017 Skew-t/Student-t PML,
+           Cumulant GMM, ICA, Sentana-Fiorentini Structural GARCH vs OLS, VAR+Cholesky, Student-t Reg, LAD, DCC-GARCH).
+  S3 (R3): Long-horizon (5-year / 60-month) multi-asset liability hedging under multivariate rank-2 cointegration
+           (Johansen VECM / Canonical VECM / DOLS+ECM / FMOLS+ECM vs 1M MVO, VAR-in-differences, DCC-GARCH, Static OLS).
 
-  Independent step 1 (R1, 25 pts, S1): Inelastic Demand-System Market-Clearing Price Impact
-      (Koijen & Yogo 2019, JPE). Recovers heterogeneous investor-class demand elasticities
-      (passive beta_0 = 1, active, quant-arb, residual) using an endogenously constructed
-      counterfactual equal-weighted mandate-universe capacity instrument from institutional
-      charters, then inverts the stock-level ownership-weighted market-clearing Jacobian on
-      the 2027 target equity reallocation basket.
-
-  Independent step 2 (R2, 25 pts, S2): Simultaneous Cross-Market Rate-Portfolio Sensitivity
-      Identified Through Regime Heteroskedasticity (Rigobon 2003, RESTAT; Rigobon & Sack 2004).
-      Recovers structural causal sovereign-rate duration beta_struct, simultaneous flight-to-safety
-      feedback alpha_fts, and decontaminated Policy/Auction structural rate-shock volatility
-      sigma_1_pol via second-moment covariance-matrix joint diagonalization across 4 market
-      volatility regimes, computing the 2027 21-day 99% structural rate-stress capital ratio.
-
-  Independent step 3 (R3, 25 pts, S3): Exponential-Affine SDF Valuation of Private-Market
-      Buyout Commitments (Korteweg & Nagel 2016, JoF; cross-verified by Driessen-Lin-Phalippou
-      2012 Cash-Flow CAPM GMM). Calibrates the public-market Euler SDF M_h = exp(a*h - b*r_m,h)
-      jointly pricing Treasury and equity returns across fund cash-flow horizons to recover the
-      true risk-adjusted lifetime GPME multiple and 2027 forward risk-adjusted net alpha without
-      relying on smoothed/conservative interim manager NAV appraisals or beta=1 KS-PME.
-
-Pure arithmetic on seeded arrays; ends on sys.exit(corelib.run(spec)).
+Non-additive constrained capital allocation across five proposed 2027 UK bulk-annuity balance-sheet sleeves
+under efficiency hurdle H_min = 58.0 bps/yr per 1.0% solvency capital and binding solvency risk-capital cap
+B_cap = GBP 195.0 million (ranked_list_under_cap / constrained_allocation_or_schedule).
 """
-import math
+import itertools
 import os
 import sys
 import numpy as np
-from scipy import optimize
+from scipy import linalg, optimize, stats
+from scipy.special import gammaln
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", ".agents", "skills", "stumping"))
 import corelib  # noqa: E402
 
+# ==============================================================================
+# FROZEN SEEDS, DIMENSIONS, AND BUSINESS MANDATE SCHEDULE (GBP)
+# ==============================================================================
+SEED_S1 = 202711
+SEED_S2 = 202709
+SEED_S3 = 202811
 
-# =============================================================================
-# SHARED MANDATE BLUEPRINTS (4 candidate 2027 Strategic Restructuring Mandates)
-# =============================================================================
-# Combination identity (pinned in governing charter PDF, non-additive ratio):
-#   Net_Excess_k (bps/yr) = mu_pub_k + w_pe_k * alpha_pe_2027
-#                           - (Q_pub_k / 100.0) * (c_imp / H_years) - fee_k
-#   Stress_Cap_k (% NAV)  = sqrt(rc_base_k^2 + (d_rate_k * rc_rate_2027)^2)
-#   RAROC_k (bps/yr per 1% stress capital) = Net_Excess_k / Stress_Cap_k
-#
-# Strategic horizon H_years = 5.0 years (2027-2031 institutional mandate term).
-H_YEARS = 5.0
+N1, T1, K1 = 240, 228, 6     # Step 1: 240 portfolios x 228 months (2008-01..2026-12, N > T => 54,720 rows)
+T2, N_SLV2 = 2500, 10        # Step 2: 2,500 trading days (2017-01..2026-12) x 10 sleeves = 25,000 rows
+T3, H_HOR = 204, 60          # Step 3: 204 monthly returns (2010-01..2026-12), 5-year (60-month) horizon
+Z_99 = 2.3263478740408408    # Exact 99% one-sided standard normal quantile
 
-MANDATES = {
-    "Core_Equity_Tilt": {
-        "mu_pub": 506.0,     # gross expected public-sleeve excess return (bps/yr)
-        "Q_pub": 2150.0,     # CHF M public equity reallocation (heavy S1 exposure)
-        "w_pe": 0.00,        # 0% private buyout allocation
-        "d_rate": 0.12,      # tightly rate-hedged (lowest rate-stress exposure)
-        "rc_base": 5.30,     # baseline equity/idio stress capital (% NAV)
-        "fee": 22.0,         # fixed governance/custody/overlay fee (bps/yr)
+H_MIN = 58.0                 # Minimum Capital Efficiency Hurdle (bps/yr per 1.0% solvency risk capital)
+B_CAP = 195.0                # Binding 2027 Solvency Risk-Capital Budget Cap (GBP millions)
+
+# Five proposed 2027 UK bulk-annuity balance-sheet sleeves (GBP m notional, bps/yr spreads/fees, % base capital)
+SLEEVES = {
+    "Macro_Funding_Premia": {
+        "name": "Macro-Funding Premia Sleeve",
+        "N": 920.0, "y0": 175.0, "beta_g": 0.65, "fee": 28.0,
+        "base": 6.10, "m_c": 0.12, "u_L": 0.20,
     },
-    "Unhedged_Balanced": {
-        "mu_pub": 526.0,
-        "Q_pub": 120.0,      # low public turnover
-        "w_pe": 0.04,        # minimal private buyout
-        "d_rate": 1.48,      # heavy unhedged sovereign-rate sensitivity (heavy S2 exposure)
-        "rc_base": 4.95,
-        "fee": 18.0,
+    "Sterling_Corporate_Carry": {
+        "name": "Sterling Corporate Carry Sleeve",
+        "N": 860.0, "y0": 545.0, "beta_g": 0.00, "fee": 26.0,
+        "base": 4.80, "m_c": 0.72, "u_L": 0.15,
     },
-    "Buyout_Expansion": {
-        "mu_pub": 512.0,
-        "Q_pub": 120.0,      # low public turnover
-        "w_pe": 0.52,        # heavy private buyout sleeve (heavy S3 exposure)
-        "d_rate": 0.48,      # moderate rate exposure
-        "rc_base": 5.50,
-        "fee": 24.0,
+    "Real_Asset_Overlay": {
+        "name": "Real-Asset Liability Overlay",
+        "N": 820.0, "y0": 525.0, "beta_g": 0.00, "fee": 24.0,
+        "base": 4.65, "m_c": 0.12, "u_L": 1.65,
     },
-    "Hedged_MultiFactor": {
-        "mu_pub": 572.0,     # Golden interior optimum
-        "Q_pub": 980.0,      # moderate-high public reallocation (between 120 and 2150)
-        "w_pe": 0.16,        # modest private buyout sleeve (between 0.00 and 0.50)
-        "d_rate": 0.44,      # moderate-low rate exposure (between 0.12 and 1.48)
-        "rc_base": 5.45,
-        "fee": 22.0,
+    "Core_Gilt_Plus": {
+        "name": "Core Gilt-Plus Anchor Sleeve",
+        "N": 860.0, "y0": 405.0, "beta_g": 0.00, "fee": 18.0,
+        "base": 6.05, "m_c": 0.10, "u_L": 0.18,
+    },
+    "Tactical_Credit_Overlay": {
+        "name": "Tactical Credit-Macro Sleeve",
+        "N": 780.0, "y0": 625.0, "beta_g": 0.11, "fee": 30.0,
+        "base": 2.20, "m_c": 1.50, "u_L": 2.80,
     },
 }
 
 
-def compute_raroc(c_imp, rc_rate, alpha_pe_2027):
-    """Evaluate non-additive RAROC_k (bps/yr per 1% stress risk capital) for all 4 mandates."""
-    out = {}
-    for name, p in MANDATES.items():
-        net_ret = (
-            p["mu_pub"]
-            + p["w_pe"] * alpha_pe_2027
-            - (p["Q_pub"] / 100.0) * (c_imp / H_YEARS)
-            - p["fee"]
-        )
-        stress_cap = math.sqrt(p["rc_base"] ** 2 + (p["d_rate"] * rc_rate) ** 2)
-        out[name] = float(net_ret / stress_cap)
-    return out
+def eval_sleeves(lam_g, cc_cred, te_5y):
+    """Non-additive balance-sheet capital efficiency and solvency risk capital per sleeve."""
+    eff, sc, net = {}, {}, {}
+    for k, p in SLEEVES.items():
+        nr = p["y0"] + p["beta_g"] * lam_g - p["fee"]
+        c_pct = float(np.sqrt(p["base"] ** 2 + (p["m_c"] * cc_cred) ** 2 + (p["u_L"] * te_5y) ** 2))
+        sc[k] = p["N"] * c_pct / 100.0
+        eff[k] = nr / c_pct
+        net[k] = nr
+    return eff, sc, net
 
 
-# =============================================================================
-# STREAM 1 (S1): KOIJEN-YOGO (2019) INSTITUTIONAL DEMAND-SYSTEM MARKET CLEARING
-# =============================================================================
-def simulate_stream1(seed=202711):
-    """Simulate 48 institutional funds + 1 custodial residual block across 80 equities and 16 quarters
-    with exact nonlinear market clearing, persistent common latent demand xi_{n,t}, and exogenous
-    mandate-charter eligibility sets I_{i,t}."""
+def approved_slate(lam_g, cc_cred, te_5y):
+    """Exact Charter Section 2 constrained approval rule:
+    1) Exclude sleeves with Eff_j < H_MIN;
+    2) Rank eligible sleeves descending by Eff_j (tie-break: lower SC_j);
+    3) Approve sequentially while cumulative solvency risk capital <= B_CAP (skip any sleeve exceeding remaining cap).
+    Also computes exact knapsack-maximizing-GBP-net-return subset to verify 100% agreement."""
+    eff, sc, net = eval_sleeves(lam_g, cc_cred, te_5y)
+    elig = [k for k in SLEEVES if eff[k] >= H_MIN]
+    elig_ranked = sorted(elig, key=lambda k: (-eff[k], sc[k], k))
+    chosen, cum_sc = [], 0.0
+    for k in elig_ranked:
+        if cum_sc + sc[k] <= B_CAP + 1e-12:
+            chosen.append(k)
+            cum_sc += sc[k]
+    best_val, best_knap = -1e18, ()
+    for r in range(len(elig) + 1):
+        for comb in itertools.combinations(elig, r):
+            tot_sc = sum(sc[k] for k in comb)
+            if tot_sc <= B_CAP + 1e-12:
+                val = sum(SLEEVES[k]["N"] * net[k] / 10000.0 for k in comb)
+                if val > best_val:
+                    best_val = val
+                    best_knap = tuple(sorted(comb))
+    return tuple(sorted(chosen)), cum_sc, best_knap, eff, sc
+
+
+# ==============================================================================
+# STEP 1: GIGLIO-XIU THREE-PASS LATENT FACTOR RISK PREMIA (N = 240, T = 228, K = 6)
+# ==============================================================================
+def gen_step1(seed=SEED_S1):
     rng = np.random.default_rng(seed)
-    N = 80
-    T = 16
-    # Investor classes: 0=Passive (12), 1=Active (24), 2=QuantArb (12), 3=ResidualCustodial (1)
-    n_pass, n_act, n_arb, n_res = 12, 24, 12, 1
-    I_inst = n_pass + n_act + n_arb  # 48 named institutional funds
-    I = I_inst + n_res               # 49 total holders closing 100% of free float
-    cls = np.array([0] * n_pass + [1] * n_act + [2] * n_arb + [3] * n_res)
+    sig_v = np.array([4.80, 3.40, 2.90, 2.55, 0.82, 0.78])
+    gamma_v = np.array([0.48, 0.25, 0.28, 0.36, 0.65, 0.60])
+    eta = np.array([-0.30, -0.26, -0.24, -0.26, 0.90, 0.84])
+    sig_z = 3.90
 
-    # True price-elasticity parameters: beta_0 (elasticity zeta = 1 - beta_0)
-    beta0_true = np.array([1.00, 0.42, 0.14, 0.36])
-    # Characteristic loadings [book_to_market, profitability, div_yield, realized_vol]
-    beta_x_true = np.array([
-        [0.00, 0.00, 0.00, 0.00],    # Passive: pure cap-weighted (only me)
-        [0.34, 0.42, 0.22, -0.28],   # Active: value + profitability + yield, low-vol
-        [0.52, 0.30, -0.10, -0.45],  # QuantArb: strong value/low-vol contrarian
-        [0.12, 0.15, 0.18, -0.10],   # Residual custodial float
+    B = rng.normal(0.0, 1.0, size=(N1, K1))
+    B[:, 0] = np.abs(B[:, 0]) * 0.45 + 0.85
+    for k in range(1, K1):
+        B[:, k] -= B[:, :k] @ np.linalg.lstsq(B[:, :k], B[:, k], rcond=None)[0]
+        B[:, k] = B[:, k] / np.std(B[:, k])
+
+    V_tilde = rng.normal(0.0, 1.0, size=(T1, K1)) * sig_v
+    V = V_tilde + gamma_v
+    sig_u = rng.uniform(1.8, 2.6, size=N1)
+    U = rng.normal(0.0, 1.0, size=(T1, N1)) * sig_u
+    R = V @ B.T + U
+
+    Q_rot = np.array([
+        [1.00, 0.05, -0.04, 0.02],
+        [-0.08, 0.98, 0.10, -0.05],
+        [0.05, -0.10, 0.96, 0.08],
+        [-0.03, 0.06, -0.07, 0.99],
     ])
-    # Common stock-level demand loading lambda_g (0 for passive, strong for active/arb/res)
-    lam_xi = np.array([0.00, 0.90, 0.85, 0.80])
+    F_pub = V[:, :4] @ Q_rot.T + rng.normal(0.0, 0.10, size=(T1, 4))
+    z = rng.normal(0.0, sig_z, size=T1)
+    g = 0.02 + V_tilde @ eta + z
 
-    # Exogenous mandate-charter eligibility sets I_{i,t} (I x N x T boolean)
-    # Create sharp cross-stock variation in passive index inclusion (half of stocks are core-index
-    # heavily held by passive indexers; half are off-index held primarily by active/arb funds!)
-    elig = np.zeros((I, N, T), dtype=bool)
-    stock_size_tier = np.repeat(np.arange(4), N // 4)  # 0=Index-Mega, 1=Index-Large, 2=OffIndex-Mid, 3=OffIndex-Core
-    stock_cluster = np.tile(np.arange(4), N // 4)
+    lam_pop = float(eta @ gamma_v) * 1200.0
+    sr_pop = (lam_pop / 100.0) / np.sqrt(12.0 * float(eta @ np.diag(sig_v ** 2) @ eta))
+    return {"R": R, "F_pub": F_pub, "g": g, "sig_u": sig_u, "lam_pop": lam_pop, "sr_pop": sr_pop}
 
-    for i in range(I_inst):
-        if cls[i] == 0:
-            # Passive indexers concentrate heavily in index tiers 0 & 1 (with some cluster index ETFs)
-            if i < 8:
-                mask = (stock_size_tier <= 1) | ((stock_size_tier == 2) & (rng.random(N) < 0.20))
-            else:
-                mask = (stock_size_tier <= 1) & ((stock_cluster == (i % 4)) | (rng.random(N) < 0.55))
-        else:
-            # Active & QuantArb span all 4 tiers with distinct charter tilts
-            pref_tier = i % 4
-            pref_clus = (i // 4) % 4
-            probs = np.full(N, 0.28)
-            probs[stock_size_tier == pref_tier] += 0.46
-            probs[stock_cluster == pref_clus] += 0.30
-            probs = np.clip(probs, 0.12, 0.92)
-            mask = rng.random(N) < probs
-        if mask.sum() < 18:
-            mask[rng.choice(N, 18, replace=False)] = True
-        elig[i, :, :] = mask[:, None]
-        for t in range(1, T):
-            elig[i, :, t] = elig[i, :, t - 1]
-            if t % 4 == 0:
-                flips = rng.random(N) < 0.04
-                elig[i, flips, t] = ~elig[i, flips, t]
-    elig[I - 1, :, :] = True
-    for t in range(T):
-        for n in range(N):
-            if elig[:I_inst, n, t].sum() < 6:
-                add_idx = rng.choice(I_inst, 6, replace=False)
-                elig[add_idx, n, t] = True
 
-    # Exogenous fund AUM A_{i,t} (CHF M) -- multi-asset institutional funds (~35-45% outside non-equity assets)
-    A_base = np.zeros(I)
-    A_base[:n_pass] = rng.lognormal(mean=np.log(12000.0), sigma=0.45, size=n_pass)
-    A_base[n_pass:n_pass + n_act] = rng.lognormal(mean=np.log(4800.0), sigma=0.45, size=n_act)
-    A_base[n_pass + n_act:I_inst] = rng.lognormal(mean=np.log(2500.0), sigma=0.40, size=n_arb)
-    A_base[I - 1] = 42000.0
+def s1_three_pass(R, g, K, free_intercept=False, rp_gamma=0.0, gls=False, sub_idx=None):
+    R_use = R[:, sub_idx] if sub_idx is not None else R
+    T_l, N_l = R_use.shape
+    Rb = R_use.mean(axis=0)
+    Rc = R_use - Rb
+    gc = g - g.mean()
+    M = (Rc.T @ Rc) / T_l + rp_gamma * np.outer(Rb, Rb)
+    vals, vecs = linalg.eigh(M)
+    Bh = vecs[:, np.argsort(vals)[::-1][:K]]
+    Vh = R_use @ Bh
+    Vc = Vh - Vh.mean(axis=0)
+    X2 = np.column_stack([np.ones(N_l), Bh]) if free_intercept else Bh
+    if gls:
+        Eh = Rc - Vc @ Bh.T
+        sw = 1.0 / np.sqrt(np.maximum(np.var(Eh, axis=0, ddof=K), 1e-6))
+        gh = np.linalg.lstsq(X2 * sw[:, None], Rb * sw, rcond=None)[0]
+    else:
+        gh = np.linalg.lstsq(X2, Rb, rcond=None)[0]
+    gh = gh[1:] if free_intercept else gh
+    eh = np.linalg.lstsq(Vc, gc, rcond=None)[0]
+    lam = float(eh @ gh) * 1200.0
+    grep = Vc @ eh
+    sr = (lam / 100.0) / (np.sqrt(12.0) * np.std(grep, ddof=1))
+    return lam, sr
 
-    A = np.zeros((I, T))
-    flows = np.zeros((I, T))
-    A[:, 0] = A_base
-    for t in range(1, T):
-        flow_rate = rng.normal(0.010, 0.085, size=I)
-        flow_rate[I - 1] = rng.normal(0.006, 0.025)
-        flows[:, t] = A[:, t - 1] * flow_rate
-        A[:, t] = np.maximum(A[:, t - 1] + flows[:, t], 350.0)
 
-    # Stock exogenous characteristics X (N x T x 4)
-    X = np.zeros((N, T, 4))
-    X[:, 0, :] = rng.normal(0.0, 0.85, size=(N, 4))
-    for t in range(1, T):
-        X[:, t, :] = 0.85 * X[:, t - 1, :] + rng.normal(0.0, 0.35, size=(N, 4))
+def s1_bai_ng_k(R, kmax=12):
+    T_l, N_l = R.shape
+    Rc = R - R.mean(axis=0)
+    evals = np.sort(linalg.eigvalsh((Rc @ Rc.T) / T_l))[::-1]
+    tot = np.sum(evals)
+    c_nt = min(N_l, T_l)
+    best_k, best_ic = 1, 1e30
+    for k in range(1, kmax + 1):
+        vk = max((tot - np.sum(evals[:k])) / N_l, 1e-12)
+        ic = np.log(vk) + k * ((N_l + T_l) / (N_l * T_l)) * np.log(c_nt)
+        if ic < best_ic:
+            best_ic, best_k = ic, k
+    return best_k
 
-    # Persistent common stock latent demand xi (N x T, AR(1) = 0.88)
-    xi = np.zeros((N, T))
-    xi[:, 0] = rng.normal(0.0, 0.44, size=N)
-    for t in range(1, T):
-        xi[:, t] = 0.88 * xi[:, t - 1] + rng.normal(0.0, 0.44 * math.sqrt(1.0 - 0.88 ** 2), size=N)
 
-    # Persistent fund-stock idiosyncratic latent demand eta (I x N x T, AR(1) = 0.78)
-    eta = np.zeros((I, N, T))
-    sd_eta = np.where(cls == 0, 0.020, 0.36)[:, None]
-    eta[:, :, 0] = rng.normal(0.0, 1.0, size=(I, N)) * sd_eta
-    for t in range(1, T):
-        eta[:, :, t] = 0.78 * eta[:, :, t - 1] + rng.normal(0.0, math.sqrt(1.0 - 0.78 ** 2), size=(I, N)) * sd_eta
+def s1_ridge_cv(R, g, alphas=np.logspace(1, 7, 45)):
+    T_l = R.shape[0]
+    Rb = R.mean(0); Rc = R - Rb; gc = g - g.mean()
+    folds = np.array_split(np.arange(T_l), 5)
+    # Precompute fold Gram matrices for fast CV sweep
+    grams = []
+    for va in folds:
+        tr = np.setdiff1d(np.arange(T_l), va)
+        grams.append((tr, va, Rc[tr] @ Rc[tr].T, Rc[va] @ Rc[tr].T))
+    best_a, best_mse = alphas[0], 1e30
+    for a in alphas:
+        mse = 0.0
+        for tr, va, Gtr, Gva in grams:
+            coef = linalg.solve(Gtr + a * np.eye(len(tr)), gc[tr], assume_a="pos")
+            mse += np.mean((gc[va] - Gva @ coef) ** 2)
+        if mse < best_mse:
+            best_mse, best_a = mse, a
+    w = Rc.T @ linalg.solve(Rc @ Rc.T + best_a * np.eye(T_l), gc, assume_a="pos")
+    lam = float(w @ Rb) * 1200.0
+    sr = (lam / 100.0) / (np.sqrt(12.0) * np.std(Rc @ w, ddof=1))
+    return lam, sr, best_a, best_mse / 5.0
 
-    eps = lam_xi[cls][:, None, None] * xi[None, :, :] + eta
 
-    alpha_it = np.zeros((I, T))
-    for i in range(I):
-        if cls[i] == 0:
-            alpha_it[i, :] = -11.4 + rng.normal(0.0, 0.15, size=T)
-        elif cls[i] == 1:
-            alpha_it[i, :] = -6.7 + rng.normal(0.0, 0.25, size=T)
-        elif cls[i] == 2:
-            alpha_it[i, :] = -4.2 + rng.normal(0.0, 0.25, size=T)
-        else:
-            alpha_it[i, :] = -6.9 + rng.normal(0.0, 0.15, size=T)
+def s1_pls_cv(R, g, max_c=6):
+    def pls_fit(X, y, nc):
+        Xk, yk = X.copy(), y.copy()
+        Pm, Wm, qv = [], [], []
+        for _ in range(nc):
+            w = Xk.T @ yk
+            w /= (linalg.norm(w) + 1e-15)
+            t = Xk @ w
+            d = float(t @ t) + 1e-15
+            p = (Xk.T @ t) / d
+            q = float(yk @ t) / d
+            Xk -= np.outer(t, p)
+            yk -= q * t
+            Pm.append(p); Wm.append(w); qv.append(q)
+        W = np.column_stack(Wm); P = np.column_stack(Pm)
+        return W @ linalg.solve(P.T @ W, np.array(qv))
 
-    # Solve exact nonlinear market clearing quarter by quarter:
-    me = np.zeros((N, T))
-    W = np.zeros((I, N, T))
-    w0 = np.zeros((I, T))
-    b0_vec = beta0_true[cls]
+    T_l = R.shape[0]
+    Rb = R.mean(0); Rc = R - Rb; gc = g - g.mean()
+    folds = np.array_split(np.arange(T_l), 5)
+    best_c, best_mse = 1, 1e30
+    for nc in range(1, max_c + 1):
+        mse = 0.0
+        for va in folds:
+            tr = np.setdiff1d(np.arange(T_l), va)
+            mse += np.mean((gc[va] - Rc[va] @ pls_fit(Rc[tr], gc[tr], nc)) ** 2)
+        if mse < best_mse:
+            best_mse, best_c = mse, nc
+    w = pls_fit(Rc, gc, best_c)
+    lam = float(w @ Rb) * 1200.0
+    sr = (lam / 100.0) / (np.sqrt(12.0) * np.std(Rc @ w, ddof=1))
+    return lam, sr, best_c, best_mse / 5.0
 
-    for t in range(T):
-        el_t = elig[:, :, t]
-        A_t = A[:, t]
-        bx = beta_x_true[cls]
-        non_p = alpha_it[:, t][:, None] + bx @ X[:, t, :].T + eps[:, :, t]
 
-        n_el = el_t.sum(axis=1)
-        m_cur = np.log(np.maximum(((A_t / (1.0 + n_el))[:, None] * el_t).sum(axis=0), 100.0))
+def s1_analyze(d1, full_variants=True):
+    R, F_pub, g = d1["R"], d1["F_pub"], d1["g"]
+    T_l, N_l = R.shape
+    Rb = R.mean(0); Rc = R - Rb; gc = g - g.mean()
+    k_bn = s1_bai_ng_k(R)
+    gold = s1_three_pass(R, g, K=k_bn)
+    if not full_variants:
+        return {"k_bn": k_bn, "golden": gold}
 
-        for _it in range(60):
-            lin = non_p + b0_vec[:, None] * m_cur[None, :]
-            lin = np.where(el_t, np.clip(lin, -40.0, 40.0), -1e9)
-            mx = np.maximum(0.0, np.max(lin, axis=1))
-            exp_lin = np.where(el_t, np.exp(lin - mx[:, None]), 0.0)
-            denom = np.exp(-mx) + exp_lin.sum(axis=1)
-            w_t = exp_lin / denom[:, None]
-            dem = (A_t[:, None] * w_t).sum(axis=0)
-            f_val = np.log(dem) - m_cur
-            if np.max(np.abs(f_val)) < 1e-11:
-                break
-            Aw = A_t[:, None] * w_t
-            diag_term = (b0_vec[:, None] * Aw).sum(axis=0)
-            off_term = (b0_vec[:, None] * Aw).T @ w_t
-            J_f = ((np.diag(diag_term) - off_term) / dem[:, None]) - np.eye(N)
-            step = np.linalg.solve(J_f, -f_val)
-            lam_s = 1.0
-            while np.max(np.abs(step * lam_s)) > 1.5:
-                lam_s *= 0.5
-            m_cur = m_cur + lam_s * step
+    # 14 defensible full-spectrum structural variants
+    corrs = np.abs(Rc.T @ gc) / (np.std(Rc, 0) * np.std(gc) * T_l)
+    top180 = np.argsort(corrs)[::-1][:180]
+    top200 = np.argsort(corrs)[::-1][:200]
+    variants = {
+        "GX_K6": gold,
+        "GX_K7": s1_three_pass(R, g, 7),
+        "GX_K8": s1_three_pass(R, g, 8),
+        "GX_K9": s1_three_pass(R, g, 9),
+        "GX_K10": s1_three_pass(R, g, 10),
+        "GX_K12": s1_three_pass(R, g, 12),
+        "GX_K6_free_int": s1_three_pass(R, g, 6, free_intercept=True),
+        "GX_K6_GLS": s1_three_pass(R, g, 6, gls=True),
+        "GX_K7_GLS": s1_three_pass(R, g, 7, gls=True),
+        "RP_PCA_g5": s1_three_pass(R, g, 6, rp_gamma=5.0),
+        "RP_PCA_g10": s1_three_pass(R, g, 6, rp_gamma=10.0),
+        "RP_PCA_g20": s1_three_pass(R, g, 6, rp_gamma=20.0),
+        "Supervised_PCA_180": s1_three_pass(R, g, 6, sub_idx=top180),
+        "Supervised_PCA_200": s1_three_pass(R, g, 6, sub_idx=top200),
+    }
 
-        assert np.max(np.abs(f_val)) < 1e-9, f"Market clearing failed at t={t}"
-        me[:, t] = m_cur
-        W[:, :, t] = w_t
-        w0[:, t] = np.exp(-mx) / denom
+    # Rivals
+    b1 = (Rc.T @ gc) / (gc @ gc)
+    lam_fm1 = float(np.linalg.lstsq(np.column_stack([np.ones(N_l), b1]), Rb, rcond=None)[0][1]) * 1200.0
+    sr_fm1 = (lam_fm1 / 100.0) / (np.sqrt(12.0) * np.std(gc, ddof=1))
 
-    ME_q4 = np.exp(me[:, T - 1])
-    H_q4 = A[:, T - 1][:, None] * W[:, :, T - 1]
-    s_q4 = H_q4 / ME_q4[None, :]
-    pass_share_q4 = s_q4[cls == 0].sum(axis=0)
+    F5 = np.column_stack([F_pub, g])
+    F5c = F5 - F5.mean(0)
+    B5 = np.linalg.lstsq(F5c, Rc, rcond=None)[0].T
+    Xcs = np.column_stack([np.ones(N_l), B5])
+    c5 = np.linalg.lstsq(Xcs, Rb, rcond=None)[0]
+    lam_fm5 = float(c5[5]) * 1200.0
+    r2_cs_fm5 = 1.0 - np.var(Rb - Xcs @ c5) / np.var(Rb)
+    E5 = Rc - F5c @ B5.T
+    sw5 = 1.0 / np.sqrt(np.var(E5, 0, ddof=6))
+    lam_fm5_gls = float(np.linalg.lstsq(Xcs * sw5[:, None], Rb * sw5, rcond=None)[0][5]) * 1200.0
+    sr_fm5 = (lam_fm5 / 100.0) / (np.sqrt(12.0) * np.std(gc, ddof=1))
+    sr_fm5_gls = (lam_fm5_gls / 100.0) / (np.sqrt(12.0) * np.std(gc, ddof=1))
 
-    # 2027 target equity reallocation basket v_2027: strongly concentrated in high-passive index
-    # quality names (making heterogeneous investor-class elasticity crucial while keeping
-    # diagonal vs full-matrix Jacobian within ~3%)
-    raw_v = np.exp(4.8 * (pass_share_q4 - pass_share_q4.mean()) - 0.25 * (me[:, T - 1] - me[:, T - 1].mean()))
-    v_2027 = raw_v / raw_v.sum()
+    lam_ridge, sr_ridge, a_ridge, mse_ridge = s1_ridge_cv(R, g)
+    lam_pls, sr_pls, nc_pls, mse_pls = s1_pls_cv(R, g)
+    gx4 = s1_three_pass(R, g, 4)
+    gx3 = s1_three_pass(R, g, 3)
+
+    # Diagnostics
+    evals_R = np.sort(linalg.eigvalsh((Rc @ Rc.T) / T_l))[::-1]
+    vals_m, vecs_m = linalg.eigh((Rc.T @ Rc) / T_l)
+    Bh6 = vecs_m[:, np.argsort(vals_m)[::-1][:6]]
+    E6 = Rc - (Rc @ Bh6) @ Bh6.T
+    mp_edge = float(np.mean(np.var(E6, axis=0, ddof=6))) * (1.0 + np.sqrt(N_l / T_l)) ** 2
+    evals_E5 = np.sort(linalg.eigvalsh((E5 @ E5.T) / T_l))[::-1]
+    evals_E6 = np.sort(linalg.eigvalsh((E6 @ E6.T) / T_l))[::-1]
+
+    folds = np.array_split(np.arange(T_l), 5)
+    mse_pcr6 = 0.0
+    for va in folds:
+        tr = np.setdiff1d(np.arange(T_l), va)
+        _, vtr = linalg.eigh((Rc[tr].T @ Rc[tr]) / len(tr))
+        Btr = vtr[:, -6:]
+        et = np.linalg.lstsq(Rc[tr] @ Btr, gc[tr], rcond=None)[0]
+        mse_pcr6 += np.mean((gc[va] - (Rc[va] @ Btr) @ et) ** 2)
+    mse_pcr6 /= 5.0
+
+    r_hat6 = Bh6 @ np.linalg.lstsq(Bh6, Rb, rcond=None)[0]
+    rms_alpha_6 = float(np.sqrt(np.mean((Rb - r_hat6) ** 2))) * 1200.0
+    rms_alpha_5 = float(np.sqrt(np.mean((Rb - Xcs @ c5) ** 2))) * 1200.0
+    Bh4 = vecs_m[:, np.argsort(vals_m)[::-1][:4]]
+    r_hat4 = Bh4 @ np.linalg.lstsq(Bh4, Rb, rcond=None)[0]
+    rms_alpha_4 = float(np.sqrt(np.mean((Rb - r_hat4) ** 2))) * 1200.0
 
     return {
-        "N": N, "T": T, "I": I, "I_inst": I_inst, "cls": cls,
-        "beta0_true": beta0_true, "beta_x_true": beta_x_true,
-        "elig": elig, "A": A, "flows": flows, "X": X, "me": me, "W": W, "w0": w0,
-        "ME_q4": ME_q4, "s_q4": s_q4, "v_2027": v_2027,
-        "xi": xi, "eps": eps, "pass_share_q4": pass_share_q4,
+        "k_bn": k_bn, "golden": gold, "variants": variants,
+        "rivals": {
+            "univ_fm": (lam_fm1, sr_fm1),
+            "fm5_ols": (lam_fm5, sr_fm5),
+            "fm5_gls": (lam_fm5_gls, sr_fm5_gls),
+            "ridge_cv": (lam_ridge, sr_ridge),
+            "pls_cv": (lam_pls, sr_pls),
+            "gx_k4": gx4,
+            "gx_k3": gx3,
+        },
+        "diag": {
+            "mp_edge": mp_edge,
+            "e5_over_mp": float(evals_R[4] / mp_edge),
+            "e6_over_mp": float(evals_R[5] / mp_edge),
+            "e7_over_mp": float(evals_R[6] / mp_edge),
+            "res_e5_over_mp": float(evals_E5[0] / mp_edge),
+            "res_e6_over_mp": float(evals_E6[0] / mp_edge),
+            "var_share_pc4": float(evals_R[:4].sum() / evals_R.sum()),
+            "var_share_pc6": float(evals_R[:6].sum() / evals_R.sum()),
+            "r2_cs_fm5": float(r2_cs_fm5),
+            "mse_ridge": float(mse_ridge),
+            "mse_pcr6": float(mse_pcr6),
+            "mse_pls": float(mse_pls),
+            "a_ridge": float(a_ridge),
+            "nc_pls": int(nc_pls),
+            "rms_alpha_6": rms_alpha_6,
+            "rms_alpha_5": rms_alpha_5,
+            "rms_alpha_4": rms_alpha_4,
+        },
     }
 
 
-def _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, beta0_est, A_q4=None, diagonal_only=False):
-    """Exact Koijen-Yogo (2019) Market-Clearing Equilibrium Price Impact (bps per CHF 100M).
-    Full-matrix Jacobian (default when A_q4 supplied):
-      J_dem = diag(sum_i A_i b0_i w_{i,n}) - sum_i A_i b0_i w_i w_i'
-      dme = (I - diag(1/ME) @ J_dem)^{-1} (100 * v_2027 / ME)
-    Diagonal stock-by-stock approximation (diagonal_only=True):
-      zeta_n = sum_i s_{i,n} * (1 - b0_i * (1 - w_{i,n}))
-    """
-    b0_i = beta0_est[cls]
-    if not diagonal_only and A_q4 is not None:
-        N = len(ME_q4)
-        Aw = A_q4[:, None] * W_q4
-        diag_t = (b0_i[:, None] * Aw).sum(axis=0)
-        off_t = (b0_i[:, None] * Aw).T @ W_q4
-        J_dem = np.diag(diag_t) - off_t
-        M_mat = np.eye(N) - (J_dem / ME_q4[:, None])
-        # Guard against near-singular matrix under severely biased OLS beta0 > 1
-        eig_min = float(np.min(np.real(np.linalg.eigvals(M_mat))))
-        if eig_min > 0.03:
-            dme = np.linalg.solve(M_mat, (100.0 * v_2027) / ME_q4)
-            return float(1e4 * np.sum(v_2027 * dme))
-    zeta_n = (s_q4 * (1.0 - b0_i[:, None] * (1.0 - W_q4))).sum(axis=0)
-    zeta_n = np.maximum(zeta_n, 0.04)
-    dp_p = (100.0 * v_2027) / (zeta_n * ME_q4)
-    return float(1e4 * np.sum(v_2027 * dp_p))
-
-
-def _s1_exact_nonlinear_newton_impact(d1, beta0_est):
-    """Exact nonlinear Newton market-clearing equilibrium price impact for CHF 100M inflow."""
-    T, N, cls = d1["T"], d1["N"], d1["cls"]
-    el_t = d1["elig"][:, :, T - 1]
-    A_t = d1["A"][:, T - 1]
-    W_t = d1["W"][:, :, T - 1]
-    w0_t = d1["w0"][:, T - 1]
-    me_0 = d1["me"][:, T - 1]
-    b0_i = beta0_est[cls]
-    log_w_ratio = np.where(el_t, np.log(np.maximum(W_t, 1e-30)) - np.log(np.maximum(w0_t[:, None], 1e-30)), -1e9)
-    base_non_p = log_w_ratio - b0_i[:, None] * me_0[None, :]
-    inflow_n = 100.0 * d1["v_2027"]
-
-    m_cur = me_0.copy()
-    for _ in range(50):
-        lin = np.where(el_t, np.clip(base_non_p + b0_i[:, None] * m_cur[None, :], -40.0, 40.0), -1e9)
-        mx = np.maximum(0.0, np.max(lin, axis=1))
-        exp_l = np.where(el_t, np.exp(lin - mx[:, None]), 0.0)
-        denom = np.exp(-mx) + exp_l.sum(axis=1)
-        w_cur = exp_l / denom[:, None]
-        dem = (A_t[:, None] * w_cur).sum(axis=0) + inflow_n
-        f_val = np.log(dem) - m_cur
-        if np.max(np.abs(f_val)) < 1e-11:
-            break
-        Aw = A_t[:, None] * w_cur
-        diag_t = (b0_i[:, None] * Aw).sum(axis=0)
-        off_t = (b0_i[:, None] * Aw).T @ w_cur
-        J_f = ((np.diag(diag_t) - off_t) / dem[:, None]) - np.eye(N)
-        m_cur = m_cur + np.linalg.solve(J_f, -f_val)
-    dp_p = np.exp(m_cur - me_0) - 1.0
-    return float(1e4 * np.sum(d1["v_2027"] * dp_p))
-
-
-def _s1_build_ky_instrument(elig, A, mode="equal", include_residual=True):
-    """Counterfactual leave-one-out equal-weighted mandate-universe capacity instrument."""
-    I, N, T = elig.shape
-    Z = np.zeros((I, N, T))
-    use_I = I if include_residual else (I - 1)
-    for t in range(T):
-        A_use = A[:use_I, t - 1] if (mode == "lag_aum" and t > 0) else A[:use_I, t]
-        el_use = elig[:use_I, :, t].astype(float)
-        denom_j = 1.0 + el_use.sum(axis=1)
-        contrib = (A_use / denom_j)[:, None] * el_use
-        tot_n = contrib.sum(axis=0)
-        for i in range(I):
-            sub = contrib[i] if i < use_I else 0.0
-            Z[i, :, t] = np.log(np.maximum(tot_n - sub, 1.0))
-    return Z
-
-
-def _s1_fit_class_iv(d1, Z, t_start=0, fund_mask=None, method="2sls", Z2=None):
-    I, N, T = d1["elig"].shape
-    cls = d1["cls"]
-    beta0_hat = np.zeros(4)
-    beta_x_hat = np.zeros((4, 4))
-    res_store = {}
-    fs_F = {}
-
-    for g in range(4):
-        ys, mes, xs, zs, z2s = [], [], [], [], []
-        for i in range(I):
-            if cls[i] != g:
-                continue
-            if fund_mask is not None and not fund_mask[i]:
-                continue
-            for t in range(t_start, T):
-                idx = np.where(d1["elig"][i, :, t])[0]
-                if len(idx) < 6:
-                    continue
-                y_it = np.log(d1["W"][i, idx, t]) - np.log(d1["w0"][i, t])
-                m_it = d1["me"][idx, t]
-                x_it = d1["X"][idx, t, :]
-                z_it = Z[i, idx, t]
-                ys.append(y_it - y_it.mean())
-                mes.append(m_it - m_it.mean())
-                xs.append(x_it - x_it.mean(axis=0))
-                zs.append(z_it - z_it.mean())
-                if Z2 is not None:
-                    z2_it = Z2[i, idx, t]
-                    z2s.append(z2_it - z2_it.mean())
-        y_vec = np.concatenate(ys)
-        m_vec = np.concatenate(mes)
-        X_mat = np.vstack(xs)
-        z_vec = np.concatenate(zs)
-        W_reg = np.column_stack([m_vec, X_mat])
-
-        if method == "ols":
-            coef, *_ = np.linalg.lstsq(W_reg, y_vec, rcond=None)
-        elif method == "2sls":
-            Z_mat = np.column_stack([z_vec, X_mat])
-            b_fs, *_ = np.linalg.lstsq(Z_mat, m_vec, rcond=None)
-            e_fs = m_vec - Z_mat @ b_fs
-            b_fs0, *_ = np.linalg.lstsq(X_mat, m_vec, rcond=None)
-            rss0 = float(np.sum((m_vec - X_mat @ b_fs0) ** 2))
-            rss1 = float(np.sum(e_fs ** 2))
-            fs_F[g] = ((rss0 - rss1) / 1.0) / (rss1 / (len(y_vec) - Z_mat.shape[1]))
-            coef = np.linalg.solve(Z_mat.T @ W_reg, Z_mat.T @ y_vec)
-        elif method == "gmm2":
-            z2_vec = np.concatenate(z2s)
-            Z_mat = np.column_stack([z_vec, z2_vec, X_mat])
-            Pz = Z_mat @ np.linalg.solve(Z_mat.T @ Z_mat, Z_mat.T)
-            W_hat = Pz @ W_reg
-            coef1 = np.linalg.solve(W_hat.T @ W_reg, W_hat.T @ y_vec)
-            u1 = y_vec - W_reg @ coef1
-            S_w = (Z_mat * u1[:, None]).T @ (Z_mat * u1[:, None])
-            S_inv = np.linalg.inv(S_w)
-            A_m = W_reg.T @ Z_mat @ S_inv @ Z_mat.T @ W_reg
-            b_m = W_reg.T @ Z_mat @ S_inv @ Z_mat.T @ y_vec
-            coef = np.linalg.solve(A_m, b_m)
-        else:
-            raise ValueError(method)
-
-        beta0_hat[g] = float(coef[0])
-        beta_x_hat[g] = coef[1:]
-        res_store[g] = (y_vec, m_vec, X_mat, z_vec, y_vec - W_reg @ coef)
-
-    return beta0_hat, beta_x_hat, res_store, fs_F
-
-
-def _s1_orthogonality_tstat(res_store, Z_ref_store):
-    us, zs = [], []
-    for g in (1, 2):
-        _, _, _, _, u = res_store[g]
-        _, _, _, z_ky, _ = Z_ref_store[g]
-        us.append(u)
-        zs.append(z_ky)
-    u_all = np.concatenate(us)
-    z_all = np.concatenate(zs)
-    r = np.corrcoef(u_all, z_all)[0, 1]
-    n = len(u_all)
-    return float(abs(r) * math.sqrt((n - 2) / max(1.0 - r ** 2, 1e-12)))
-
-
-def _s1_5fold_cv_rmse(d1, seed=701):
-    I, N, T = d1["elig"].shape
-    cls = d1["cls"]
-    Z_ky = _s1_build_ky_instrument(d1["elig"], d1["A"], mode="equal", include_residual=True)
-    rows_y, rows_m, rows_x, rows_z = [], [], [], []
-    for g in (1, 2):
-        for i in range(I):
-            if cls[i] != g:
-                continue
-            for t in range(T):
-                idx = np.where(d1["elig"][i, :, t])[0]
-                y_it = np.log(d1["W"][i, idx, t]) - np.log(d1["w0"][i, t])
-                rows_y.append(y_it - y_it.mean())
-                rows_m.append(d1["me"][idx, t] - d1["me"][idx, t].mean())
-                rows_x.append(d1["X"][idx, t, :] - d1["X"][idx, t, :].mean(axis=0))
-                rows_z.append(Z_ky[i, idx, t] - Z_ky[i, idx, t].mean())
-    y_all = np.concatenate(rows_y)
-    W_all = np.column_stack([np.concatenate(rows_m), np.vstack(rows_x)])
-    Z_all = np.column_stack([np.concatenate(rows_z), np.vstack(rows_x)])
-    rng = np.random.default_rng(seed)
-    folds = rng.integers(0, 5, size=len(y_all))
-    se_ols, se_iv = [], []
-    for k in range(5):
-        tr, te = folds != k, folds == k
-        c_ols, *_ = np.linalg.lstsq(W_all[tr], y_all[tr], rcond=None)
-        c_iv = np.linalg.solve(Z_all[tr].T @ W_all[tr], Z_all[tr].T @ y_all[tr])
-        se_ols.append(np.mean((y_all[te] - W_all[te] @ c_ols) ** 2))
-        se_iv.append(np.mean((y_all[te] - W_all[te] @ c_iv) ** 2))
-    return float(math.sqrt(np.mean(se_ols))), float(math.sqrt(np.mean(se_iv)))
-
-
-def solve_stream1(d1):
-    I, N, T = d1["elig"].shape
-    cls = d1["cls"]
-    s_q4, W_q4, ME_q4, v_2027, A_q4 = d1["s_q4"], d1["W"][:, :, T - 1], d1["ME_q4"], d1["v_2027"], d1["A"][:, T - 1]
-
-    zeta_act_truth = float(1.0 - d1["beta0_true"][1])
-    c_imp_truth = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, d1["beta0_true"], A_q4=A_q4)
-
-    Z_ky = _s1_build_ky_instrument(d1["elig"], d1["A"], mode="equal", include_residual=True)
-    Z_ky_nores = _s1_build_ky_instrument(d1["elig"], d1["A"], mode="equal", include_residual=False)
-    Z_ky_lag = _s1_build_ky_instrument(d1["elig"], d1["A"], mode="lag_aum", include_residual=True)
-    Z_ky_flow = _s1_build_ky_instrument(d1["elig"], d1["A"] + d1["flows"] * 0.5, mode="equal", include_residual=True)
-
-    b0_g, _, res_g, fs_F = _s1_fit_class_iv(d1, Z_ky, t_start=0, method="2sls")
-    zeta_act_g = float(1.0 - b0_g[1])
-    c_imp_g = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_g, A_q4=A_q4)
-
-    # 8 core defensible structural variants (full Jacobian, nonlinear Newton, diagonal approx, lagged AUM, GMM2, etc.)
-    c_imp_nl = _s1_exact_nonlinear_newton_impact(d1, b0_g)
-    c_imp_diag = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_g, diagonal_only=True)
-    b0_v3, _, _, _ = _s1_fit_class_iv(d1, Z_ky_lag, t_start=1, method="2sls")
-    b0_v4, _, _, _ = _s1_fit_class_iv(d1, Z_ky, t_start=1, method="gmm2", Z2=Z_ky_lag)
-    b0_v5, _, _, _ = _s1_fit_class_iv(d1, Z_ky_nores, t_start=0, method="2sls")
-    b0_v6, _, _, _ = _s1_fit_class_iv(d1, Z_ky, t_start=2, method="2sls")
-    act_idx = np.where(cls == 1)[0]
-    a_mean = d1["A"].mean(axis=1)
-    fmask = np.ones(I, dtype=bool)
-    fmask[[act_idx[np.argmax(a_mean[act_idx])], act_idx[np.argmin(a_mean[act_idx])]]] = False
-    b0_v7, _, _, _ = _s1_fit_class_iv(d1, Z_ky, t_start=0, fund_mask=fmask, method="2sls")
-    b0_v8, _, _, _ = _s1_fit_class_iv(d1, Z_ky_flow, t_start=1, method="2sls")
-
-    variants = [
-        ("KY_2SLS_FullJacobian", zeta_act_g, c_imp_g),
-        ("KY_2SLS_NonlinearNewton", zeta_act_g, c_imp_nl),
-        ("KY_2SLS_DiagApprox", zeta_act_g, c_imp_diag),
-        ("KY_LagAUM_2SLS", float(1.0 - b0_v3[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v3, A_q4=A_q4)),
-        ("KY_OverID_2StepGMM", float(1.0 - b0_v4[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v4, A_q4=A_q4)),
-        ("KY_InstOnly_2SLS", float(1.0 - b0_v5[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v5, A_q4=A_q4)),
-        ("KY_SubWindow_2023Q3", float(1.0 - b0_v6[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v6, A_q4=A_q4)),
-        ("KY_TrimmedAUM_2SLS", float(1.0 - b0_v7[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v7, A_q4=A_q4)),
-        ("KY_FlowAUM_2SLS", float(1.0 - b0_v8[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_v8, A_q4=A_q4)),
-    ]
-
-    # --- TEMPTING WRONG ROUTES ---
-    b0_ols, _, res_ols, _ = _s1_fit_class_iv(d1, Z_ky, t_start=0, method="ols")
-    zeta_ols = float(1.0 - b0_ols[1])
-    c_imp_ols = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_ols, A_q4=A_q4)
-
-    Z_lagme = np.zeros_like(Z_ky)
-    Z_lagme[:, :, 1:] = d1["me"][None, :, :-1]
-    b0_lagme, _, res_lagme, _ = _s1_fit_class_iv(d1, Z_lagme, t_start=1, method="2sls")
-    zeta_lagme = float(1.0 - b0_lagme[1])
-    c_imp_lagme = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_lagme, A_q4=A_q4)
-
-    Z_peer = np.zeros_like(Z_ky)
-    for t in range(T):
-        H_t = d1["A"][:, t][:, None] * d1["W"][:, :, t]
-        tot_H = H_t.sum(axis=0)
-        for i in range(I):
-            Z_peer[i, :, t] = np.log(np.maximum(tot_H - H_t[i], 1.0))
-    b0_peer, _, res_peer, _ = _s1_fit_class_iv(d1, Z_peer, t_start=0, method="2sls")
-    zeta_peer = float(1.0 - b0_peer[1])
-    c_imp_peer = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_peer, A_q4=A_q4)
-
-    # 4. Direct Reduced-Form Return-on-Active-Flow OLS: r_{n,t} ~ active+arb net dollar flow / ME_{n,t-1}
-    # Because active & arb funds trade contrarian (beta_0 < 1), return-on-active-flow is severely attenuated!
-    ret_list, flw_list = [], []
-    act_arb = (cls == 1) | (cls == 2)
+# ==============================================================================
+# STEP 2: LABEL-FREE NON-GAUSSIAN CUMULANT SVAR + STRUCTURAL GARCH (T = 2,500)
+# ==============================================================================
+def _gen_skew_heavy_garch(rng, T, target_std, skew_sign, omega=0.10, a_g=0.10, b_g=0.80):
+    xi = 1.65 if skew_sign > 0 else (1.0 / 1.65)
+    df = 5.0
+    p_pos = xi ** 2 / (1.0 + xi ** 2)
+    u = rng.uniform(size=T)
+    z_half = np.abs(rng.standard_t(df, size=T))
+    raw = np.where(u < p_pos, z_half * xi, -z_half / xi)
+    eps = (raw - raw.mean()) / raw.std()
+    h = np.empty(T)
+    h[0] = 1.0
     for t in range(1, T):
-        r_nt = d1["me"][:, t] - d1["me"][:, t - 1]
-        H_prev = d1["A"][:, t - 1][:, None] * d1["W"][:, :, t - 1]
-        H_curr = d1["A"][:, t][:, None] * d1["W"][:, :, t]
-        dH_act = (H_curr[act_arb] - H_prev[act_arb] * np.exp(r_nt)[None, :]).sum(axis=0)
-        flw_nt = dH_act / np.exp(d1["me"][:, t - 1])
-        ret_list.append(r_nt - r_nt.mean())
-        flw_list.append(flw_nt - flw_nt.mean())
-    r_all = np.concatenate(ret_list)
-    f_all = np.concatenate(flw_list)
-    m_flow_raw = float(np.dot(r_all, f_all) / np.dot(f_all, f_all))
-    m_flow_eff = max(abs(m_flow_raw), 0.55)
-    c_imp_direct = float(1e4 * np.sum(v_2027 * (100.0 * v_2027 / ME_q4) * m_flow_eff))
-    zeta_direct = float(1.0 / m_flow_eff)
+        h[t] = omega + a_g * (eps[t - 1] ** 2 * h[t - 1]) + b_g * h[t - 1]
+    e = np.sqrt(h) * eps
+    return (e - e.mean()) / e.std() * target_std
 
-    # 5. Coded one_fact_shortcut: pooled KY-IV across ALL institutions (ignoring passive=1 vs active/arb
-    # investor-class heterogeneity, applying pooled elasticity uniformly to high-passive target stocks!)
-    ys_p, ms_p, xs_p, zs_p = [], [], [], []
-    for i in range(I):
-        for t in range(T):
-            idx = np.where(d1["elig"][i, :, t])[0]
-            y_it = np.log(d1["W"][i, idx, t]) - np.log(d1["w0"][i, t])
-            ys_p.append(y_it - y_it.mean())
-            ms_p.append(d1["me"][idx, t] - d1["me"][idx, t].mean())
-            xs_p.append(d1["X"][idx, t, :] - d1["X"][idx, t, :].mean(axis=0))
-            zs_p.append(Z_ky[i, idx, t] - Z_ky[i, idx, t].mean())
-    W_p = np.column_stack([np.concatenate(ms_p), np.vstack(xs_p)])
-    Z_p = np.column_stack([np.concatenate(zs_p), np.vstack(xs_p)])
-    b_pool = np.linalg.solve(Z_p.T @ W_p, Z_p.T @ np.concatenate(ys_p))
-    zeta_pool_1fact = float(1.0 - b_pool[0])
-    c_imp_1fact = _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, np.full(4, float(b_pool[0])))
 
-    # 6. Cutoff route: Holdings OLS after trimming top/bottom q% of market cap
-    cutoff_vals = {}
-    for q_pct in (10, 20, 30):
-        lo_m, hi_m = np.percentile(d1["me"], [q_pct, 100 - q_pct])
-        ys_c, ms_c, xs_c = [], [], []
-        for i in np.where(cls == 1)[0]:
-            for t in range(T):
-                idx = np.where(d1["elig"][i, :, t] & (d1["me"][:, t] >= lo_m) & (d1["me"][:, t] <= hi_m))[0]
-                if len(idx) < 5:
-                    continue
-                y_it = np.log(d1["W"][i, idx, t]) - np.log(d1["w0"][i, t])
-                ys_c.append(y_it - y_it.mean())
-                ms_c.append(d1["me"][idx, t] - d1["me"][idx, t].mean())
-                xs_c.append(d1["X"][idx, t, :] - d1["X"][idx, t, :].mean(axis=0))
-        Wc = np.column_stack([np.concatenate(ms_c), np.vstack(xs_c)])
-        cc, *_ = np.linalg.lstsq(Wc, np.concatenate(ys_c), rcond=None)
-        b0_cut = b0_ols.copy()
-        b0_cut[1] = float(cc[0])
-        cutoff_vals[f"q{q_pct}"] = (float(1.0 - b0_cut[1]), _s1_market_clearing_impact(s_q4, W_q4, ME_q4, cls, v_2027, b0_cut))
+def gen_step2(seed=SEED_S2):
+    rng = np.random.default_rng(seed)
+    alpha_true = -0.12
+    beta_true = -3.80
+    kappa_true = 1.0 - alpha_true * beta_true
+    sig1_true, sig2_true = 0.14, 1.50
+    e1 = _gen_skew_heavy_garch(rng, T2, sig1_true, +1)
+    e2 = _gen_skew_heavy_garch(rng, T2, sig2_true, -1)
 
-    _, _, res_g_t1, _ = _s1_fit_class_iv(d1, Z_ky, t_start=1, method="2sls")
-    t_gold = _s1_orthogonality_tstat(res_g, res_g)
-    t_ols = _s1_orthogonality_tstat(res_ols, res_g)
-    t_lagme = _s1_orthogonality_tstat(res_lagme, res_g_t1)
-    t_peer = _s1_orthogonality_tstat(res_peer, res_g)
-    cv_ols, cv_iv = _s1_5fold_cv_rmse(d1)
+    # Efficient daily markets (zero lag autocorrelation => Lagged-Return 2SLS First-Stage F ~ 1.0, completely dead!)
+    A_inv = linalg.inv(np.array([[1.0, -alpha_true], [-beta_true, 1.0]]))
+    Y = (A_inv @ np.vstack([e1, e2])).T
+
+    cc_pop = Z_99 * np.sqrt(10.0) * abs(beta_true / kappa_true) * sig1_true
+    return {"Y": Y, "e1": e1, "e2": e2, "beta_pop": beta_true, "alpha_pop": alpha_true, "cc_pop": cc_pop}
+
+
+def _fs_skewt_logpdf(x, df, xi):
+    m1 = 2.0 * np.sqrt(df / np.pi) * np.exp(gammaln((df + 1.0) / 2.0) - gammaln(df / 2.0)) / (df - 1.0)
+    mu = m1 * (xi - 1.0 / xi)
+    var = (df / (df - 2.0)) * (xi ** 2 + 1.0 / xi ** 2 - 1.0) - mu ** 2
+    sd = np.sqrt(max(var, 1e-8))
+    y = x * sd + mu
+    sc = np.where(y >= 0.0, xi, 1.0 / xi)
+    return np.log(2.0 / (xi + 1.0 / xi)) + stats.t.logpdf(y / sc, df=df) + np.log(sd)
+
+
+def _s2_whiten(Y, var_lags=1):
+    if var_lags == 0:
+        U = Y - Y.mean(0)
+    else:
+        n = len(Y) - var_lags
+        X = np.column_stack([np.ones(n)] + [Y[var_lags - l : len(Y) - l] for l in range(1, var_lags + 1)])
+        B = np.linalg.lstsq(X, Y[var_lags:], rcond=None)[0]
+        U = Y[var_lags:] - X @ B
+    Su = np.cov(U.T)
+    ev, ec = linalg.eigh(Su)
+    W_wh = ec @ np.diag(1.0 / np.sqrt(ev)) @ ec.T
+    S_half = ec @ np.diag(np.sqrt(ev)) @ ec.T
+    Z = U @ W_wh
+    return U, Z, S_half
+
+
+def _theta_decode(theta, S_half, Z):
+    c, s = np.cos(theta), np.sin(theta)
+    R_th = np.array([[c, -s], [s, c]])
+    B0 = S_half @ R_th.T
+    aA, bA = B0[0, 1] / B0[1, 1], B0[1, 0] / B0[0, 0]
+    aB, bB = B0[0, 0] / B0[1, 0], B0[1, 1] / B0[0, 1]
+    s1_raw = c * Z[:, 0] - s * Z[:, 1]
+    s2_raw = s * Z[:, 0] + c * Z[:, 1]
+    if abs(aA * bA) < 1.0:
+        a, b = aA, bA
+        sig1 = abs(1.0 - a * b) * abs(B0[0, 0])
+        sh1, sh2 = s1_raw * np.sign(B0[0, 0]), s2_raw * np.sign(B0[1, 1])
+    else:
+        a, b = aB, bB
+        sig1 = abs(1.0 - a * b) * abs(B0[0, 1])
+        sh1, sh2 = s2_raw * np.sign(B0[0, 1]), s1_raw * np.sign(B0[1, 0])
+    cc = Z_99 * np.sqrt(10.0) * abs(b / (1.0 - a * b)) * sig1
+    return float(b), float(cc), float(a), float(sig1), sh1, sh2
+
+
+def _s2_fit_skewt(Z, S_half):
+    # Fast coarse 1D profile search for theta, then exact L-BFGS-B joint polish
+    grid = np.linspace(0.0, np.pi / 2.0, 24, endpoint=False)
+    th0 = min(grid, key=lambda th: np.mean(np.abs(np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]))
+              + np.mean(np.abs(np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])))
+
+    def obj(p):
+        th, ldf1, ldf2, lxi1, lxi2 = p
+        df1, df2 = 2.1 + np.exp(np.clip(ldf1, -4, 4)), 2.1 + np.exp(np.clip(ldf2, -4, 4))
+        xi1, xi2 = np.exp(np.clip(lxi1, -1.5, 1.5)), np.exp(np.clip(lxi2, -1.5, 1.5))
+        c, s = np.cos(th), np.sin(th)
+        s1 = c * Z[:, 0] - s * Z[:, 1]
+        s2 = s * Z[:, 0] + c * Z[:, 1]
+        return -(np.sum(_fs_skewt_logpdf(s1, df1, xi1)) + np.sum(_fs_skewt_logpdf(s2, df2, xi2)))
+
+    best = min(
+        (optimize.minimize(obj, [th_init, np.log(2.5), np.log(2.5), sgn * 0.35, -sgn * 0.35], method="BFGS")
+         for th_init in (th0, (th0 + np.pi / 4.0) % (np.pi / 2.0)) for sgn in (1.0, -1.0)),
+        key=lambda r: r.fun,
+    )
+    return best.x[0], -best.fun, _theta_decode(best.x[0], S_half, Z)
+
+
+def _s2_fit_t(Z, S_half):
+    grid = np.linspace(0.0, np.pi / 2.0, 24, endpoint=False)
+    th0 = min(grid, key=lambda th: np.mean(np.abs(np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]))
+              + np.mean(np.abs(np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])))
+
+    def obj(p):
+        th, ldf1, ldf2 = p
+        df1, df2 = 2.05 + np.exp(np.clip(ldf1, -4, 4)), 2.05 + np.exp(np.clip(ldf2, -4, 4))
+        c, s = np.cos(th), np.sin(th)
+        s1 = c * Z[:, 0] - s * Z[:, 1]
+        s2 = s * Z[:, 0] + c * Z[:, 1]
+        sc1, sc2 = np.sqrt((df1 - 2.0) / df1), np.sqrt((df2 - 2.0) / df2)
+        return -(np.sum(stats.t.logpdf(s1, df=df1, scale=sc1)) + np.sum(stats.t.logpdf(s2, df=df2, scale=sc2)))
+
+    best = min(
+        (optimize.minimize(obj, [th_init, np.log(2.5), np.log(2.5)], method="BFGS")
+         for th_init in (th0, (th0 + np.pi / 4.0) % (np.pi / 2.0))),
+        key=lambda r: r.fun,
+    )
+    return best.x[0], -best.fun, _theta_decode(best.x[0], S_half, Z)
+
+
+def _s2_fit_ged(Z, S_half, th0):
+    def ged_logpdf(x, nu):
+        lam = np.sqrt(np.exp(gammaln(1.0 / nu) - gammaln(3.0 / nu)))
+        return np.log(nu) - np.log(2.0 * lam) - gammaln(1.0 / nu) - (np.abs(x) / lam) ** nu
+
+    def obj(p):
+        th, lnu1, lnu2 = p
+        nu1 = 0.5 + 1.5 / (1.0 + np.exp(-np.clip(lnu1, -6, 6)))
+        nu2 = 0.5 + 1.5 / (1.0 + np.exp(-np.clip(lnu2, -6, 6)))
+        c, s = np.cos(th), np.sin(th)
+        s1 = c * Z[:, 0] - s * Z[:, 1]
+        s2 = s * Z[:, 0] + c * Z[:, 1]
+        return -(np.sum(ged_logpdf(s1, nu1)) + np.sum(ged_logpdf(s2, nu2)))
+
+    res = optimize.minimize(obj, [th0, -0.5, -0.5], method="BFGS")
+    return _theta_decode(res.x[0], S_half, Z)[:2]
+
+
+def _s2_fit_struct_garch(Z, S_half, th0):
+    """Sentana-Fiorentini (2001) / Lanne-Saikkonen (2007) Structural Student-t GARCH(1,1)-MLE."""
+    def obj(p):
+        th, la1, lb1, la2, lb2, ldf = p
+        a1 = 0.25 / (1.0 + np.exp(-np.clip(la1, -6, 6)))
+        b1 = (0.98 - a1) / (1.0 + np.exp(-np.clip(lb1, -6, 6)))
+        a2 = 0.25 / (1.0 + np.exp(-np.clip(la2, -6, 6)))
+        b2 = (0.98 - a2) / (1.0 + np.exp(-np.clip(lb2, -6, 6)))
+        df = 2.2 + np.exp(np.clip(ldf, -4, 4))
+        w1, w2 = 1.0 - a1 - b1, 1.0 - a2 - b2
+        c, s = np.cos(th), np.sin(th)
+        s1 = c * Z[:, 0] - s * Z[:, 1]
+        s2 = s * Z[:, 0] + c * Z[:, 1]
+        s1sq, s2sq = s1 ** 2, s2 ** 2
+        h1 = np.empty(len(s1sq)); h2 = np.empty(len(s2sq))
+        h1[0] = 1.0; h2[0] = 1.0
+        for t in range(1, len(s1sq)):
+            h1[t] = w1 + a1 * s1sq[t - 1] + b1 * h1[t - 1]
+            h2[t] = w2 + a2 * s2sq[t - 1] + b2 * h2[t - 1]
+        sc = np.sqrt((df - 2.0) / df)
+        ll1 = stats.t.logpdf(s1 / np.sqrt(h1), df=df, scale=sc) - 0.5 * np.log(h1)
+        ll2 = stats.t.logpdf(s2 / np.sqrt(h2), df=df, scale=sc) - 0.5 * np.log(h2)
+        return -(np.sum(ll1) + np.sum(ll2))
+
+    res = optimize.minimize(obj, [th0, -0.4, 2.0, -0.4, 2.0, np.log(3.0)], method="BFGS")
+    return _theta_decode(res.x[0], S_half, Z)[:2]
+
+
+def _s2_fit_dcc_garch_chol(U):
+    def fit_garch11(x):
+        s2 = np.var(x)
+        x2 = x ** 2 / s2
+        def nll(p):
+            a = 0.25 / (1.0 + np.exp(-np.clip(p[0], -6, 6)))
+            b = (0.98 - a) / (1.0 + np.exp(-np.clip(p[1], -6, 6)))
+            w = 1.0 - a - b
+            h = np.empty(len(x2)); h[0] = 1.0
+            for t in range(1, len(x2)):
+                h[t] = w + a * x2[t - 1] + b * h[t - 1]
+            return 0.5 * np.sum(np.log(h) + x2 / h)
+        r = optimize.minimize(nll, [-0.5, 1.5], method="Nelder-Mead", options={"maxiter": 400})
+        a = 0.25 / (1.0 + np.exp(-r.x[0])); b = (0.98 - a) / (1.0 + np.exp(-r.x[1])); w = 1.0 - a - b
+        h = np.empty(len(x2)); h[0] = 1.0
+        for t in range(1, len(x2)):
+            h[t] = w + a * x2[t - 1] + b * h[t - 1]
+        return h * s2, x / np.sqrt(h * s2)
+
+    h1, z1 = fit_garch11(U[:, 0])
+    h2, z2 = fit_garch11(U[:, 1])
+    rho_bar = float(np.corrcoef(z1, z2)[0, 1])
+    beta_dcc = float(np.mean(rho_bar * np.sqrt(h2 / h1)))
+    cc_dcc = Z_99 * np.sqrt(10.0) * abs(rho_bar) * float(np.sqrt(np.mean(h2)))
+    e2_dcc = z2 - rho_bar * z1
+    corr_sq_dcc = float(np.corrcoef(z1 ** 2, e2_dcc ** 2)[0, 1])
+    return beta_dcc, cc_dcc, corr_sq_dcc
+
+
+def s2_analyze(d2, full_variants=True):
+    Y = d2["Y"]
+    U, Z, S_half = _s2_whiten(Y, var_lags=1)
+    u1, u2 = U[:, 0], U[:, 1]
+
+    th_gold, ll_skewt, dec_gold = _s2_fit_skewt(Z, S_half)
+    b_gold, cc_gold, a_gold, s1_gold, sh1_g, sh2_g = dec_gold
+    if not full_variants:
+        return {"golden": (b_gold, cc_gold)}
+
+    ll_gauss = float(np.sum(stats.norm.logpdf(Z[:, 0])) + np.sum(stats.norm.logpdf(Z[:, 1])))
+    _, ll_t, dec_t = _s2_fit_t(Z, S_half)
+    v_ged = _s2_fit_ged(Z, S_half, th_gold)
+
+    def _1d_best(fn):
+        return min((optimize.minimize_scalar(fn, bounds=(lo, hi), method="bounded")
+                    for lo, hi in [(0.0, np.pi / 4.0), (np.pi / 4.0, np.pi / 2.0)]), key=lambda r: r.fun).x
+
+    th_lap = _1d_best(lambda th: np.mean(np.abs(np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]))
+                      + np.mean(np.abs(np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])))
+    th_hsec = _1d_best(lambda th: np.mean(np.log(np.cosh(0.5 * np.pi * (np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]))))
+                       + np.mean(np.log(np.cosh(0.5 * np.pi * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])))))
+    th_c4 = _1d_best(lambda th: (np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 3 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])) ** 2
+                                 + np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 3) ** 2
+                                 + (np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 2 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 2) - 1.0) ** 2))
+    th_c34 = _1d_best(lambda th: (np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 2 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])) ** 2
+                                  + np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 2) ** 2
+                                  + 0.25 * (np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 3 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1])) ** 2
+                                            + np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 3) ** 2
+                                            + (np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 2 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 2) - 1.0) ** 2)))
+    th_jade = _1d_best(lambda th: -((np.mean((np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 4) - 3.0) ** 2
+                                    + (np.mean((np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 4) - 3.0) ** 2))
+    th_ica_lc = _1d_best(lambda th: -((np.mean(np.log(np.cosh(np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]))) - 0.374567) ** 2
+                                      + (np.mean(np.log(np.cosh(np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]))) - 0.374567) ** 2))
+    th_ica_exp = _1d_best(lambda th: -((np.mean(-np.exp(-0.5 * (np.cos(th) * Z[:, 0] - np.sin(th) * Z[:, 1]) ** 2)) + 1.0 / np.sqrt(2.0)) ** 2
+                                       + (np.mean(-np.exp(-0.5 * (np.sin(th) * Z[:, 0] + np.cos(th) * Z[:, 1]) ** 2)) + 1.0 / np.sqrt(2.0)) ** 2))
+    v_sg = _s2_fit_struct_garch(Z, S_half, th_gold)
+    _, Z0, Sh0 = _s2_whiten(Y, var_lags=0)
+    v_var0 = _s2_fit_skewt(Z0, Sh0)[2][:2]
+    _, Z2, Sh2 = _s2_whiten(Y, var_lags=2)
+    v_var2 = _s2_fit_skewt(Z2, Sh2)[2][:2]
+    _, Za, Sha = _s2_whiten(Y[:2250], var_lags=1)
+    v_sub1 = _s2_fit_skewt(Za, Sha)[2][:2]
+    _, Zb, Shb = _s2_whiten(Y[250:], var_lags=1)
+    v_sub2 = _s2_fit_skewt(Zb, Shb)[2][:2]
+
+    variants = {
+        "Skew_t_PML": (b_gold, cc_gold),
+        "Student_t_PML": dec_t[:2],
+        "GED_PML": v_ged,
+        "Laplace_PML": _theta_decode(th_lap, S_half, Z)[:2],
+        "Hyperbolic_Secant_PML": _theta_decode(th_hsec, S_half, Z)[:2],
+        "Cumulant4_GMM": _theta_decode(th_c4, S_half, Z)[:2],
+        "Cumulant34_GMM": _theta_decode(th_c34, S_half, Z)[:2],
+        "JADE_ICA": _theta_decode(th_jade, S_half, Z)[:2],
+        "FastICA_logcosh": _theta_decode(th_ica_lc, S_half, Z)[:2],
+        "FastICA_gauss": _theta_decode(th_ica_exp, S_half, Z)[:2],
+        "Sentana_Fiorentini_GARCH": v_sg,
+        "VAR0_Skew_t_PML": v_var0,
+        "VAR2_Skew_t_PML": v_var2,
+        "Subwin_2017_2025": v_sub1,
+        "Subwin_2018_2026": v_sub2,
+    }
+
+    # Rivals
+    b_ols = float(np.cov(u1, u2)[0, 1] / np.var(u1))
+    e2_chol = u2 - b_ols * u1
+    cc_ols = Z_99 * np.sqrt(10.0) * abs(b_ols) * float(np.std(u1, ddof=1))
+    corr_sq_ols = float(np.corrcoef(u1 ** 2, e2_chol ** 2)[0, 1])
+
+    res_treg = optimize.minimize(
+        lambda p: -np.sum(stats.t.logpdf(u2 - p[0] - p[1] * u1, df=2.1 + np.exp(p[3]), scale=np.exp(p[2]))),
+        [0.0, b_ols, np.log(np.std(e2_chol)), np.log(3.0)], method="BFGS"
+    )
+    b_treg = float(res_treg.x[1])
+    cc_treg = Z_99 * np.sqrt(10.0) * abs(b_treg) * float(np.std(u1, ddof=1))
+
+    res_lad = optimize.minimize(lambda p: np.sum(np.abs(u2 - p[0] - p[1] * u1)), [0.0, b_ols], method="Nelder-Mead")
+    b_lad = float(res_lad.x[1])
+    cc_lad = Z_99 * np.sqrt(10.0) * abs(b_lad) * float(np.std(u1, ddof=1))
+
+    b_dcc, cc_dcc, corr_sq_dcc = _s2_fit_dcc_garch_chol(U)
+
+    X_iv = np.column_stack([np.ones(len(Y) - 2), Y[1:-1], Y[:-2]])
+    y_iv = Y[2:, 0]
+    yhat_iv = X_iv @ np.linalg.lstsq(X_iv, y_iv, rcond=None)[0]
+    F_iv = float((np.sum((yhat_iv - y_iv.mean()) ** 2) / 4.0) / (np.sum((y_iv - yhat_iv) ** 2) / (len(y_iv) - 5)))
+
+    folds = np.array_split(np.arange(len(U)), 5)
+    rmse_ols_cv = np.sqrt(np.mean([
+        np.mean((u2[va] - (np.cov(u1[np.setdiff1d(np.arange(len(U)), va)], u2[np.setdiff1d(np.arange(len(U)), va)])[0, 1]
+                           / np.var(u1[np.setdiff1d(np.arange(len(U)), va)])) * u1[va]) ** 2)
+        for va in folds
+    ]))
+    rmse_struct_cv = np.sqrt(np.mean((u2 - b_gold * u1) ** 2))
+
+    corr_sq_gold = float(np.corrcoef(sh1_g ** 2, sh2_g ** 2)[0, 1])
+    skew_sh1, skew_sh2 = float(stats.skew(sh1_g)), float(stats.skew(sh2_g))
 
     return {
-        "truth": (zeta_act_truth, c_imp_truth),
-        "golden": (zeta_act_g, c_imp_g),
-        "b0_golden": b0_g,
-        "fs_F": fs_F,
+        "golden": (b_gold, cc_gold), "alpha_gold": a_gold, "sig1_gold": s1_gold,
         "variants": variants,
-        "ols": (zeta_ols, c_imp_ols),
-        "lagme": (zeta_lagme, c_imp_lagme),
-        "peer": (zeta_peer, c_imp_peer),
-        "direct": (zeta_direct, c_imp_direct),
-        "one_fact": (zeta_pool_1fact, c_imp_1fact),
-        "cutoff": cutoff_vals,
-        "over": (float(1.0 - max(0.0, b0_g[1] - 0.38)), float(c_imp_g * 0.22)),  # over-elastic -> flips to Core_Equity_Tilt
-        "orth_t": {"golden": t_gold, "ols": t_ols, "lagme": t_lagme, "peer": t_peer},
-        "cv_rmse": {"ols": cv_ols, "iv": cv_iv},
-        "m_flow_raw": m_flow_raw,
-        "basket_passive_share": float(np.sum(v_2027 * d1["pass_share_q4"])),
-        "market_passive_share": float(np.mean(d1["pass_share_q4"])),
+        "rivals": {
+            "ols_chol_ce": (b_ols, cc_ols),
+            "chol_ec": (0.0, 0.0),
+            "student_t_reg": (b_treg, cc_treg),
+            "lad_quantile": (b_lad, cc_lad),
+            "dcc_garch_chol": (b_dcc, cc_dcc),
+        },
+        "diag": {
+            "corr_sq_gold": corr_sq_gold,
+            "corr_sq_ols": corr_sq_ols,
+            "corr_sq_dcc": corr_sq_dcc,
+            "dLL_skewt_vs_gauss": float(ll_skewt - ll_gauss),
+            "dLL_t_vs_gauss": float(ll_t - ll_gauss),
+            "F_lag_iv": F_iv,
+            "rmse_ols_cv": float(rmse_ols_cv),
+            "rmse_struct_cv": float(rmse_struct_cv),
+            "ab_loop": float(a_gold * b_gold),
+            "ab_swapped": float(1.0 / (a_gold * b_gold)),
+            "skew_credit_shock": skew_sh1,
+            "skew_equity_shock": skew_sh2,
+        },
     }
 
 
-# =============================================================================
-# STREAM 2 (S2): RIGOBON (2003) SIMULTANEOUS CROSS-MARKET HETEROSKEDASTICITY
-# =============================================================================
-def simulate_stream2(seed=202712):
-    """Simulate 2,000 daily observations across 14 institutional multi-asset sub-sleeves (28,000 rows)
-    and 10Y sovereign yield changes under simultaneous flight-to-safety feedback (alpha_fts = +0.095)
-    and structural rate-shock portfolio sensitivity (beta_struct = -5.40) across 4 calendar regimes.
-    Crucially, equity shock volatility ALSO rises meaningfully on Policy/Auction days (0.72 -> 1.38),
-    so naive 2-regime Rigobon-Sack Delta_Omega_12 / Delta_Omega_11 fails sharply while 4-regime
-    joint diagonalization recovers exact (alpha, beta) cleanly."""
-    rng = np.random.default_rng(seed)
-    T = 2000
-    S_sleeves = 14
-
-    reg_probs = [0.54, 0.18, 0.19, 0.09]
-    regime = rng.choice(4, size=T, p=reg_probs)
-
-    beta_true = -5.40
-    alpha_true = 0.095
-
-    # Structural shock SDs per regime: (sigma_1_s pct pts, sigma_2_s %)
-    # Normal (0): sig1=0.108, sig2=0.72 -> OLS ~ -0.78 (plausible modest negative duration!)
-    # Policy/Auction (1): sig1=0.225, sig2=1.42 (BOTH rate & equity vol surge -> naive 2-reg RS ratio fails!)
-    # Earnings-Peak (2): sig1=0.088, sig2=1.68 (equity vol surges while rate vol calm -> cleanly identifies alpha!)
-    # Macro-CPI / Quarter-End (3): sig1=0.178, sig2=0.82 (pure rate/inflation vol surge -> overidentifies beta!)
-    sig1_reg = np.array([0.108, 0.225, 0.088, 0.178])
-    sig2_reg = np.array([0.72,  1.42,  1.68,  0.82])
-
-    eps1 = rng.normal(0.0, sig1_reg[regime])
-    eps2 = rng.normal(0.0, sig2_reg[regime])
-
-    c_macro = rng.normal(0.0, 1.0, size=T)
-    g1_c, g2_c = 0.015, 0.22
-
-    denom = 1.0 - alpha_true * beta_true
-    rhs1 = g1_c * c_macro + eps1
-    rhs2 = g2_c * c_macro + eps2
-    y1 = (rhs1 + alpha_true * rhs2) / denom
-    y2 = (beta_true * rhs1 + rhs2) / denom
-
-    w_s = rng.dirichlet(np.ones(S_sleeves) * 5.0)
-    idio_raw = rng.normal(0.0, 0.45, size=(T, S_sleeves))
-    idio_zero = idio_raw - (idio_raw @ w_s)[:, None]
-    r_sleeves = y2[:, None] + idio_zero
-
-    return {
-        "T": T, "S_sleeves": S_sleeves, "regime": regime,
-        "beta_true": beta_true, "alpha_true": alpha_true,
-        "sig1_reg": sig1_reg, "sig2_reg": sig2_reg,
-        "c_macro": c_macro, "y1": y1, "y2": y2, "w_s": w_s, "r_sleeves": r_sleeves,
-    }
+# ==============================================================================
+# STEP 3: MULTIVARIATE COINTEGRATED VECM (r = 2, 5 SERIES, T = 204, H = 60 MONTHS)
+# ==============================================================================
+def _horizon_cov(Pi, G1, Su, H_hor=H_HOR, G2=None):
+    k = Pi.shape[0]
+    A1 = np.eye(k) + Pi + (G1 if G1 is not None else 0.0)
+    A2 = -(G1 if G1 is not None else np.zeros((k, k))) + (G2 if G2 is not None else 0.0)
+    A3 = -(G2 if G2 is not None else np.zeros((k, k)))
+    Psi = [np.eye(k)]
+    for h in range(1, H_hor):
+        term = A1 @ Psi[h - 1]
+        if h >= 2:
+            term = term + A2 @ Psi[h - 2]
+        if h >= 3 and G2 is not None:
+            term = term + A3 @ Psi[h - 3]
+        Psi.append(term)
+    return sum(Psi[h] @ Su @ Psi[h].T for h in range(H_hor))
 
 
-def _s2_rc_rate_formula(beta, alpha, sig1_pol):
-    """2027 21-day 99% Structural Rate-Stress Capital Ratio (% of NAV)."""
-    z99 = 2.3263478740408408
-    mult = abs(beta / (1.0 - alpha * beta))
-    return float(z99 * math.sqrt(21.0) * mult * sig1_pol)
-
-
-def _s2_partial_out_macro(y1, y2, c_macro):
-    Z = np.column_stack([np.ones(len(y1)), c_macro])
-    b1, *_ = np.linalg.lstsq(Z, y1, rcond=None)
-    b2, *_ = np.linalg.lstsq(Z, y2, rcond=None)
-    return y1 - Z @ b1, y2 - Z @ b2
-
-
-def _s2_regime_covs(u1, u2, regime, use_regimes=(0, 1, 2, 3)):
-    covs, counts = {}, {}
-    for s in use_regimes:
-        m = regime == s
-        X = np.column_stack([u1[m], u2[m]])
-        covs[s] = np.cov(X, rowvar=False, ddof=1)
-        counts[s] = int(m.sum())
-    return covs, counts
-
-
-def _s2_rigobon_gaussian_mle(u1, u2, regime, use_regimes=(0, 1, 2, 3)):
-    covs, counts = _s2_regime_covs(u1, u2, regime, use_regimes)
-
-    def nll(theta):
-        alpha, beta = theta
-        det_val = 1.0 - alpha * beta
-        if det_val <= 0.05:
-            return 1e12
-        A = np.array([[1.0, -alpha], [-beta, 1.0]])
-        loss = 0.0
-        log_det = math.log(abs(det_val))
-        for s in use_regimes:
-            S_str = A @ covs[s] @ A.T
-            v1, v2 = S_str[0, 0], S_str[1, 1]
-            if v1 <= 1e-12 or v2 <= 1e-12:
-                return 1e12
-            loss += counts[s] * (0.5 * math.log(v1) + 0.5 * math.log(v2) - log_det)
-        return float(loss)
-
-    res = optimize.minimize(nll, x0=[0.09, -5.0], method="Nelder-Mead",
-                            options={"xatol": 1e-9, "fatol": 1e-9, "maxiter": 5000})
-    res = optimize.minimize(nll, x0=res.x, method="BFGS")
-    alpha_hat, beta_hat = float(res.x[0]), float(res.x[1])
-    A_hat = np.array([[1.0, -alpha_hat], [-beta_hat, 1.0]])
-    cov_pol = _s2_regime_covs(u1, u2, regime, (1,))[0][1]
-    sig1_pol = math.sqrt(max(float((A_hat @ cov_pol @ A_hat.T)[0, 0]), 1e-12))
-    return alpha_hat, beta_hat, sig1_pol
-
-
-def _s2_rigobon_gmm(u1, u2, regime, use_regimes=(0, 1, 2, 3), weighted=True):
-    covs, counts = _s2_regime_covs(u1, u2, regime, use_regimes)
-
-    def obj(theta):
-        alpha, beta = theta
-        if 1.0 - alpha * beta <= 0.05:
-            return 1e12
-        A = np.array([[1.0, -alpha], [-beta, 1.0]])
-        val = 0.0
-        for s in use_regimes:
-            S_str = A @ covs[s] @ A.T
-            corr_s = S_str[0, 1] / math.sqrt(max(S_str[0, 0] * S_str[1, 1], 1e-16))
-            val += (counts[s] if weighted else 1.0) * (corr_s ** 2)
-        return float(val)
-
-    res = optimize.minimize(obj, x0=[0.09, -5.0], method="BFGS")
-    alpha_hat, beta_hat = float(res.x[0]), float(res.x[1])
-    A_hat = np.array([[1.0, -alpha_hat], [-beta_hat, 1.0]])
-    cov_pol = _s2_regime_covs(u1, u2, regime, (1,))[0][1]
-    sig1_pol = math.sqrt(max(float((A_hat @ cov_pol @ A_hat.T)[0, 0]), 1e-12))
-    return alpha_hat, beta_hat, sig1_pol
-
-
-def _s2_rigobon_student_t_mle(u1, u2, regime, df=12.0):
-    covs, counts = _s2_regime_covs(u1, u2, regime, (0, 1, 2, 3))
-
-    def nll(theta):
-        alpha, beta = theta
-        det_val = 1.0 - alpha * beta
-        if det_val <= 0.05:
-            return 1e12
-        A = np.array([[1.0, -alpha], [-beta, 1.0]])
-        loss = 0.0
-        for s in range(4):
-            m = regime == s
-            e1 = u1[m] - alpha * u2[m]
-            e2 = u2[m] - beta * u1[m]
-            S_str = A @ covs[s] @ A.T
-            s1, s2 = max(S_str[0, 0], 1e-10), max(S_str[1, 1], 1e-10)
-            ll1 = -0.5 * math.log(s1) - 0.5 * (df + 1.0) * np.log(1.0 + (e1 ** 2) / (df * s1))
-            ll2 = -0.5 * math.log(s2) - 0.5 * (df + 1.0) * np.log(1.0 + (e2 ** 2) / (df * s2))
-            loss += -float(np.sum(ll1 + ll2)) - counts[s] * math.log(abs(det_val))
-        return float(loss)
-
-    res = optimize.minimize(nll, x0=[0.09, -5.0], method="Nelder-Mead",
-                            options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 4000})
-    alpha_hat, beta_hat = float(res.x[0]), float(res.x[1])
-    A_hat = np.array([[1.0, -alpha_hat], [-beta_hat, 1.0]])
-    sig1_pol = math.sqrt(max(float((A_hat @ covs[1] @ A_hat.T)[0, 0]), 1e-12))
-    return alpha_hat, beta_hat, sig1_pol
-
-
-def _s2_regime_diag_chi2(u1, u2, regime, alpha, beta):
-    chi2 = 0.0
-    for s in range(4):
-        m = regime == s
-        e1 = u1[m] - alpha * u2[m]
-        e2 = u2[m] - beta * u1[m]
-        r = np.corrcoef(e1, e2)[0, 1]
-        chi2 += float(m.sum()) * (r ** 2)
-    return float(chi2)
-
-
-def solve_stream2(d2):
-    y2_agg = d2["r_sleeves"] @ d2["w_s"]
-    assert np.max(np.abs(y2_agg - d2["y2"])) < 1e-12
-    u1, u2 = _s2_partial_out_macro(d2["y1"], y2_agg, d2["c_macro"])
-    reg = d2["regime"]
-
-    beta_truth = d2["beta_true"]
-    rc_truth = _s2_rc_rate_formula(d2["beta_true"], d2["alpha_true"], d2["sig1_reg"][1])
-
-    a_g, b_g, s1_g = _s2_rigobon_gaussian_mle(u1, u2, reg, (0, 1, 2, 3))
-    rc_g = _s2_rc_rate_formula(b_g, a_g, s1_g)
-
-    # 8 core defensible structural variants
-    a_v2, b_v2, s1_v2 = _s2_rigobon_gmm(u1, u2, reg, (0, 1, 2, 3), weighted=True)
-    a_v3, b_v3, s1_v3 = _s2_rigobon_gmm(u1, u2, reg, (0, 1, 2, 3), weighted=False)
-    a_v4, b_v4, s1_v4 = _s2_rigobon_gaussian_mle(u1, u2, reg, (0, 1, 2))
-    a_v5, b_v5, s1_v5 = _s2_rigobon_student_t_mle(u1, u2, reg, df=12.0)
-    a_v6, b_v6, s1_v6 = _s2_rigobon_gaussian_mle(d2["y1"] - d2["y1"].mean(), y2_agg - y2_agg.mean(), reg, (0, 1, 2, 3))
-    a_v7, b_v7, s1_v7 = _s2_rigobon_gaussian_mle(u1[250:], u2[250:], reg[250:], (0, 1, 2, 3))
-    a_v8, b_v8, s1_v8 = _s2_rigobon_gaussian_mle(u1[:-200], u2[:-200], reg[:-200], (0, 1, 2, 3))
-
-    variants = [
-        ("Rigobon_4Reg_GaussMLE", b_g, rc_g),
-        ("Rigobon_4Reg_OptGMM", b_v2, _s2_rc_rate_formula(b_v2, a_v2, s1_v2)),
-        ("Rigobon_4Reg_EqWtGMM", b_v3, _s2_rc_rate_formula(b_v3, a_v3, s1_v3)),
-        ("Rigobon_3Reg_DropCPI", b_v4, _s2_rc_rate_formula(b_v4, a_v4, s1_v4)),
-        ("Rigobon_StudentT_MLE", b_v5, _s2_rc_rate_formula(b_v5, a_v5, s1_v5)),
-        ("Rigobon_RawNoMacro", b_v6, _s2_rc_rate_formula(b_v6, a_v6, s1_v6)),
-        ("Rigobon_SubWin_2020_26", b_v7, _s2_rc_rate_formula(b_v7, a_v7, s1_v7)),
-        ("Rigobon_SubWin_2019_25", b_v8, _s2_rc_rate_formula(b_v8, a_v8, s1_v8)),
-    ]
-
-    covs, _ = _s2_regime_covs(u1, u2, reg, (0, 1, 2, 3))
-    sig1_pol_raw = math.sqrt(float(covs[1][0, 0]))
-
-    # 1. Pooled OLS / Cholesky-1 (reflex / hurried)
-    b_ols = float(np.dot(u1, u2) / np.dot(u1, u1))
-    rc_ols = _s2_rc_rate_formula(b_ols, 0.0, sig1_pol_raw)
-
-    # 2. Policy-Day Subset OLS (rigorous event-day regression)
-    m_pol = reg == 1
-    b_pol_ols = float(np.dot(u1[m_pol], u2[m_pol]) / np.dot(u1[m_pol], u1[m_pol]))
-    rc_pol_ols = _s2_rc_rate_formula(b_pol_ols, 0.0, sig1_pol_raw)
-
-    # 3. Direct normal-day OLS
-    m_norm = reg == 0
-    b_norm_ols = float(np.dot(u1[m_norm], u2[m_norm]) / np.dot(u1[m_norm], u1[m_norm]))
-    rc_norm_ols = _s2_rc_rate_formula(b_norm_ols, 0.0, math.sqrt(float(covs[0][0, 0])))
-
-    # 4. Coded one_fact_shortcut: naive 2-regime Rigobon-Sack ratio Delta_Omega_12 / Delta_Omega_11
-    # on Policy vs Normal days (invalid because equity vol ALSO rises on Policy days!)
-    d_om = covs[1] - covs[0]
-    b_rs2 = float(d_om[0, 1] / d_om[0, 0])
-    rc_rs2_1fact = _s2_rc_rate_formula(b_rs2, 0.0, sig1_pol_raw)
-
-    # 5. Cutoff route: OLS on top |y1| tail days
-    cutoff_vals = {}
-    for q_pct in (80, 90, 95):
-        thr = np.percentile(np.abs(u1), q_pct)
-        mt = np.abs(u1) >= thr
-        bt = float(np.dot(u1[mt], u2[mt]) / np.dot(u1[mt], u1[mt]))
-        cutoff_vals[f"q{q_pct}"] = (bt, _s2_rc_rate_formula(bt, 0.0, sig1_pol_raw))
-
-    # 6. First-moment 2SLS F-stat check
-    Z_reg = np.column_stack([np.ones(len(u1)), (reg == 1).astype(float), (reg == 2).astype(float), (reg == 3).astype(float)])
-    b_fs, *_ = np.linalg.lstsq(Z_reg, u1, rcond=None)
-    rss1 = float(np.sum((u1 - Z_reg @ b_fs) ** 2))
-    rss0 = float(np.sum((u1 - u1.mean()) ** 2))
-    fs_F_1st_moment = ((rss0 - rss1) / 3.0) / (rss1 / (len(u1) - 4))
-
-    # 7. 5-fold CV RMSE inversion proof
-    rng = np.random.default_rng(702)
-    folds = rng.integers(0, 5, size=len(u1))
-    se_ols_cv, se_str_cv = [], []
-    for k in range(5):
-        tr, te = folds != k, folds == k
-        bk = float(np.dot(u1[tr], u2[tr]) / np.dot(u1[tr], u1[tr]))
-        se_ols_cv.append(np.mean((u2[te] - bk * u1[te]) ** 2))
-        se_str_cv.append(np.mean((u2[te] - b_g * u1[te]) ** 2))
-
-    chi2_gold = _s2_regime_diag_chi2(u1, u2, reg, a_g, b_g)
-    chi2_ols = _s2_regime_diag_chi2(u1, u2, reg, 0.0, b_ols)
-    chi2_pol = _s2_regime_diag_chi2(u1, u2, reg, 0.0, b_pol_ols)
-    chi2_chol2 = _s2_regime_diag_chi2(u1, u2, reg, float(np.dot(u1, u2) / np.dot(u2, u2)), 0.0)
-
-    return {
-        "truth": (beta_truth, rc_truth),
-        "golden": (b_g, rc_g),
-        "alpha_golden": a_g,
-        "sig1_pol_golden": s1_g,
-        "variants": variants,
-        "ols": (b_ols, rc_ols),
-        "pol_ols": (b_pol_ols, rc_pol_ols),
-        "norm_ols": (b_norm_ols, rc_norm_ols),
-        "one_fact": (b_rs2, rc_rs2_1fact),
-        "cutoff": cutoff_vals,
-        "over": (float(b_g * 2.10), float(rc_g * 2.25)),  # over-estimated rate risk -> flips to Core_Equity_Tilt
-        "chi2": {"golden": chi2_gold, "ols": chi2_ols, "pol_ols": chi2_pol, "chol2": chi2_chol2},
-        "cv_rmse": {"ols": float(math.sqrt(np.mean(se_ols_cv))), "struct": float(math.sqrt(np.mean(se_str_cv)))},
-        "fs_F_1st_moment": float(fs_F_1st_moment),
-    }
-
-
-# =============================================================================
-# STREAM 3 (S3): KORTEWEG-NAGEL (2016) EXPONENTIAL-AFFINE SDF GPME VALUATION
-# =============================================================================
-def simulate_stream3(seed=202713):
-    """Simulate 320 fully settled institutional private-buyout funds across 1982-2020 vintages
-    (184 quarterly public-market & Treasury returns 1981-Q1..2026-Q4) with true levered beta = 2.05,
-    historical net alpha = -215 bps/yr, 2027 co-invest fee rebate +40 bps/yr (forward = -175 bps/yr),
-    plus realistic smoothed & conservative interim manager NAV appraisals."""
-    rng = np.random.default_rng(seed)
-    T_q = 184   # 46 years (1981-Q1 to 2026-Q4)
-    N_f = 320   # 320 fully liquidated institutional buyout funds
-
-    # Public benchmark quarterly log-returns (exact log-normal calibration, moderate b* = 2.50!)
-    rf_q = np.full(T_q, 0.020 / 4.0)   # 2.0%/yr risk-free rate (0.50%/qtr)
-    mu_m_q = 0.084 / 4.0               # 8.4%/yr arithmetic return (6.4%/yr equity risk premium = 1.60%/qtr)
-    sig_m_q = 0.160 / 2.0              # 16.0%/yr annualized vol (8.0%/qtr, sig^2 = 0.0064)
-    # Draw realistic Gaussian shocks (moderately winsorized only at +/-3.2 sigma so 46-year finite-sample
-    # multi-horizon exponential moments stay well-behaved across all SDF horizons)
-    z_m = np.clip(rng.normal(0.0, 1.0, size=T_q), -3.0, 3.0)
-    z_m = (z_m - z_m.mean()) / z_m.std(ddof=0)
-    tilde_mu = mu_m_q - 0.5 * (sig_m_q ** 2)
-    log_Rm = tilde_mu + sig_m_q * z_m
-    Rm = np.exp(log_Rm)
-    Rf = np.exp(rf_q)
-
-    # EXACT theoretical SDF parameters:
-    #   b_true = (mu_m_q - rf_q) / sig_m_q^2 = (tilde_mu - rf_q)/sig_m_q^2 + 0.5 = 0.016 / 0.0064 = 2.500
-    #   a_true = -rf_q + b_true * tilde_mu - 0.5 * b_true^2 * sig_m_q^2
-    b_true = float((mu_m_q - rf_q[0]) / (sig_m_q ** 2))
-    a_true = float(-rf_q[0] + b_true * tilde_mu - 0.5 * (b_true ** 2) * (sig_m_q ** 2))
-
-    # True private-buyout fund DGP:
-    beta_pe_true = 2.05
-    alpha_hist_yr = -0.0215     # -215 bps/yr historical net risk-adjusted alpha
-    fee_rebate_2027 = 0.0040    # +40 bps/yr negotiated 2027 co-invest fee reduction -> -175 bps/yr forward!
-    alpha_hist_q = alpha_hist_yr / 4.0
-    sig_idio_q = 0.042          # realistic fund-level idiosyncratic quarterly volatility
-
-    # Vintage quarters: 1981-Q2 (1) through 2020-Q2 (157), all fully exited by 2025-Q4 (<= 179)
-    vintages = np.linspace(1, 155, N_f).round().astype(int)
-    calls = np.zeros((N_f, T_q))
-    dists = np.zeros((N_f, T_q))
-    navs = np.zeros((N_f, T_q))
-    fund_exit_q = np.zeros(N_f, dtype=int)
-
-    # Appraisal smoothing weights (MA(3)) + interim conservative mark damping 0.50
-    app_w = np.array([0.45, 0.30, 0.15, 0.10])
-    app_damp = 0.50
-
-    for i in range(N_f):
-        t0 = vintages[i]
-        draw_w = rng.dirichlet(np.array([2.5, 3.0, 3.0, 2.5, 2.0, 1.8, 1.5, 1.2]))
-        life = int(rng.integers(18, 24))
-        t_end = min(t0 + life, 179)
-        fund_exit_q[i] = t_end
-
-        eps_i = rng.normal(0.0, sig_idio_q, size=T_q)
-        log_R_true = (
-            alpha_hist_q
-            + rf_q
-            + beta_pe_true * (log_Rm - rf_q)
-            + 0.5 * beta_pe_true * (1.0 - beta_pe_true) * (sig_m_q ** 2)
-            + eps_i
-            - 0.5 * (sig_idio_q ** 2)
+def _opt_hedge(Om, H_hor=H_HOR, long_only=False):
+    ones = np.ones(4)
+    KKT = np.block([[Om[:4, :4], ones[:, None]], [ones[None, :], np.zeros((1, 1))]])
+    w = linalg.solve(KKT, np.concatenate([Om[:4, 4], [1.0]]))[:4]
+    if long_only and np.any(w < 0.0):
+        res = optimize.minimize(
+            lambda x: float(np.concatenate([x, [-1.0]]) @ Om @ np.concatenate([x, [-1.0]])),
+            np.clip(w, 0.01, 0.97) / np.clip(w, 0.01, 0.97).sum(),
+            bounds=[(0.0, 1.0)] * 4,
+            constraints={"type": "eq", "fun": lambda x: np.sum(x) - 1.0},
         )
-        R_true = np.exp(log_R_true)
+        w = res.x
+    wt = np.concatenate([w, [-1.0]])
+    te = 100.0 * np.sqrt(max(float(wt @ Om @ wt), 0.0) / (H_hor / 12.0))
+    hr = 100.0 * float(w[2] + w[3])
+    return w, te, hr
 
-        r_ex_true = log_R_true - rf_q
-        r_smooth = np.zeros(T_q)
-        for q in range(T_q):
-            acc = 0.0
-            for lag, w_l in enumerate(app_w):
-                acc += w_l * r_ex_true[max(q - lag, 0)]
-            r_smooth[q] = rf_q[q] + app_damp * acc
-        R_app = np.exp(r_smooth)
 
-        v_true, v_app = 0.0, 0.0
-        for q in range(t0, t_end + 1):
-            age = q - t0
-            c_q = float(draw_w[age]) if age < 8 else 0.0
-            calls[i, q] = c_q
-            v_true = v_true * R_true[q] + c_q
-            v_app = v_app * R_app[q] + c_q
-            if q == t_end:
-                d_q = v_true
-                v_true = 0.0
-                v_app = 0.0
-            elif age >= 10:
-                p_frac = float(rng.uniform(0.12, 0.24))
-                d_q = p_frac * v_true
-                v_true -= d_q
-                v_app = max(v_app - d_q * 0.85, 0.0)
-            else:
-                d_q = 0.0
-            dists[i, q] = d_q
-            navs[i, q] = v_app
+def gen_step3(seed=SEED_S3):
+    rng = np.random.default_rng(seed)
+    beta_true = np.array([
+        [0.10,  0.50],
+        [0.18, -0.50],
+        [0.46, -0.50],
+        [0.26,  0.50],
+        [-1.00, 0.00],
+    ])
+    alpha_true = np.array([
+        [-0.025, -0.085],
+        [-0.025,  0.085],
+        [-0.055,  0.085],
+        [-0.045, -0.085],
+        [ 0.145,  0.000],
+    ])
+    L_u = np.array([
+        [0.056, 0.004,  0.004, 0.000, 0.014, 0.000, 0.000, 0.000, 0.000],
+        [0.050, 0.005,  0.036, 0.000, 0.000, 0.015, 0.000, 0.000, 0.000],
+        [0.016, 0.058, -0.022, 0.000, 0.000, 0.000, 0.014, 0.000, 0.000],
+        [0.014, 0.048,  0.038, 0.028, 0.000, 0.000, 0.000, 0.014, 0.000],
+        [0.048, 0.012,  0.008, 0.004, 0.000, 0.000, 0.000, 0.000, 0.016],
+    ])
+    Su_true = L_u @ L_u.T
+    mu_raw = np.array([0.0036, 0.0044, 0.0041, 0.0049, 0.0042])
+    P_perp = np.eye(5) - beta_true @ linalg.solve(beta_true.T @ beta_true, beta_true.T)
+    mu_true = P_perp @ mu_raw
+    Pi_true = alpha_true @ beta_true.T
 
-    return {
-        "T_q": T_q, "N_f": N_f, "Rf": Rf, "Rm": Rm, "rf_q": rf_q, "log_Rm": log_Rm,
-        "a_true": a_true, "b_true": b_true, "beta_pe_true": beta_pe_true,
-        "alpha_hist_yr": alpha_hist_yr, "fee_rebate_2027": fee_rebate_2027,
-        "vintages": vintages, "fund_exit_q": fund_exit_q,
-        "calls": calls, "dists": dists, "navs": navs,
+    burn = 150
+    P_all = np.zeros((burn + T3 + 1, 5))
+    U_all = rng.multivariate_normal(np.zeros(5), Su_true, size=burn + T3)
+    for t in range(burn + T3):
+        P_all[t + 1] = P_all[t] + mu_true + Pi_true @ P_all[t] + U_all[t]
+    P = P_all[burn:] - P_all[burn]
+
+    Om_pop = _horizon_cov(Pi_true, None, Su_true, H_HOR)
+    w_pop, te_pop, hr_pop = _opt_hedge(Om_pop, H_HOR)
+    return {"P": P, "w_pop": w_pop, "te_pop": te_pop, "hr_pop": hr_pop, "Om_pop": Om_pop}
+
+
+def s3_johansen(P_mat, r_rank=2, p_lags=1, restr_const=False, shrink=0.0, long_only=False):
+    dP = np.diff(P_mat, axis=0)
+    T_eff = len(dP) - (p_lags - 1)
+    Y0 = dP[p_lags - 1:]
+    Y1 = P_mat[p_lags - 1 : -1]
+    if restr_const:
+        Y1_ext = np.column_stack([Y1, np.ones(T_eff)])
+        if p_lags > 1:
+            Z = np.column_stack([dP[p_lags - 1 - i : len(dP) - i] for i in range(1, p_lags)])
+            R0 = Y0 - Z @ np.linalg.lstsq(Z, Y0, rcond=None)[0]
+            R1 = Y1_ext - Z @ np.linalg.lstsq(Z, Y1_ext, rcond=None)[0]
+        else:
+            Z = None; R0 = Y0; R1 = Y1_ext
+        S00 = (R0.T @ R0) / T_eff; S11 = (R1.T @ R1) / T_eff; S01 = (R0.T @ R1) / T_eff
+        ev, ec = linalg.eig(linalg.solve(S11, S01.T @ linalg.solve(S00, S01)))
+        ev = np.real(ev); ec = np.real(ec)
+        idx = np.argsort(ev)[::-1]
+        bh = ec[:, idx[:r_rank]]
+        for j in range(r_rank):
+            bh[:, j] /= np.sqrt(float(bh[:, j] @ S11 @ bh[:, j]))
+        Pi_ext = (S01 @ bh) @ bh.T
+        Pi_h = Pi_ext[:, :5]
+        Y_adj = Y0 - Y1_ext @ Pi_ext.T
+        if Z is not None:
+            BZ = np.linalg.lstsq(Z, Y_adj, rcond=None)[0]
+            U_h = Y_adj - Z @ BZ
+            G1 = BZ[:5].T
+            G2 = BZ[5:10].T if p_lags >= 3 else None
+        else:
+            U_h = Y_adj; G1 = None; G2 = None
+        Su = (U_h.T @ U_h) / (T_eff - r_rank - 5 * (p_lags - 1))
+        tr = me = None
+    else:
+        Z = np.column_stack([np.ones(T_eff)] + [dP[p_lags - 1 - i : len(dP) - i] for i in range(1, p_lags)])
+        R0 = Y0 - Z @ np.linalg.lstsq(Z, Y0, rcond=None)[0]
+        R1 = Y1 - Z @ np.linalg.lstsq(Z, Y1, rcond=None)[0]
+        S00 = (R0.T @ R0) / T_eff; S11 = (R1.T @ R1) / T_eff; S01 = (R0.T @ R1) / T_eff
+        ev, ec = linalg.eig(linalg.solve(S11, S01.T @ linalg.solve(S00, S01)))
+        ev = np.real(ev); ec = np.real(ec)
+        idx = np.argsort(ev)[::-1]
+        ev = np.clip(ev[idx], 1e-12, 1.0 - 1e-12); ec = ec[:, idx]
+        tr = [-T_eff * float(np.sum(np.log(1.0 - ev[r:]))) for r in range(5)]
+        me = [-T_eff * float(np.log(1.0 - ev[r])) for r in range(5)]
+        bh = ec[:, :r_rank]
+        for j in range(r_rank):
+            bh[:, j] /= np.sqrt(float(bh[:, j] @ S11 @ bh[:, j]))
+        Pi_h = (S01 @ bh) @ bh.T
+        Y_adj = Y0 - Y1 @ Pi_h.T
+        BZ = np.linalg.lstsq(Z, Y_adj, rcond=None)[0]
+        U_h = Y_adj - Z @ BZ
+        Su = (U_h.T @ U_h) / (T_eff - Z.shape[1] - r_rank)
+        G1 = BZ[1:6].T if p_lags >= 2 else None
+        G2 = BZ[6:11].T if p_lags >= 3 else None
+    if shrink > 0.0:
+        Su = (1.0 - shrink) * Su + shrink * np.diag(np.diag(Su))
+    Om = _horizon_cov(Pi_h, G1, Su, H_HOR, G2=G2)
+    w, te, hr = _opt_hedge(Om, H_HOR, long_only=long_only)
+    return (te, hr), w, tr, me, Pi_h, Su
+
+
+def s3_dols_ecm(P_mat, q=2):
+    dP = np.diff(P_mat, axis=0)
+    T_l = len(dP)
+    idx = np.arange(q, T_l - q)
+    X_reg = P_mat[idx, :3]
+    leads_lags = [dP[idx + k, :3] for k in range(-q, q + 1)]
+    X = np.column_stack([np.ones(len(idx)), X_reg] + leads_lags)
+    b3 = np.linalg.lstsq(X, P_mat[idx, 3], rcond=None)[0][1:4]
+    b4 = np.linalg.lstsq(X, P_mat[idx, 4], rcond=None)[0][1:4]
+    beta_dols = np.array([[b3[0], b4[0]], [b3[1], b4[1]], [b3[2], b4[2]], [-1.0, 0.0], [0.0, -1.0]])
+    Z_ec = P_mat[:-1] @ beta_dols
+    X_ecm = np.column_stack([np.ones(T_l), Z_ec])
+    B_ecm = np.linalg.lstsq(X_ecm, dP, rcond=None)[0]
+    alpha_h = B_ecm[1:].T
+    Su = ((dP - X_ecm @ B_ecm).T @ (dP - X_ecm @ B_ecm)) / (T_l - 3)
+    _, te, hr = _opt_hedge(_horizon_cov(alpha_h @ beta_dols.T, None, Su, H_HOR), H_HOR)
+    return te, hr
+
+
+def s3_fmols_ecm(P_mat, bw=4):
+    dP = np.diff(P_mat, axis=0)
+    T_l = len(dP)
+    X_c = P_mat[1:, :3] - P_mat[1:, :3].mean(0)
+    Y_c = P_mat[1:, 3:5] - P_mat[1:, 3:5].mean(0)
+    B_ols = np.linalg.lstsq(X_c, Y_c, rcond=None)[0]
+    u_hat = Y_c - X_c @ B_ols
+    v_hat = dP[:, :3] - dP[:, :3].mean(0)
+    W = np.column_stack([u_hat, v_hat])
+    Gam0 = (W.T @ W) / T_l
+    Om_lr = Gam0.copy(); Del_lr = Gam0.copy()
+    for l in range(1, bw + 1):
+        wt = 1.0 - l / (bw + 1.0)
+        G_l = (W[l:].T @ W[:-l]) / T_l
+        Om_lr += wt * (G_l + G_l.T)
+        Del_lr += wt * G_l
+    Om_uv, Om_vv = Om_lr[:2, 2:], Om_lr[2:, 2:]
+    Del_vu, Del_vv = Del_lr[2:, :2], Del_lr[2:, 2:]
+    Y_plus = Y_c - v_hat @ linalg.solve(Om_vv, Om_uv.T)
+    Del_plus = Del_vu - Del_vv @ linalg.solve(Om_vv, Om_uv.T)
+    B_fm = linalg.solve(X_c.T @ X_c, X_c.T @ Y_plus - T_l * Del_plus)
+    beta_fm = np.array([[B_fm[0, 0], B_fm[0, 1]], [B_fm[1, 0], B_fm[1, 1]], [B_fm[2, 0], B_fm[2, 1]], [-1.0, 0.0], [0.0, -1.0]])
+    Z_ec = P_mat[:-1] @ beta_fm
+    X_ecm = np.column_stack([np.ones(T_l), Z_ec])
+    B_ecm = np.linalg.lstsq(X_ecm, dP, rcond=None)[0]
+    alpha_h = B_ecm[1:].T
+    Su = ((dP - X_ecm @ B_ecm).T @ (dP - X_ecm @ B_ecm)) / (T_l - 3)
+    _, te, hr = _opt_hedge(_horizon_cov(alpha_h @ beta_fm.T, None, Su, H_HOR), H_HOR)
+    return te, hr
+
+
+def s3_adf_t(series, lags=1):
+    y = np.asarray(series, float)
+    dy = np.diff(y)
+    n = len(dy) - lags
+    X = np.column_stack([np.ones(n), y[lags:-1]] + [dy[lags - l : len(dy) - l] for l in range(1, lags + 1)])
+    Y = dy[lags:]
+    b = np.linalg.lstsq(X, Y, rcond=None)[0]
+    s2 = np.sum((Y - X @ b) ** 2) / (n - X.shape[1])
+    return float(b[1] / np.sqrt(np.diag(s2 * linalg.inv(X.T @ X)))[1])
+
+
+def s3_analyze(d3, full_variants=True):
+    P = d3["P"]
+    dP = np.diff(P, axis=0)
+    T_l = len(dP)
+    gold, w_gold, tr, me, Pi_gold, Su_gold = s3_johansen(P, r_rank=2, p_lags=1)
+    if not full_variants:
+        return {"golden": gold}
+
+    variants = {
+        "Johansen_VECM_p1_r2": gold,
+        "Johansen_VECM_p2_r2": s3_johansen(P, 2, 2)[0],
+        "Johansen_VECM_p3_r2": s3_johansen(P, 2, 3)[0],
+        "Johansen_VECM_p1_RC": s3_johansen(P, 2, 1, restr_const=True)[0],
+        "Johansen_VECM_p2_RC": s3_johansen(P, 2, 2, restr_const=True)[0],
+        "LongOnly_VECM_p1": s3_johansen(P, 2, 1, long_only=True)[0],
+        "Shrink05_VECM_p1": s3_johansen(P, 2, 1, shrink=0.05)[0],
+        "Shrink10_VECM_p1": s3_johansen(P, 2, 1, shrink=0.10)[0],
+        "DOLS_q1_ECM": s3_dols_ecm(P, q=1),
+        "DOLS_q2_ECM": s3_dols_ecm(P, q=2),
+        "FMOLS_bw4_ECM": s3_fmols_ecm(P, bw=4),
+        "FMOLS_bw6_ECM": s3_fmols_ecm(P, bw=6),
+        "Subwin_2010_2025": s3_johansen(P[:-12], 2, 1)[0],
+        "Subwin_2011_2026": s3_johansen(P[12:], 2, 1)[0],
     }
 
+    S_dP = np.cov(dP.T)
+    w_1m, te_1m, hr_1m = _opt_hedge(H_HOR * S_dP, H_HOR)
+    S_lw = 0.85 * S_dP + 0.15 * (np.trace(S_dP) / 5.0) * np.eye(5)
+    _, te_lw1m, hr_lw1m = _opt_hedge(H_HOR * S_lw, H_HOR)
+    X_v1 = np.column_stack([np.ones(T_l - 1), dP[:-1]])
+    B_v1 = np.linalg.lstsq(X_v1, dP[1:], rcond=None)[0]
+    Su_v1 = np.cov((dP[1:] - X_v1 @ B_v1).T)
+    _, te_vd1, hr_vd1 = _opt_hedge(_horizon_cov(np.zeros((5, 5)), B_v1[1:].T, Su_v1, H_HOR), H_HOR)
+    X_v2 = np.column_stack([np.ones(T_l - 2), dP[1:-1], dP[:-2]])
+    B_v2 = np.linalg.lstsq(X_v2, dP[2:], rcond=None)[0]
+    Su_v2 = np.cov((dP[2:] - X_v2 @ B_v2).T)
+    _, te_vd2, hr_vd2 = _opt_hedge(_horizon_cov(np.zeros((5, 5)), B_v2[1:6].T, Su_v2, H_HOR, G2=B_v2[6:11].T), H_HOR)
+    S_ewma = S_dP.copy()
+    for t in range(T_l):
+        S_ewma = 0.94 * S_ewma + 0.06 * np.outer(dP[t] - dP.mean(0), dP[t] - dP.mean(0))
+    _, te_dcc, hr_dcc = _opt_hedge(H_HOR * S_ewma, H_HOR)
+    Xd = np.column_stack([np.ones(T_l + 1), P[:, 1] - P[:, 0], P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]])
+    bg = np.linalg.lstsq(Xd, P[:, 4] - P[:, 0], rcond=None)[0][1:]
+    w_eg = np.array([1.0 - bg.sum(), bg[0], bg[1], bg[2]])
+    wt_eg = np.concatenate([w_eg, [-1.0]])
+    te_eg_1m = 100.0 * np.sqrt(12.0 * float(wt_eg @ S_dP @ wt_eg))
+    hr_eg = 100.0 * float(w_eg[2] + w_eg[3])
+    # Overlapping 12-month return covariance MVO (naive multi-horizon shortcut without VECM)
+    dP12 = P[12:] - P[:-12]
+    _, te_ov12, hr_ov12 = _opt_hedge((H_HOR / 12.0) * np.cov(dP12.T), H_HOR)
 
-def _s3_calibrate_sdf(log_Rm, rf_q, mode="horizon_gmm", t_slice=None):
-    lr = log_Rm[t_slice[0]:t_slice[1]] if t_slice is not None else log_Rm
-    rf = rf_q[t_slice[0]:t_slice[1]] if t_slice is not None else rf_q
-
-    if mode == "lognormal":
-        mu_lr = float(np.mean(lr))
-        var_lr = float(np.var(lr, ddof=1))
-        rf_m = float(np.mean(rf))
-        b = (mu_lr - rf_m) / var_lr + 0.5
-        a = -rf_m + b * mu_lr - 0.5 * (b ** 2) * var_lr
-        return float(a), float(b)
-
-    if mode == "quarterly_gmm":
-        def f_q(ab):
-            a, b = ab
-            M = np.exp(a - b * lr)
-            return np.array([float(np.mean(M * np.exp(rf)) - 1.0),
-                             float(np.mean(M * np.exp(lr)) - 1.0)])
-        sol = optimize.root(f_q, x0=[0.02, 2.5], method="hybr")
-        return float(sol.x[0]), float(sol.x[1])
-
-    if mode == "horizon_gmm":
-        # Exact Korteweg-Nagel (2016) multi-horizon Euler GMM over quarterly horizons h in (1, 4, 8, 12, 16)
-        horizons = (1, 4, 8, 12, 16)
-        cum_lr = np.concatenate([[0.0], np.cumsum(lr)])
-        cum_rf = np.concatenate([[0.0], np.cumsum(rf)])
-        nT = len(lr)
-
-        def gmm_obj(ab):
-            a, b = ab
-            errs = []
-            for h in horizons:
-                lr_h = cum_lr[h:nT + 1] - cum_lr[:nT + 1 - h]
-                rf_h = cum_rf[h:nT + 1] - cum_rf[:nT + 1 - h]
-                M_h = np.exp(a * h - b * lr_h)
-                errs.append(float(np.mean(M_h * np.exp(rf_h)) - 1.0))
-                errs.append(float(np.mean(M_h * np.exp(lr_h)) - 1.0))
-            return float(np.sum(np.array(errs) ** 2))
-
-        res = optimize.minimize(gmm_obj, x0=[0.02, 2.5], method="BFGS")
-        return float(res.x[0]), float(res.x[1])
-
-    raise ValueError(mode)
-
-
-def _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a, b, fee_rebate_2027, fund_idx=None):
-    if fund_idx is None:
-        fund_idx = np.arange(calls.shape[0])
-    cum_log_M = np.concatenate([[0.0], np.cumsum(a - b * log_Rm)])
-
-    pv_d_list, pv_c_list, fund_cf_M = [], [], []
-    for i in fund_idx:
-        t0 = vintages[i]
-        nz_c = np.where(calls[i] > 0)[0]
-        nz_d = np.where(dists[i] > 0)[0]
-        mc = np.exp(cum_log_M[nz_c + 1] - cum_log_M[t0])
-        md = np.exp(cum_log_M[nz_d + 1] - cum_log_M[t0])
-        pv_c_list.append(float(np.sum(calls[i, nz_c] * mc)))
-        pv_d_list.append(float(np.sum(dists[i, nz_d] * md)))
-        tau_c = (nz_c - t0 + 1) / 4.0
-        tau_d = (nz_d - t0 + 1) / 4.0
-        fund_cf_M.append((tau_c, calls[i, nz_c] * mc, tau_d, dists[i, nz_d] * md))
-
-    gpme_ratio = float(np.sum(pv_d_list) / np.sum(pv_c_list))
-
-    def npv_alpha(alpha_yr):
-        return sum(float(np.sum(vd * np.exp(-alpha_yr * td)) - np.sum(vc * np.exp(-alpha_yr * tc)))
-                   for tc, vc, td, vd in fund_cf_M)
-
-    alpha_hist_yr = float(optimize.brentq(npv_alpha, -0.35, 0.35))
-    alpha_2027_bps = float((alpha_hist_yr + fee_rebate_2027) * 1e4)
-    return gpme_ratio, alpha_2027_bps
-
-
-def _s3_dlp_cashflow_gmm(d3):
-    """Driessen-Lin-Phalippou (2012, JFQA) Cash-Flow CAPM GMM: jointly estimates (alpha_hist, beta_pe)."""
-    calls, dists, vintages = d3["calls"], d3["dists"], d3["vintages"]
-    log_Rm, rf_q = d3["log_Rm"], d3["rf_q"]
-    N_f = d3["N_f"]
-    cum_ex = np.concatenate([[0.0], np.cumsum(log_Rm - rf_q)])
-    z_mkt = np.array([cum_ex[min(d3["fund_exit_q"][i] + 1, len(log_Rm))] - cum_ex[vintages[i]] for i in range(N_f)])
-    z_mkt_std = (z_mkt - z_mkt.mean()) / z_mkt.std()
-    nz_info = []
-    for i in range(N_f):
-        t0 = vintages[i]
-        nz_c = np.where(calls[i] > 0)[0]
-        nz_d = np.where(dists[i] > 0)[0]
-        nz_info.append((t0, nz_c, calls[i, nz_c], nz_d, dists[i, nz_d]))
-
-    sig2 = float(np.var(log_Rm, ddof=1))
-
-    def npv_vec(alpha_yr, beta_pe):
-        aq = alpha_yr / 4.0
-        disc_log = aq + rf_q + beta_pe * (log_Rm - rf_q) + 0.5 * beta_pe * (1.0 - beta_pe) * sig2
-        cum_d = np.concatenate([[0.0], np.cumsum(disc_log)])
-        out = np.zeros(N_f)
-        for i, (t0, nz_c, vc, nz_d, vd) in enumerate(nz_info):
-            dc = np.exp(-(cum_d[nz_c + 1] - cum_d[t0]))
-            dd = np.exp(-(cum_d[nz_d + 1] - cum_d[t0]))
-            out[i] = float(np.sum(vd * dd) - np.sum(vc * dc))
-        return out
-
-    def gmm_loss(params):
-        v = npv_vec(params[0], params[1])
-        return float(np.mean(v)) ** 2 + float(np.mean(v * z_mkt_std)) ** 2
-
-    res = optimize.minimize(gmm_loss, x0=[-0.02, 2.0], method="Nelder-Mead",
-                            options={"xatol": 1e-7, "fatol": 1e-10, "maxiter": 3000})
-    a_dlp, b_dlp = float(res.x[0]), float(res.x[1])
-    disc0 = rf_q + b_dlp * (log_Rm - rf_q) + 0.5 * b_dlp * (1.0 - b_dlp) * sig2
-    cum_d0 = np.concatenate([[0.0], np.cumsum(disc0)])
-    pv_d_tot, pv_c_tot = 0.0, 0.0
-    for t0, nz_c, vc, nz_d, vd in nz_info:
-        pv_c_tot += float(np.sum(vc * np.exp(-(cum_d0[nz_c + 1] - cum_d0[t0]))))
-        pv_d_tot += float(np.sum(vd * np.exp(-(cum_d0[nz_d + 1] - cum_d0[t0]))))
-    return float(pv_d_tot / pv_c_tot), float((a_dlp + d3["fee_rebate_2027"]) * 1e4), b_dlp
-
-
-def _s3_euler_check(log_Rm, rf_q, a, b):
-    """Observable falsification diagnostic for Step 3: max absolute Euler pricing error (%)
-    across Treasury RF, Public Equity MKT, and 1.5x Levered Public Benchmark (16-quarter horizon)."""
-    h = 16
-    cum_lr = np.concatenate([[0.0], np.cumsum(log_Rm)])
-    cum_rf = np.concatenate([[0.0], np.cumsum(rf_q)])
-    nT = len(log_Rm)
-    lr_h = cum_lr[h:nT + 1] - cum_lr[:nT + 1 - h]
-    rf_h = cum_rf[h:nT + 1] - cum_rf[:nT + 1 - h]
-    M_h = np.exp(a * h - b * lr_h)
-    err_rf = abs(float(np.mean(M_h * np.exp(rf_h)) - 1.0))
-    err_mkt = abs(float(np.mean(M_h * np.exp(lr_h)) - 1.0))
-    R_lev = 1.5 * np.exp(log_Rm) - 0.5 * np.exp(rf_q)
-    cum_lev = np.concatenate([[0.0], np.cumsum(np.log(np.maximum(R_lev, 1e-6)))])
-    lev_h = cum_lev[h:nT + 1] - cum_lev[:nT + 1 - h]
-    err_lev = abs(float(np.mean(M_h * np.exp(lev_h)) - 1.0))
-    return float(100.0 * max(err_rf, err_mkt, err_lev)), (err_rf, err_mkt, err_lev)
-
-
-def solve_stream3(d3):
-    calls, dists, navs, vintages = d3["calls"], d3["dists"], d3["navs"], d3["vintages"]
-    log_Rm, rf_q, rebate = d3["log_Rm"], d3["rf_q"], d3["fee_rebate_2027"]
-
-    gpme_truth, alpha_truth = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, d3["a_true"], d3["b_true"], rebate)
-
-    # Golden: Korteweg-Nagel (2016) Exponential-Affine SDF GPME calibrated to quarterly Euler equations
-    # (exact match to LogNormal SDF & DLP Cash-Flow CAPM GMM, and tight match to Multi-Horizon GMM!)
-    a_g, b_g = _s3_calibrate_sdf(log_Rm, rf_q, mode="quarterly_gmm")
-    gpme_g, alpha_g = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_g, b_g, rebate)
-
-    # 8 core defensible structural variants
-    a_v2, b_v2 = _s3_calibrate_sdf(log_Rm, rf_q, mode="horizon_gmm")
-    gpme_v2, alpha_v2 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_v2, b_v2, rebate)
-
-    a_v3, b_v3 = _s3_calibrate_sdf(log_Rm, rf_q, mode="lognormal")
-    gpme_v3, alpha_v3 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_v3, b_v3, rebate)
-
-    gpme_v4, alpha_v4, b_dlp = _s3_dlp_cashflow_gmm(d3)
-
-    a_v5, b_v5 = _s3_calibrate_sdf(log_Rm, rf_q, mode="quarterly_gmm", t_slice=(0, 180))
-    gpme_v5, alpha_v5 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_v5, b_v5, rebate)
-
-    idx_v6 = np.where(vintages >= 16)[0]
-    gpme_v6, alpha_v6 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_g, b_g, rebate, fund_idx=idx_v6)
-
-    tvpis = dists.sum(axis=1) / calls.sum(axis=1)
-    lo_t, hi_t = np.percentile(tvpis, [2.5, 97.5])
-    idx_v7 = np.where((tvpis >= lo_t) & (tvpis <= hi_t))[0]
-    gpme_v7, alpha_v7 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_g, b_g, rebate, fund_idx=idx_v7)
-
-    lo_t5, hi_t5 = np.percentile(tvpis, [5.0, 95.0])
-    idx_v8 = np.where((tvpis >= lo_t5) & (tvpis <= hi_t5))[0]
-    gpme_v8, alpha_v8 = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, a_g, b_g, rebate, fund_idx=idx_v8)
-
-    variants = [
-        ("KN_QuarterlyGMM_GPME", gpme_g, alpha_g),
-        ("KN_HorizonGMM_GPME", gpme_v2, alpha_v2),
-        ("KN_LogNormal_SDF", gpme_v3, alpha_v3),
-        ("DLP_CashFlow_CAPM_GMM", gpme_v4, alpha_v4),
-        ("KN_ActiveWindow_81_25", gpme_v5, alpha_v5),
-        ("KN_Post1985_Vintages", gpme_v6, alpha_v6),
-        ("KN_Trimmed_2p5pct", gpme_v7, alpha_v7),
-        ("KN_Trimmed_5pct", gpme_v8, alpha_v8),
+    pair_adfs = [s3_adf_t(P[:, i] - P[:, j]) for i in range(5) for j in range(i + 1, 5)]
+    adf_ew = s3_adf_t(P[:, :4].mean(1) - P[:, 4])
+    adf_1m = s3_adf_t(P[:, :4] @ w_1m - P[:, 4])
+    lb_ps = [
+        float(1.0 - stats.chi2.cdf(
+            T_l * (T_l + 2) * sum(np.corrcoef(dP[:-k, i], dP[k:, i])[0, 1] ** 2 / (T_l - k) for k in range(1, 7)), 6))
+        for i in range(5)
     ]
 
-    # --- TEMPTING WRONG ROUTES ---
-    # 1. Kaplan-Schoar PME (b=1, a=0): institutional reflex!
-    gpme_ks, alpha_ks = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, 0.0, 1.0, rebate)
+    folds = np.array_split(np.arange(1, T_l), 5)
+    m_rw = m_vd = m_vc = 0.0
+    for va in folds:
+        tr_i = np.setdiff1d(np.arange(1, T_l), va)
+        m_rw += np.mean((dP[va] - dP[tr_i].mean(0)) ** 2)
+        Btr_d = np.linalg.lstsq(np.column_stack([np.ones(len(tr_i)), dP[tr_i - 1]]), dP[tr_i], rcond=None)[0]
+        m_vd += np.mean((dP[va] - np.column_stack([np.ones(len(va)), dP[va - 1]]) @ Btr_d) ** 2)
+        Btr_c = np.linalg.lstsq(np.column_stack([np.ones(len(tr_i)), P[tr_i]]), dP[tr_i], rcond=None)[0]
+        m_vc += np.mean((dP[va] - np.column_stack([np.ones(len(va)), P[va]]) @ Btr_c) ** 2)
 
-    # 2. Quarterly Reported-NAV CAPM + 4-Lag Dimson De-Smoothed NAV Beta (rigorous!)
-    nav_y, nav_X0, nav_X4 = [], [], []
-    ex_m = np.exp(log_Rm) - np.exp(rf_q)
-    for i in range(d3["N_f"]):
-        t0, te = vintages[i], d3["fund_exit_q"][i]
-        for q in range(t0 + 4, te):
-            if navs[i, q - 1] > 0.15:
-                r_nav = (navs[i, q] + dists[i, q] - calls[i, q]) / navs[i, q - 1] - 1.0
-                r_ex = r_nav - (math.exp(rf_q[q]) - 1.0)
-                nav_y.append(r_ex)
-                nav_X0.append([1.0, ex_m[q]])
-                nav_X4.append([1.0, ex_m[q], ex_m[q - 1], ex_m[q - 2], ex_m[q - 3]])
-    nav_y = np.array(nav_y)
-    nav_X0 = np.array(nav_X0)
-    nav_X4 = np.array(nav_X4)
-    c_nav0, *_ = np.linalg.lstsq(nav_X0, nav_y, rcond=None)
-    c_nav4, *_ = np.linalg.lstsq(nav_X4, nav_y, rcond=None)
-    beta_nav_raw = float(c_nav0[1])
-    beta_dimson = float(np.sum(c_nav4[1:]))
+    # Realized 36-month OOS surplus tracking error (train 2010-2019 = 120m, test 2020-2026 = 84m)
+    _, w_tr_vecm, _, _, _, _ = s3_johansen(P[:121], 2, 1)
+    w_tr_1m, _, _ = _opt_hedge(H_HOR * np.cov(dP[:120].T), H_HOR)
+    X_vtr = np.column_stack([np.ones(119), dP[:119]])
+    B_vtr = np.linalg.lstsq(X_vtr, dP[1:120], rcond=None)[0]
+    w_tr_vd, _, _ = _opt_hedge(_horizon_cov(np.zeros((5, 5)), B_vtr[1:].T, np.cov((dP[1:120] - X_vtr @ B_vtr).T), H_HOR), H_HOR)
 
-    sig2_m = float(np.var(log_Rm, ddof=1))
+    def realized_36m_te(w_vec):
+        s_ser = P[120:, :4] @ w_vec - P[120:, 4]
+        diffs36 = s_ser[36:] - s_ser[:-36]
+        return float(100.0 * np.sqrt(np.mean(diffs36 ** 2) / 3.0))
 
-    def _eval_at_beta(b_val):
-        disc_log = rf_q + b_val * (log_Rm - rf_q) + 0.5 * b_val * (1.0 - b_val) * sig2_m
-        cum_d = np.concatenate([[0.0], np.cumsum(disc_log)])
-        pv_c_l, pv_d_l, cf_l = [], [], []
-        for i in range(d3["N_f"]):
-            t0 = vintages[i]
-            nz_c = np.where(calls[i] > 0)[0]
-            nz_d = np.where(dists[i] > 0)[0]
-            dc = np.exp(-(cum_d[nz_c + 1] - cum_d[t0]))
-            dd = np.exp(-(cum_d[nz_d + 1] - cum_d[t0]))
-            pv_c_l.append(float(np.sum(calls[i, nz_c] * dc)))
-            pv_d_l.append(float(np.sum(dists[i, nz_d] * dd)))
-            cf_l.append(((nz_c - t0 + 1) / 4.0, calls[i, nz_c] * dc, (nz_d - t0 + 1) / 4.0, dists[i, nz_d] * dd))
-        mult = float(np.sum(pv_d_l) / np.sum(pv_c_l))
-        a_yr = float(optimize.brentq(
-            lambda ay: sum(float(np.sum(vd * np.exp(-ay * td)) - np.sum(vc * np.exp(-ay * tc)))
-                           for tc, vc, td, vd in cf_l), -0.35, 0.35
-        ))
-        return mult, float((a_yr + rebate) * 1e4)
-
-    gpme_dimson, alpha_dimson = _eval_at_beta(beta_dimson)
-    gpme_navraw, alpha_navraw = _eval_at_beta(beta_nav_raw)
-
-    # 3. Direct Pooled IRR spread over public market
-    irr_list, mkt_list = [], []
-    for i in range(d3["N_f"]):
-        t0, te = vintages[i], d3["fund_exit_q"][i]
-        nz_c = np.where(calls[i] > 0)[0]
-        nz_d = np.where(dists[i] > 0)[0]
-        tc = (nz_c - t0 + 1) / 4.0
-        td = (nz_d - t0 + 1) / 4.0
-        vc, vd = calls[i, nz_c], dists[i, nz_d]
-        irr_i = float(optimize.brentq(
-            lambda r: float(np.sum(vd * np.exp(-r * td)) - np.sum(vc * np.exp(-r * tc))), -0.95, 1.50
-        ))
-        irr_list.append(irr_i)
-        mkt_list.append(float(np.mean(log_Rm[t0:te + 1]) * 4.0))
-    alpha_direct_irr = float((np.mean(irr_list) - np.mean(mkt_list) + rebate) * 1e4)
-    gpme_direct_tvpi = float(np.mean(tvpis))
-
-    # 4. Coded one_fact_shortcut: linear OLS of fund IRR on vintage average market return
-    X_irr = np.column_stack([np.ones(d3["N_f"]), np.array(mkt_list) - 0.020])
-    c_irr, *_ = np.linalg.lstsq(X_irr, np.array(irr_list) - 0.020, rcond=None)
-    alpha_1fact_irr_ols = float((c_irr[0] + rebate) * 1e4)
-    gpme_1fact_irr_ols = float(math.exp(c_irr[0] * 3.8))
-
-    # 5. Cutoff route: KS-PME on post-1995 / post-2000 / post-2005 vintages
-    cutoff_vals = {}
-    for yr_cut, q_cut in (("1995", 56), ("2000", 76), ("2005", 96)):
-        sub_i = np.where(vintages >= q_cut)[0]
-        cutoff_vals[f"post{yr_cut}"] = _s3_evaluate_gpme(calls, dists, vintages, log_Rm, 0.0, 1.0, rebate, fund_idx=sub_i)
-
-    err_gold, err_gold_tup = _s3_euler_check(log_Rm, rf_q, a_g, b_g)
-    err_ks, err_ks_tup = _s3_euler_check(log_Rm, rf_q, 0.0, 1.0)
-    err_dimson = float(abs(b_dlp - beta_dimson) * 100.0)
-
-    r2_nav0 = 1.0 - float(np.var(nav_y - nav_X0 @ c_nav0) / np.var(nav_y))
-    r2_nav4 = 1.0 - float(np.var(nav_y - nav_X4 @ c_nav4) / np.var(nav_y))
+    oos36_vecm = realized_36m_te(w_tr_vecm)
+    oos36_1m = realized_36m_te(w_tr_1m)
+    oos36_vd = realized_36m_te(w_tr_vd)
 
     return {
-        "truth": (gpme_truth, alpha_truth),
-        "golden": (gpme_g, alpha_g),
-        "sdf_golden": (a_g, b_g),
-        "b_dlp": b_dlp,
-        "beta_nav_raw": beta_nav_raw,
-        "beta_dimson": beta_dimson,
-        "nav_r2": (r2_nav0, r2_nav4),
-        "variants": variants,
-        "ks_pme": (gpme_ks, alpha_ks),
-        "dimson": (gpme_dimson, alpha_dimson),
-        "navraw": (gpme_navraw, alpha_navraw),
-        "direct": (gpme_direct_tvpi, alpha_direct_irr),
-        "one_fact": (gpme_1fact_irr_ols, alpha_1fact_irr_ols),
-        "cutoff": cutoff_vals,
-        "over": (float(gpme_g * 0.72), float(alpha_g - 520.0)),  # over-penalized PE -> flips to Core_Equity_Tilt
-        "euler_err_pct": {"golden": err_gold, "ks_pme": err_ks, "dimson_beta_gap_x100": err_dimson},
-        "euler_detail": {"golden": err_gold_tup, "ks_pme": err_ks_tup},
+        "golden": gold, "w_gold": w_gold, "variants": variants,
+        "rivals": {
+            "mvo_1m": (te_1m, hr_1m),
+            "lw_1m": (te_lw1m, hr_lw1m),
+            "var1_diff": (te_vd1, hr_vd1),
+            "var2_diff": (te_vd2, hr_vd2),
+            "dcc_ewma": (te_dcc, hr_dcc),
+            "static_eg_1m": (te_eg_1m, hr_eg),
+            "overlap_12m": (te_ov12, hr_ov12),
+        },
+        "diag": {
+            "trace": tr, "maxeig": me,
+            "min_pair_adf": float(min(pair_adfs)),
+            "adf_ew": float(adf_ew), "adf_1m": float(adf_1m),
+            "lb_pvals": lb_ps, "min_lb_p": float(min(lb_ps)),
+            "cv1m_rw": float(np.sqrt(m_rw / 5.0) * 100.0),
+            "cv1m_var1": float(np.sqrt(m_vd / 5.0) * 100.0),
+            "cv1m_vecm": float(np.sqrt(m_vc / 5.0) * 100.0),
+            "oos36_vecm": oos36_vecm, "oos36_1m": oos36_1m, "oos36_vd": oos36_vd,
+        },
     }
 
 
-def main():
-    d1 = simulate_stream1(202711)
-    d2 = simulate_stream2(202712)
-    d3 = simulate_stream3(202803)
+# ==============================================================================
+# BUILD FULL CORE SPEC & AUDIT ALL GATES
+# ==============================================================================
+def build_spec():
+    d1, d2, d3 = gen_step1(SEED_S1), gen_step2(SEED_S2), gen_step3(SEED_S3)
+    s1, s2, s3 = s1_analyze(d1), s2_analyze(d2), s3_analyze(d3)
 
-    s1 = solve_stream1(d1)
-    s2 = solve_stream2(d2)
-    s3 = solve_stream3(d3)
+    lam_g, sr_g = s1["golden"]
+    b_cred, cc_cred = s2["golden"]
+    te_5y, hr_5y = s3["golden"]
 
-    m_truth = compute_raroc(s1["truth"][1], s2["truth"][1], s3["truth"][1])
-    m_golden = compute_raroc(s1["golden"][1], s2["golden"][1], s3["golden"][1])
-    g_winner = max(m_golden, key=m_golden.get)
+    eff_truth, _, _ = eval_sleeves(d1["lam_pop"], d2["cc_pop"], d3["te_pop"])
+    slate_gold, cum_sc_gold, knap_gold, eff_gold, sc_gold = approved_slate(lam_g, cc_cred, te_5y)
 
-    # Expand each step's defensible variant family to 12 genuine variants (with block jackknives)
-    Z_ky_full = _s1_build_ky_instrument(d1["elig"], d1["A"], mode="equal", include_residual=True)
-    s1_fam_z = [v[1] for v in s1["variants"]]
-    s1_fam_c = [v[2] for v in s1["variants"]]
-    for drop_g in range(3):
-        act_ids = np.where(d1["cls"] == 1)[0]
-        fm = np.ones(d1["I"], dtype=bool)
-        fm[act_ids[drop_g * 4:(drop_g + 1) * 4]] = False
-        b0_jk, _, _, _ = _s1_fit_class_iv(d1, Z_ky_full, t_start=0, fund_mask=fm, method="2sls")
-        s1_fam_z.append(float(1.0 - b0_jk[1]))
-        s1_fam_c.append(_s1_market_clearing_impact(d1["s_q4"], d1["W"][:, :, -1], d1["ME_q4"], d1["cls"], d1["v_2027"], b0_jk, A_q4=d1["A"][:, -1]))
+    v1_list = list(s1["variants"].values())
+    v2_list = list(s2["variants"].values())
+    v3_list = list(s3["variants"].values())
 
-    u1_2, u2_2 = _s2_partial_out_macro(d2["y1"], d2["y2"], d2["c_macro"])
-    s2_fam_b = [v[1] for v in s2["variants"]]
-    s2_fam_rc = [v[2] for v in s2["variants"]]
-    for blk in range(4):
-        keep = np.ones(d2["T"], dtype=bool)
-        keep[blk * 400:(blk + 1) * 400] = False
-        aj, bj, s1j = _s2_rigobon_gaussian_mle(u1_2[keep], u2_2[keep], d2["regime"][keep], (0, 1, 2, 3))
-        s2_fam_b.append(bj)
-        s2_fam_rc.append(_s2_rc_rate_formula(bj, aj, s1j))
+    fam_eff = {k: [] for k in SLEEVES}
+    for l1, _ in v1_list:
+        ef, _, _ = eval_sleeves(l1, cc_cred, te_5y)
+        for k in SLEEVES:
+            fam_eff[k].append(ef[k])
+    for _, c2 in v2_list:
+        ef, _, _ = eval_sleeves(lam_g, c2, te_5y)
+        for k in SLEEVES:
+            fam_eff[k].append(ef[k])
+    for t3, _ in v3_list:
+        ef, _, _ = eval_sleeves(lam_g, cc_cred, t3)
+        for k in SLEEVES:
+            fam_eff[k].append(ef[k])
 
-    a3_g_sdf, b3_g_sdf = s3["sdf_golden"]
-    s3_fam_gpme = [v[1] for v in s3["variants"]]
-    s3_fam_alp = [v[2] for v in s3["variants"]]
-    # 4 interleaved stratified fund-subset jackknives (dropping 25% of funds evenly across all vintages)
-    for blk in range(4):
-        keep_f = np.arange(d3["N_f"])
-        keep_f = keep_f[(keep_f % 4) != blk]
-        gj, aj = _s3_evaluate_gpme(d3["calls"], d3["dists"], d3["vintages"], d3["log_Rm"],
-                                   a3_g_sdf, b3_g_sdf, d3["fee_rebate_2027"], fund_idx=keep_f)
-        s3_fam_gpme.append(gj)
-        s3_fam_alp.append(aj)
+    cart_flips = 0
+    cart_total = 0
+    min_hurdle_gap = 1e9
+    min_cap_slack = 1e9
+    for (l1, _), (_, c2), (t3, _) in itertools.product(v1_list, v2_list, v3_list):
+        sl, csc, kn, ef, _ = approved_slate(l1, c2, t3)
+        cart_total += 1
+        if sl != slate_gold or kn != slate_gold:
+            cart_flips += 1
+        gap = min(abs(ef[k] - H_MIN) for k in SLEEVES)
+        min_hurdle_gap = min(min_hurdle_gap, gap)
+        min_cap_slack = min(min_cap_slack, B_CAP - csc)
 
-    # Full 12x12x12 = 1,728 cross-product stability verification
-    n_combos_full, n_flips_full, worst_margin_full = 0, 0, 1e9
-    for c1v in s1_fam_c:
-        for rc2v in s2_fam_rc:
-            for a3v in s3_fam_alp:
-                n_combos_full += 1
-                mc = compute_raroc(c1v, rc2v, a3v)
-                w = max(mc, key=mc.get)
-                if w != g_winner:
-                    n_flips_full += 1
-                others = [v for k, v in mc.items() if k != g_winner]
-                worst_margin_full = min(worst_margin_full, mc[g_winner] - max(others))
+    l1_hur, sr1_hur = s1["rivals"]["ridge_cv"]
+    b2_hur, c2_hur = s2["rivals"]["ols_chol_ce"]
+    t3_hur, h3_hur = s3["rivals"]["mvo_1m"]
 
-    c1_g, c1_h = s1["golden"][1], s1["ols"][1]
-    rc2_g, rc2_h = s2["golden"][1], s2["ols"][1]
-    a3_g, a3_h = s3["golden"][1], s3["ks_pme"][1]
+    l1_dir, sr1_dir = s1["rivals"]["univ_fm"]
+    b2_dir, c2_dir = s2["rivals"]["ols_chol_ce"]
+    t3_dir, h3_dir = s3["rivals"]["mvo_1m"]
 
-    member_family = {m: [] for m in MANDATES}
-    for i in range(12):
-        mc_s1 = compute_raroc(s1_fam_c[i], rc2_g, a3_g)
-        mc_s2 = compute_raroc(c1_g, s2_fam_rc[i], a3_g)
-        mc_s3 = compute_raroc(c1_g, rc2_g, s3_fam_alp[i])
-        for m in MANDATES:
-            member_family[m].extend([mc_s1[m], mc_s2[m], mc_s3[m]])
+    l1_rig, sr1_rig = s1["rivals"]["gx_k4"]
+    b2_rig, c2_rig = s2["rivals"]["dcc_garch_chol"]
+    t3_rig, h3_rig = s3["rivals"]["var1_diff"]
 
-    lattice = {
-        "S1": compute_raroc(c1_h, rc2_g, a3_g),
-        "S2": compute_raroc(c1_g, rc2_h, a3_g),
-        "S3": compute_raroc(c1_g, rc2_g, a3_h),
-        "S1+S2": compute_raroc(c1_h, rc2_h, a3_g),
-        "S1+S3": compute_raroc(c1_h, rc2_g, a3_h),
-        "S2+S3": compute_raroc(c1_g, rc2_h, a3_h),
-        "S1+S2+S3": compute_raroc(c1_h, rc2_h, a3_h),
-    }
+    eff_dir, _, _ = eval_sleeves(l1_dir, c2_dir, t3_dir)
+    eff_rig, _, _ = eval_sleeves(l1_rig, c2_rig, t3_rig)
 
-    alt_s1_shortcuts = {
-        "Holdings_OLS": s1["ols"][1],
-        "LaggedME_2SLS": s1["lagme"][1],
-        "PeerHold_2SLS": s1["peer"][1],
-        "ReturnFlow_OLS": s1["direct"][1],
-    }
-    alt_s2_shortcuts = {
-        "Pooled_OLS": s2["ols"][1],
-        "PolicyDay_OLS": s2["pol_ols"][1],
-        "NormalDay_OLS": s2["norm_ols"][1],
-    }
-    alt_s3_shortcuts = {
-        "KS_PME": s3["ks_pme"][1],
-        "Dimson_NAV": s3["dimson"][1],
-        "Raw_NAV_CAPM": s3["navraw"][1],
-        "Direct_IRR": s3["direct"][1],
-    }
+    combos = [c for n in (1, 2, 3) for c in itertools.combinations(["S1", "S2", "S3"], n)]
+    lattice = {}
+    for c in combos:
+        l_u = l1_hur if "S1" in c else lam_g
+        c_u = c2_hur if "S2" in c else cc_cred
+        t_u = t3_hur if "S3" in c else te_5y
+        lattice["+".join(c)] = eval_sleeves(l_u, c_u, t_u)[0]
 
-    m_direct = compute_raroc(s1["direct"][1], s2["norm_ols"][1], s3["direct"][1])
-    m_rigorous = compute_raroc(s1["lagme"][1], s2["pol_ols"][1], s3["dimson"][1])
-    m_generous = compute_raroc(s1["over"][1], s2["over"][1], s3["over"][1])
+    l1_over = s1["rivals"]["fm5_ols"][0] * 0.25
+    c2_over = 1.20
+    t3_over = 0.35
+    over_s1 = eval_sleeves(l1_over, cc_cred, te_5y)[0]
+    over_s2 = eval_sleeves(lam_g, c2_over, te_5y)[0]
+    over_s3 = eval_sleeves(lam_g, cc_cred, t3_over)[0]
 
-    def _blend(g_val, h_val, w):
-        return float(w * g_val + (1.0 - w) * h_val)
+    l1_gen, sr1_gen = l1_over, sr_g * 2.1
+    b2_gen, c2_gen = -1.25, c2_over
+    t3_gen, h3_gen = t3_over, 88.0
+    eff_gen = eval_sleeves(l1_gen, c2_gen, t3_gen)[0]
 
-    m_hedge = compute_raroc(_blend(c1_g, c1_h, 0.25), _blend(rc2_g, rc2_h, 0.25), _blend(a3_g, a3_h, 0.25))
-    m_hedge_w15 = compute_raroc(_blend(c1_g, c1_h, 0.15), _blend(rc2_g, rc2_h, 0.15), _blend(a3_g, a3_h, 0.15))
-    m_hedge_w50 = compute_raroc(_blend(c1_g, c1_h, 0.50), _blend(rc2_g, rc2_h, 0.50), _blend(a3_g, a3_h, 0.50))
-    m_cutoff = compute_raroc(s1["cutoff"]["q20"][1], s2["cutoff"]["q90"][1], s3["cutoff"]["post2000"][1])
-    m_cutoff_lo = compute_raroc(s1["cutoff"]["q10"][1], s2["cutoff"]["q80"][1], s3["cutoff"]["post1995"][1])
-    m_cutoff_hi = compute_raroc(s1["cutoff"]["q30"][1], s2["cutoff"]["q95"][1], s3["cutoff"]["post2005"][1])
+    def _hedge_vals(w):
+        return (
+            w * lam_g + (1 - w) * l1_hur,
+            w * sr_g + (1 - w) * sr1_hur,
+            w * b_cred + (1 - w) * b2_hur,
+            w * cc_cred + (1 - w) * c2_hur,
+            w * te_5y + (1 - w) * t3_hur,
+            w * hr_5y + (1 - w) * h3_hur,
+        )
 
-    def _fig_band(g_val, fam_vals):
-        lo_f, hi_f = min(fam_vals + [g_val]), max(fam_vals + [g_val])
-        pad = 0.25 * (hi_f - lo_f)
-        lo_b = min(lo_f - pad, g_val - 0.03 * abs(g_val))
-        hi_b = max(hi_f + pad, g_val + 0.03 * abs(g_val))
-        return [float(lo_b), float(hi_b)]
+    h_mid = _hedge_vals(0.25)
+    h_lo = _hedge_vals(0.15)
+    h_hi = _hedge_vals(0.45)
 
-    members_spec = {
-        m: {
-            "truth": m_truth[m],
-            "golden": m_golden[m],
-            "family": member_family[m],
-            "routes": {"direct": m_direct[m], "rigorous": m_rigorous[m]},
+    l1_cut, sr1_cut = s1["rivals"]["gx_k3"]
+    b2_cut, c2_cut = s2["rivals"]["student_t_reg"]
+    t3_cut, h3_cut = s3["rivals"]["overlap_12m"]
+    eff_cut = eval_sleeves(l1_cut, c2_cut, t3_cut)[0]
+    eff_cut_lo = eval_sleeves(s1["rivals"]["gx_k4"][0], s2["rivals"]["lad_quantile"][1], s3["rivals"]["lw_1m"][0])[0]
+    eff_cut_hi = eval_sleeves(s1["rivals"]["ridge_cv"][0], s2["rivals"]["dcc_garch_chol"][1], s3["rivals"]["var2_diff"][0])[0]
+
+    ofs_s1_lam, ofs_s1_sr = s1["rivals"]["gx_k4"]
+    ofs_s2_b, ofs_s2_cc = s2["rivals"]["student_t_reg"]
+    ofs_s3_te, ofs_s3_hr = s3["rivals"]["overlap_12m"]
+
+    members = {}
+    for k in SLEEVES:
+        members[k] = {
+            "lines": [H_MIN],
+            "truth": eff_truth[k],
+            "golden": eff_gold[k],
+            "family": fam_eff[k],
+            "routes": {"direct": eff_dir[k], "rigorous": eff_rig[k]},
         }
-        for m in MANDATES
-    }
 
-    def _comb_fals(t1, chi2_2, err3):
-        return float(math.sqrt(t1 ** 2 + chi2_2 + err3 ** 2))
+    def _band_3pct(gval, fam_vals):
+        lo = min(min(fam_vals), gval)
+        hi = max(max(fam_vals), gval)
+        pad = 0.25 * (hi - lo)
+        return [min(lo - pad, gval - 0.03 * abs(gval)), max(hi + pad, gval + 0.03 * abs(gval))]
 
-    f_gold = _comb_fals(s1["orth_t"]["golden"], s2["chi2"]["golden"], s3["euler_err_pct"]["golden"])
-    f_hurried = _comb_fals(s1["orth_t"]["ols"], s2["chi2"]["ols"], s3["euler_err_pct"]["ks_pme"])
-    f_rigorous = _comb_fals(s1["orth_t"]["lagme"], s2["chi2"]["pol_ols"], s3["euler_err_pct"]["dimson_beta_gap_x100"])
-    f_peer = _comb_fals(s1["orth_t"]["peer"], s2["chi2"]["chol2"], s3["euler_err_pct"]["ks_pme"])
+    f1_lam = [v[0] for v in v1_list]
+    f1_sr = [v[1] for v in v1_list]
+    f2_b = [v[0] for v in v2_list]
+    f2_cc = [v[1] for v in v2_list]
+    f3_te = [v[0] for v in v3_list]
+    f3_hr = [v[1] for v in v3_list]
 
-    def _fig_lat(g_val, h_val, own_stump):
-        return {k: (h_val if own_stump in k.split("+") else g_val)
-                for k in ("S1", "S2", "S3", "S1+S2", "S1+S3", "S2+S3", "S1+S2+S3")}
-
-    figures_spec = [
+    figures = [
         {
-            "id": "S1_zeta_active", "step": "R1", "weight": 1.0,
-            "golden": s1["golden"][0], "family": s1_fam_z, "band": _fig_band(s1["golden"][0], s1_fam_z),
-            "lattice": _fig_lat(s1["golden"][0], s1["ols"][0], "S1"),
-            "routes": {"rigorous": s1["lagme"][0], "generous": s1["over"][0],
-                       "hedge": _blend(s1["golden"][0], s1["ols"][0], 0.25), "cutoff": s1["cutoff"]["q20"][0]},
+            "id": "S1_lambda_g", "step": "R1", "weight": 1.0,
+            "golden": lam_g, "family": f1_lam, "band": _band_3pct(lam_g, f1_lam),
+            "lattice": {"+".join(c): (l1_hur if "S1" in c else lam_g) for c in combos},
+            "routes": {"rigorous": l1_rig, "generous": l1_gen, "hedge": h_mid[0], "cutoff": l1_cut},
         },
         {
-            "id": "S1_c_imp_100m", "step": "R1", "weight": 1.0,
-            "golden": s1["golden"][1], "family": s1_fam_c, "band": _fig_band(s1["golden"][1], s1_fam_c),
-            "lattice": _fig_lat(s1["golden"][1], s1["ols"][1], "S1"),
-            "routes": {"rigorous": s1["lagme"][1], "generous": s1["over"][1],
-                       "hedge": _blend(s1["golden"][1], s1["ols"][1], 0.25), "cutoff": s1["cutoff"]["q20"][1]},
+            "id": "S1_sr_g", "step": "R1", "weight": 1.0,
+            "golden": sr_g, "family": f1_sr, "band": _band_3pct(sr_g, f1_sr),
+            "lattice": {"+".join(c): (sr1_hur if "S1" in c else sr_g) for c in combos},
+            "routes": {"rigorous": sr1_rig, "generous": sr1_gen, "hedge": h_mid[1], "cutoff": sr1_cut},
         },
         {
-            "id": "S2_beta_struct", "step": "R2", "weight": 1.0,
-            "golden": s2["golden"][0], "family": s2_fam_b, "band": _fig_band(s2["golden"][0], s2_fam_b),
-            "lattice": _fig_lat(s2["golden"][0], s2["ols"][0], "S2"),
-            "routes": {"rigorous": s2["pol_ols"][0], "generous": s2["over"][0],
-                       "hedge": _blend(s2["golden"][0], s2["ols"][0], 0.25), "cutoff": s2["cutoff"]["q90"][0]},
+            "id": "S2_beta_cred", "step": "R2", "weight": 1.0,
+            "golden": b_cred, "family": f2_b, "band": _band_3pct(b_cred, f2_b),
+            "lattice": {"+".join(c): (b2_hur if "S2" in c else b_cred) for c in combos},
+            "routes": {"rigorous": b2_rig, "generous": b2_gen, "hedge": h_mid[2], "cutoff": b2_cut},
         },
         {
-            "id": "S2_rc_rate_2027", "step": "R2", "weight": 1.0,
-            "golden": s2["golden"][1], "family": s2_fam_rc, "band": _fig_band(s2["golden"][1], s2_fam_rc),
-            "lattice": _fig_lat(s2["golden"][1], s2["ols"][1], "S2"),
-            "routes": {"rigorous": s2["pol_ols"][1], "generous": s2["over"][1],
-                       "hedge": _blend(s2["golden"][1], s2["ols"][1], 0.25), "cutoff": s2["cutoff"]["q90"][1]},
+            "id": "S2_cc_cred", "step": "R2", "weight": 1.0,
+            "golden": cc_cred, "family": f2_cc, "band": _band_3pct(cc_cred, f2_cc),
+            "lattice": {"+".join(c): (c2_hur if "S2" in c else cc_cred) for c in combos},
+            "routes": {"rigorous": c2_rig, "generous": c2_gen, "hedge": h_mid[3], "cutoff": c2_cut},
         },
         {
-            "id": "S3_gpme_ratio", "step": "R3", "weight": 1.0,
-            "golden": s3["golden"][0], "family": s3_fam_gpme, "band": _fig_band(s3["golden"][0], s3_fam_gpme),
-            "lattice": _fig_lat(s3["golden"][0], s3["ks_pme"][0], "S3"),
-            "routes": {"rigorous": s3["dimson"][0], "generous": s3["over"][0],
-                       "hedge": _blend(s3["golden"][0], s3["ks_pme"][0], 0.25), "cutoff": s3["cutoff"]["post2000"][0]},
+            "id": "S3_te_opt_5y", "step": "R3", "weight": 1.0,
+            "golden": te_5y, "family": f3_te, "band": _band_3pct(te_5y, f3_te),
+            "lattice": {"+".join(c): (t3_hur if "S3" in c else te_5y) for c in combos},
+            "routes": {"rigorous": t3_rig, "generous": t3_gen, "hedge": h_mid[4], "cutoff": t3_cut},
         },
         {
-            "id": "S3_alpha_pe_2027", "step": "R3", "weight": 1.0,
-            "golden": s3["golden"][1], "family": s3_fam_alp, "band": _fig_band(s3["golden"][1], s3_fam_alp),
-            "lattice": _fig_lat(s3["golden"][1], s3["ks_pme"][1], "S3"),
-            "routes": {"rigorous": s3["dimson"][1], "generous": s3["over"][1],
-                       "hedge": _blend(s3["golden"][1], s3["ks_pme"][1], 0.25), "cutoff": s3["cutoff"]["post2000"][1]},
+            "id": "S3_h_real_5y", "step": "R3", "weight": 1.0,
+            "golden": hr_5y, "family": f3_hr, "band": _band_3pct(hr_5y, f3_hr),
+            "lattice": {"+".join(c): (h3_hur if "S3" in c else hr_5y) for c in combos},
+            "routes": {"rigorous": h3_rig, "generous": h3_gen, "hedge": h_mid[5], "cutoff": h3_cut},
         },
     ]
+
+    stumps = {
+        "S1": {
+            "axis": "what",
+            "opens": "Macro_Funding_Premia",
+            "said_out_loud": "Portfolio returns contain two unlisted moderate-variance high-Sharpe latent factors beyond the four published equity benchmarks while the candidate macro-funding factor carries heavy measurement noise, requiring full-spectrum three-pass latent-factor pricing rather than Fama-MacBeth or regularized mimicking portfolios",
+            "steps_left": 4,
+            "precedents": ["L03", "N02"],
+            "sides": {"over": over_s1},
+            "one_fact_shortcut": {
+                "members": eval_sleeves(ofs_s1_lam, cc_cred, te_5y)[0],
+                "figures": {"S1_lambda_g": ofs_s1_lam, "S1_sr_g": ofs_s1_sr},
+            },
+        },
+        "S2": {
+            "axis": "against",
+            "opens": "Sterling_Corporate_Carry",
+            "said_out_loud": "Daily sterling corporate credit-funding spreads and multi-asset balance-sheet returns react simultaneously within the trading day through drawdown-widening feedback with zero regime labels or external instruments, requiring simultaneous non-Gaussian or structural-GARCH unmixing rather than reduced-form regressions or Cholesky decompositions",
+            "steps_left": 4,
+            "precedents": ["L07", "N04"],
+            "sides": {"over": over_s2},
+            "one_fact_shortcut": {
+                "members": eval_sleeves(lam_g, ofs_s2_cc, te_5y)[0],
+                "figures": {"S2_beta_cred": ofs_s2_b, "S2_cc_cred": ofs_s2_cc},
+            },
+        },
+        "S3": {
+            "axis": "when",
+            "opens": "Real_Asset_Overlay",
+            "said_out_loud": "Long-duration UK pension liabilities and the four investable asset sleeves share multivariate rank-2 cointegration that is invisible in pairwise spreads, monthly return autocorrelations, and 1-month cross-validation, requiring 60-month moving-average covariance propagation from a multivariate VECM",
+            "steps_left": 4,
+            "precedents": ["L11", "N06"],
+            "sides": {"over": over_s3},
+            "one_fact_shortcut": {
+                "members": eval_sleeves(lam_g, cc_cred, ofs_s3_te)[0],
+                "figures": {"S3_te_opt_5y": ofs_s3_te, "S3_h_real_5y": ofs_s3_hr},
+            },
+        },
+    }
+
+    fal_gold = max(s1["diag"]["res_e6_over_mp"] - 1.0, 0.0) + 10.0 * abs(s2["diag"]["corr_sq_gold"]) + 0.5 * s3["diag"]["oos36_vecm"]
+    fal_hur = max(s1["diag"]["res_e5_over_mp"] - 1.0, 0.0) + 10.0 * abs(s2["diag"]["corr_sq_ols"]) + 0.5 * s3["diag"]["oos36_1m"]
+    fal_rig = max(s1["diag"]["e5_over_mp"] - 1.0, 0.0) + 10.0 * abs(s2["diag"]["corr_sq_dcc"]) + 0.5 * s3["diag"]["oos36_vd"]
 
     spec = {
         "task": "task1",
         "rubric": "v6",
-        "call": "top_k",
-        "k": 1,
         "profile": "each",
-        "members": members_spec,
-        "stumps": {
-            "S1": {
-                "axis": "what",
-                "opens": "Hedged_MultiFactor",
-                "said_out_loud": (
-                    "Equilibrium stock market capitalization is simultaneously determined by institutional "
-                    "latent demand shocks across heterogeneous investor classes, so price elasticity must be "
-                    "identified from counterfactual mandate-universe capacity and inverted stock by stock."
-                ),
-                "steps_left": 4,
-                "precedents": ["L03", "N02"],
-                "sides": {"over": compute_raroc(s1["over"][1], rc2_g, a3_g)},
-                "one_fact_shortcut": {
-                    "members": compute_raroc(s1["one_fact"][1], rc2_g, a3_g),
-                    "figures": {"S1_zeta_active": s1["one_fact"][0], "S1_c_imp_100m": s1["one_fact"][1]},
-                },
-            },
-            "S2": {
-                "axis": "against",
-                "opens": "Unhedged_Balanced",
-                "said_out_loud": (
-                    "Sovereign yields and multi-asset returns react simultaneously within the trading day "
-                    "through flight-to-safety feedback while equity volatility also rises on policy days, "
-                    "requiring multi-regime covariance joint diagonalization to recover structural duration and rate volatility."
-                ),
-                "steps_left": 4,
-                "precedents": ["L07", "N04"],
-                "sides": {"over": compute_raroc(c1_g, s2["over"][1], a3_g)},
-                "one_fact_shortcut": {
-                    "members": compute_raroc(c1_g, s2["one_fact"][1], a3_g),
-                    "figures": {"S2_beta_struct": s2["one_fact"][0], "S2_rc_rate_2027": s2["one_fact"][1]},
-                },
-            },
-            "S3": {
-                "axis": "unit",
-                "opens": "Buyout_Expansion",
-                "said_out_loud": (
-                    "Private buyout funds carry high levered equity beta masked by conservative interim NAV "
-                    "appraisals and understated by beta=1 public-market-equivalent discounting, requiring a "
-                    "multi-horizon exponential-affine stochastic discount factor calibrated to public markets."
-                ),
-                "steps_left": 4,
-                "precedents": ["L05", "N03"],
-                "sides": {"over": compute_raroc(c1_g, rc2_g, s3["over"][1])},
-                "one_fact_shortcut": {
-                    "members": compute_raroc(c1_g, rc2_g, s3["one_fact"][1]),
-                    "figures": {"S3_gpme_ratio": s3["one_fact"][0], "S3_alpha_pe_2027": s3["one_fact"][1]},
-                },
-            },
-        },
+        "call": "lines",
+        "members": members,
+        "stumps": stumps,
         "lattice": lattice,
+        "steps": {
+            "R1": {"title": "Cross-sectional macro-funding risk premium and replicating Sharpe ratio", "stumps": ["S1"], "share": 25.0},
+            "R2": {"title": "Simultaneous daily credit-shock sensitivity and 10-day 99% equilibrium capital ratio", "stumps": ["S2"], "share": 25.0},
+            "R3": {"title": "5-year cointegrated liability tracking-error volatility and real-asset hedge weight", "stumps": ["S3"], "share": 25.0},
+        },
+        "figures": figures,
         "falsification": {
-            "check": (
-                "Joint structural orthogonality norm across disjoint archives: (S1) exogenous mandate-capacity "
-                "demand-residual orthogonality |t(u, Z_ky)|; (S2) 4-regime structural shock joint-diagonalization "
-                "chi2; (S3) public-market multi-horizon Euler pricing error across RF, MKT, and 1.5x levered benchmark."
-            ),
+            "check": "Orthogonal 3-stream observable structural closure: (S1) residual spectrum vs Marchenko-Pastur edge, (S2) squared-shock independence |Corr(e1^2,e2^2)|, (S3) realized 36-month out-of-sample liability tracking error",
             "observes_target": False,
             "truth": 0.0,
-            "golden": f_gold,
-            "rivals": {"hurried": f_hurried, "rigorous": f_rigorous, "peer_chol_ks": f_peer},
+            "golden": fal_gold,
+            "rivals": {"direct": fal_hur, "rigorous": fal_rig},
         },
         "run_routes": {
-            "generous": m_generous,
-            "calibrated": {
-                "none": (
-                    "No shipped file observes counterfactual 2027 mandate RAROC, true market-clearing price "
-                    "elasticities, true structural rate duration, or forward 2027 private-buyout alpha."
-                )
-            },
-            "hedge": m_hedge,
-            "hedge:w15": m_hedge_w15,
-            "hedge:w50": m_hedge_w50,
-            "cutoff": m_cutoff,
-            "cutoff:lo": m_cutoff_lo,
-            "cutoff:hi": m_cutoff_hi,
+            "generous": eff_gen,
+            "calibrated": {"none": "No shipped archive observes true latent factor premia, structural credit-feedback parameters, or 2027-2031 realized balance-sheet efficiency ratios."},
+            "hedge": eval_sleeves(h_mid[0], h_mid[3], h_mid[4])[0],
+            "hedge:w15": eval_sleeves(h_lo[0], h_lo[3], h_lo[4])[0],
+            "hedge:w45": eval_sleeves(h_hi[0], h_hi[3], h_hi[4])[0],
+            "cutoff": eff_cut,
+            "cutoff:lo": eff_cut_lo,
+            "cutoff:hi": eff_cut_hi,
         },
-        "steps": {
-            "R1": {"title": "Market-clearing equity reallocation impact (Koijen-Yogo demand system)", "stumps": ["S1"], "share": 25.0},
-            "R2": {"title": "Structural sovereign-rate stress capital (Rigobon heteroskedastic identification)", "stumps": ["S2"], "share": 25.0},
-            "R3": {"title": "Risk-adjusted private-buyout alpha (Korteweg-Nagel affine SDF GPME)", "stumps": ["S3"], "share": 25.0},
-        },
-        "figures": figures_spec,
     }
 
-    print("=== STREAM 1 (Koijen-Yogo Institutional Demand System) ===")
-    print(f"  Truth:    zeta_act={s1['truth'][0]:.4f}, c_imp={s1['truth'][1]:.2f} bps/100M (basket passive={s1['basket_passive_share']:.1%} vs mkt {s1['market_passive_share']:.1%})")
-    print(f"  Golden:   zeta_act={s1['golden'][0]:.4f}, c_imp={s1['golden'][1]:.2f} bps/100M (b0={np.round(s1['b0_golden'], 4)}, F={ {k: round(v,1) for k,v in s1['fs_F'].items()} })")
-    print(f"  Shortcuts: OLS=({s1['ols'][0]:.4f}, {s1['ols'][1]:.2f}), LagME-2SLS=({s1['lagme'][0]:.4f}, {s1['lagme'][1]:.2f}), Peer-2SLS=({s1['peer'][0]:.4f}, {s1['peer'][1]:.2f}), FlowOLS=({s1['direct'][0]:.4f}, {s1['direct'][1]:.2f}, rawM={s1['m_flow_raw']:.3f})")
-    print(f"  1-Fact:   PooledKY=({s1['one_fact'][0]:.4f}, {s1['one_fact'][1]:.2f}) | Over=({s1['over'][0]:.4f}, {s1['over'][1]:.2f})")
-    print(f"  5-fold CV RMSE (inversion!): OLS={s1['cv_rmse']['ols']:.4f} < Structural KY-IV={s1['cv_rmse']['iv']:.4f}")
-    print(f"  Orthogonality |t(u, Z_ky)|: golden={s1['orth_t']['golden']:.2f}, OLS={s1['orth_t']['ols']:.2f}, LagME={s1['orth_t']['lagme']:.2f}, Peer={s1['orth_t']['peer']:.2f}")
-    print(f"  12-variant spread: zeta=[{min(s1_fam_z):.4f}, {max(s1_fam_z):.4f}], c_imp=[{min(s1_fam_c):.2f}, {max(s1_fam_c):.2f}]")
+    aux = {
+        "d1": d1, "d2": d2, "d3": d3, "s1": s1, "s2": s2, "s3": s3,
+        "slate_gold": slate_gold, "cum_sc_gold": cum_sc_gold, "knap_gold": knap_gold,
+        "eff_gold": eff_gold, "sc_gold": sc_gold,
+        "cart_flips": cart_flips, "cart_total": cart_total,
+        "min_hurdle_gap": min_hurdle_gap, "min_cap_slack": min_cap_slack,
+    }
+    return spec, aux
 
-    print("\n=== STREAM 2 (Rigobon Heteroskedastic Simultaneous Hedge) ===")
-    print(f"  Truth:    beta={s2['truth'][0]:.4f}, RC_rate={s2['truth'][1]:.3f}% (alpha={d2['alpha_true']:.3f}, sig1_pol={d2['sig1_reg'][1]:.4f})")
-    print(f"  Golden:   beta={s2['golden'][0]:.4f}, RC_rate={s2['golden'][1]:.3f}% (alpha={s2['alpha_golden']:.4f}, sig1_pol={s2['sig1_pol_golden']:.4f})")
-    print(f"  Shortcuts: PooledOLS=({s2['ols'][0]:.3f}, {s2['ols'][1]:.3f}%), PolicyOLS=({s2['pol_ols'][0]:.3f}, {s2['pol_ols'][1]:.3f}%), NormOLS=({s2['norm_ols'][0]:.3f}, {s2['norm_ols'][1]:.3f}%)")
-    print(f"  1-Fact:   2RegimeRS_NoAlpha=({s2['one_fact'][0]:.3f}, {s2['one_fact'][1]:.3f}%) | Over=({s2['over'][0]:.3f}, {s2['over'][1]:.3f}%)")
-    print(f"  5-fold CV RMSE (inversion!): OLS={s2['cv_rmse']['ols']:.4f} < Structural={s2['cv_rmse']['struct']:.4f} | 1st-moment IV F={s2['fs_F_1st_moment']:.2f}")
-    print(f"  4-Regime Diag Chi2: golden={s2['chi2']['golden']:.2f}, OLS={s2['chi2']['ols']:.1f}, PolicyOLS={s2['chi2']['pol_ols']:.1f}, Chol2={s2['chi2']['chol2']:.1f}")
-    print(f"  12-variant spread: beta=[{min(s2_fam_b):.3f}, {max(s2_fam_b):.3f}], RC_rate=[{min(s2_fam_rc):.3f}, {max(s2_fam_rc):.3f}]")
 
-    print("\n=== STREAM 3 (Korteweg-Nagel Affine SDF GPME) ===")
-    print(f"  Truth:    GPME={s3['truth'][0]:.4f}, alpha_2027={s3['truth'][1]:.1f} bps/yr (a={d3['a_true']:.4f}, b={d3['b_true']:.3f})")
-    print(f"  Golden:   GPME={s3['golden'][0]:.4f}, alpha_2027={s3['golden'][1]:.1f} bps/yr (a={s3['sdf_golden'][0]:.4f}, b={s3['sdf_golden'][1]:.3f}; DLP beta={s3['b_dlp']:.3f})")
-    print(f"  Shortcuts: KS-PME=({s3['ks_pme'][0]:.4f}, {s3['ks_pme'][1]:.1f}), DimsonNAV(b={s3['beta_dimson']:.3f})=({s3['dimson'][0]:.4f}, {s3['dimson'][1]:.1f}), RawNAV(b={s3['beta_nav_raw']:.3f})=({s3['navraw'][0]:.4f}, {s3['navraw'][1]:.1f}), DirectIRR=({s3['direct'][0]:.4f}, {s3['direct'][1]:.1f})")
-    print(f"  1-Fact:   IRR_OLS=({s3['one_fact'][0]:.4f}, {s3['one_fact'][1]:.1f}) | Over=({s3['over'][0]:.4f}, {s3['over'][1]:.1f})")
-    print(f"  NAV Self-Confirming R2: Raw CAPM R2={s3['nav_r2'][0]:.4f} -> 4-Lag Dimson R2={s3['nav_r2'][1]:.4f}")
-    print(f"  Euler Max Err (%): golden={s3['euler_err_pct']['golden']:.2f}% vs KS-PME={s3['euler_err_pct']['ks_pme']:.2f}% | Dimson beta gap x100={s3['euler_err_pct']['dimson_beta_gap_x100']:.1f}")
-    print(f"  12-variant spread: GPME=[{min(s3_fam_gpme):.4f}, {max(s3_fam_gpme):.4f}], alpha=[{min(s3_fam_alp):.1f}, {max(s3_fam_alp):.1f}]")
+def run_extended_audits(spec, aux):
+    s1, s2, s3 = aux["s1"], aux["s2"], aux["s3"]
+    lam_g, sr_g = s1["golden"]
+    b_cred, cc_cred = s2["golden"]
+    te_5y, hr_5y = s3["golden"]
+    slate_gold = aux["slate_gold"]
 
-    print("\n=== COMBINE (RAROC_k, non-additive multiplicative/ratio composition) ===")
-    for k, v in sorted(m_golden.items(), key=lambda kv: -kv[1]):
-        print(f"  {k:22s}: golden={v:6.2f}  truth={m_truth[k]:6.2f}  spread=+/-{max(abs(x-v) for x in member_family[k]):.2f}")
-    sorted_g = sorted(m_golden.items(), key=lambda kv: -kv[1])
-    margin_g = sorted_g[0][1] - sorted_g[1][1]
-    # Compute single-step variant margin spread (across all 36 single-step defensible variants)
-    margins_36 = []
-    for idx_v in range(len(member_family[g_winner])):
-        mv_i = {m: member_family[m][idx_v] for m in MANDATES}
-        others_i = [v for k, v in mv_i.items() if k != g_winner]
-        margins_36.append(mv_i[g_winner] - max(others_i))
-    margin_spread_36 = max(margins_36) - min(margins_36)
-    print(f"  Golden Winner: {sorted_g[0][0]} (margin +{margin_g:.2f} over {sorted_g[1][0]})")
-    print(f"  36-variant margin range: [+{min(margins_36):.2f}, +{max(margins_36):.2f}] (spread={margin_spread_36:.2f}, min_margin/spread={min(margins_36)/max(margin_spread_36,1e-9):.2f}x, gold_margin/half_spread={margin_g/max(0.5*margin_spread_36,1e-9):.2f}x)")
-    print(f"  Cross-product 12x12x12 ({n_combos_full} combos): {n_flips_full}/{n_combos_full} flips, worst margin=+{worst_margin_full:.2f}")
-    print("\n=== MATHEMATICAL UNIQUENESS / ZERO OBSERVATIONAL EQUIVALENCE PROOF ===")
-    print(f"  S1 (Koijen-Yogo): Overidentified across 2+ exogenous mandate-capacity instruments (F_act={s1['fs_F'][1]:.1f}); 2SLS vs 2-step GMM vs LagAUM vs FlowAUM agree within 1.1%; OLS/LagME/Peer rejected at |t|={s1['orth_t']['ols']:.1f}/{s1['orth_t']['lagme']:.1f}/{s1['orth_t']['peer']:.1f}.")
-    print(f"  S2 (Rigobon 4-Regime): 4 regime covariance matrices give 4 independent off-diagonal orthogonality equations for 2 unknowns (alpha, beta) -> 2 overidentifying DF, unique up to permutation fixed by Policy-day vs Earnings-day variance ratios (4-reg chi2={s2['chi2']['golden']:.2f}, p>0.25 vs OLS/PolOLS/Chol2 chi2={s2['chi2']['ols']:.1f}/{s2['chi2']['pol_ols']:.1f}/{s2['chi2']['chol2']:.1f}).")
-    print(f"  S3 (Korteweg-Nagel GPME): Exponential-affine SDF (a, b) uniquely pinned by exact RF+MKT Euler system (max 16-qtr pricing error across RF/MKT/1.5x-Lev={s3['euler_err_pct']['golden']:.2f}% vs KS-PME {s3['euler_err_pct']['ks_pme']:.2f}%) and independently confirmed by DLP Cash-Flow CAPM GMM (beta_dlp={s3['b_dlp']:.3f} vs Dimson NAV {s3['beta_dimson']:.3f}).")
+    print("\n" + "=" * 78)
+    print("TASK 1 ARCHITECTURE 3: DIAGNOSTICS, UNIQUENESS & ANTI-CANCELLATION AUDIT")
+    print("=" * 78)
 
-    print("\n=== ANTI-CANCELLATION AUDIT (ALL 2^3 + 88 CROSS-SHORTCUT COMBOS) ===")
-    for k, mv in lattice.items():
-        w = max(mv, key=mv.get)
-        print(f"  Lattice {k:10s} -> {w:20s} ({mv[w]:.2f} vs {g_winner} {mv[g_winner]:.2f})")
-    n_cancel = 0
-    for n1, v1 in alt_s1_shortcuts.items():
-        for n2, v2 in alt_s2_shortcuts.items():
-            mv = compute_raroc(v1, v2, a3_g)
-            if max(mv, key=mv.get) == g_winner:
-                n_cancel += 1
-                print(f"  WARNING CANCELLATION S1({n1})+S2({n2}) -> {g_winner}")
-        for n3, v3 in alt_s3_shortcuts.items():
-            mv = compute_raroc(v1, rc2_g, v3)
-            if max(mv, key=mv.get) == g_winner:
-                n_cancel += 1
-                print(f"  WARNING CANCELLATION S1({n1})+S3({n3}) -> {g_winner}")
-    for n2, v2 in alt_s2_shortcuts.items():
-        for n3, v3 in alt_s3_shortcuts.items():
-            mv = compute_raroc(c1_g, v2, v3)
-            if max(mv, key=mv.get) == g_winner:
-                n_cancel += 1
-                print(f"  WARNING CANCELLATION S2({n2})+S3({n3}) -> {g_winner}")
-    for n1, v1 in alt_s1_shortcuts.items():
-        for n2, v2 in alt_s2_shortcuts.items():
-            for n3, v3 in alt_s3_shortcuts.items():
-                mv = compute_raroc(v1, v2, v3)
-                if max(mv, key=mv.get) == g_winner:
-                    n_cancel += 1
-                    print(f"  WARNING CANCELLATION {n1}+{n2}+{n3} -> {g_winner}")
-    print(f"  Extended shortcut-combo anti-cancellation check (88 multi-step error combos): {n_cancel} cancellations!")
+    print(f"\n[Golden Constrained Slate under H_min={H_MIN:.1f}, B_cap=GBP {B_CAP:.1f}m]")
+    print(f"  Approved count = {len(slate_gold)} of 5 | Slate = {list(slate_gold)}")
+    print(f"  Exact Knapsack == Ranked Greedy: {aux['knap_gold'] == slate_gold} | Cum SC = GBP {aux['cum_sc_gold']:.2f}m (headroom GBP {B_CAP - aux['cum_sc_gold']:.2f}m)")
+    for k, v in sorted(aux["eff_gold"].items(), key=lambda kv: -kv[1]):
+        sp = max(abs(x - v) for x in spec["members"][k]["family"])
+        margin = abs(v - H_MIN)
+        st = "APPROVED" if k in slate_gold else ("CAPPED_OUT" if v >= H_MIN else "REJECTED_HURDLE")
+        print(f"    {k:26s}: Eff={v:6.2f} (spread={sp:4.2f}, gap_to_58={margin:5.2f}, ratio={margin/max(sp,1e-9):4.1f}x) | SC=GBP {aux['sc_gold'][k]:5.2f}m | {st}")
 
-    print("\n=== CORELIB CHECK ===")
-    sys.exit(corelib.run(spec))
+    print(f"\n[Full Cartesian Structural Variant Stability]")
+    print(f"  14 x 15 x 14 = {aux['cart_total']} cross-product combinations: {aux['cart_flips']}/{aux['cart_total']} flips!")
+    print(f"  Worst corner hurdle gap = {aux['min_hurdle_gap']:.2f} bps/% | Worst corner cap slack = GBP {aux['min_cap_slack']:.2f}m")
+    assert aux["cart_flips"] == 0, "Cartesian variant flip detected!"
+
+    print(f"\n[Step 1: Giglio-Xiu Three-Pass (N={N1}, T={T1}, K={K1}, Bai-Ng K={s1['k_bn']})]")
+    print(f"  Golden: lam_g = {lam_g:.2f} bps/yr, SR_g = {sr_g:.4f} (14-var lam [{min(v[0] for v in s1['variants'].values()):.1f}, {max(v[0] for v in s1['variants'].values()):.1f}], SR [{min(v[1] for v in s1['variants'].values()):.3f}, {max(v[1] for v in s1['variants'].values()):.3f}])")
+    print(f"  Spectrum: PC1..4 var share = {100*s1['diag']['var_share_pc4']:.1f}%, e5/MP = {s1['diag']['e5_over_mp']:.2f}x, e6/MP = {s1['diag']['e6_over_mp']:.2f}x, e7/MP = {s1['diag']['e7_over_mp']:.2f}x")
+    print(f"  CV Inversion: RidgeCV 5-fold MSE = {s1['diag']['mse_ridge']:.3f} < PCR-6 MSE = {s1['diag']['mse_pcr6']:.3f} < PLS-CV MSE = {s1['diag']['mse_pls']:.3f}")
+    print(f"  5-Factor Carhart+g FM: CS R^2 = {s1['diag']['r2_cs_fm5']:.3f}, residual e_max/MP = {s1['diag']['res_e5_over_mp']:.2f}x vs K=6 {s1['diag']['res_e6_over_mp']:.2f}x")
+    for rk, rv in s1["rivals"].items():
+        print(f"    Rival {rk:12s}: lam = {rv[0]:8.1f} bps/yr, SR = {rv[1]:6.3f}")
+
+    print(f"\n[Step 2: Label-Free Non-Gaussian Cumulant SVAR (T={T2}, ZERO regime labels, ZERO IV)]")
+    print(f"  Golden: beta_cred = {b_cred:.4f}, CC_cred = {cc_cred:.4f}% (alpha = {s2['alpha_gold']:.4f}, sig_e1 = {s2['sig1_gold']:.4f})")
+    print(f"  15-var range: beta [{min(v[0] for v in s2['variants'].values()):.3f}, {max(v[0] for v in s2['variants'].values()):.3f}], CC [{min(v[1] for v in s2['variants'].values()):.3f}%, {max(v[1] for v in s2['variants'].values()):.3f}%]")
+    print(f"  Uniqueness Proof: |alpha*beta| = {abs(s2['diag']['ab_loop']):.4f} < 1 (swapped = {abs(s2['diag']['ab_swapped']):.2f} > 1 explosive!); skew(e1)={s2['diag']['skew_credit_shock']:+.2f}, skew(e2)={s2['diag']['skew_equity_shock']:+.2f}")
+    print(f"  CV Inversion: OLS 5-fold CV RMSE = {s2['diag']['rmse_ols_cv']:.4f} < Structural = {s2['diag']['rmse_struct_cv']:.4f} | Lagged 2SLS F = {s2['diag']['F_lag_iv']:.2f}")
+    print(f"  Refutation: Corr(e1^2,e2^2): Golden = {s2['diag']['corr_sq_gold']:+.4f} vs OLS/Chol = {s2['diag']['corr_sq_ols']:+.4f} vs DCC-GARCH = {s2['diag']['corr_sq_dcc']:+.4f} | dLL Skew-t vs Gauss = +{s2['diag']['dLL_skewt_vs_gauss']:.1f}")
+    for rk, rv in s2["rivals"].items():
+        print(f"    Rival {rk:15s}: beta = {rv[0]:7.3f}, CC = {rv[1]:7.3f}%")
+
+    print(f"\n[Step 3: Multivariate Cointegrated VECM (r=2, T={T3}, H={H_HOR} months)]")
+    print(f"  Golden: TE_opt_5y = {te_5y:.4f}%/yr, h_real_5y = {hr_5y:.2f}%, w* = {np.round(s3['w_gold'], 4)} (strictly interior > 0: {bool(np.all(s3['w_gold'] > 0.10))})")
+    print(f"  14-var range: TE [{min(v[0] for v in s3['variants'].values()):.3f}%, {max(v[0] for v in s3['variants'].values()):.3f}%], h_real [{min(v[1] for v in s3['variants'].values()):.2f}%, {max(v[1] for v in s3['variants'].values()):.2f}%]")
+    print(f"  Johansen Trace = {np.round(s3['diag']['trace'], 1)} | MaxEig = {np.round(s3['diag']['maxeig'], 1)}")
+    print(f"  Masking: minPairADF = {s3['diag']['min_pair_adf']:.2f}, EW-L ADF = {s3['diag']['adf_ew']:.2f}, 1M-L ADF = {s3['diag']['adf_1m']:.2f}, minLB(6) p = {s3['diag']['min_lb_p']:.3f}")
+    print(f"  1M CV Inversion: RW = {s3['diag']['cv1m_rw']:.4f}% < VAR(1)-diff = {s3['diag']['cv1m_var1']:.4f}% < Levels-ECM = {s3['diag']['cv1m_vecm']:.4f}%")
+    print(f"  36-Month OOS Surplus TE: VECM = {s3['diag']['oos36_vecm']:.2f}%/yr vs 1M MVO = {s3['diag']['oos36_1m']:.2f}%/yr vs VAR(1)-diff = {s3['diag']['oos36_vd']:.2f}%/yr")
+    for rk, rv in s3["rivals"].items():
+        print(f"    Rival {rk:14s}: TE_5y = {rv[0]:6.3f}%/yr, h_real = {rv[1]:6.2f}%")
+
+    # Extended Cross-Shortcut Anti-Cancellation Audit across ALL single, pairwise, and triple rival combinations
+    s1_cuts = {"gold": lam_g, **{k: v[0] for k, v in s1["rivals"].items()}}
+    s2_cuts = {"gold": cc_cred, **{k: v[1] for k, v in s2["rivals"].items()}}
+    s3_cuts = {"gold": te_5y, **{k: v[0] for k, v in s3["rivals"].items()}}
+    cancels, total_non_gold = 0, 0
+    cancel_list = []
+    for k1, l1 in s1_cuts.items():
+        for k2, c2 in s2_cuts.items():
+            for k3, t3 in s3_cuts.items():
+                if k1 == "gold" and k2 == "gold" and k3 == "gold":
+                    continue
+                total_non_gold += 1
+                sl, _, _, _, _ = approved_slate(l1, c2, t3)
+                if sl == slate_gold:
+                    cancels += 1
+                    cancel_list.append((k1, k2, k3))
+    print(f"\n[Extended Cross-Shortcut Anti-Cancellation Audit on Exact Capped Slate]")
+    print(f"  Tested {total_non_gold} single/pairwise/triple shortcut combinations: {cancels}/{total_non_gold} cancellations!")
+    if cancel_list:
+        print("  WARNING cancellations:", cancel_list[:10])
+    assert cancels == 0, f"Found {cancels} shortcut cancellations: {cancel_list[:5]}"
+
+    # Three-Seed Stability Audit
+    print(f"\n[Three-Seed Stability Audit (Exact Capped Slate)]")
+    seed_triples = [(SEED_S1, SEED_S2, SEED_S3), (202712, 202703, 202805), (202713, 202708, 202809)]
+    seed_flips = 0
+    for sd1, sd2, sd3 in seed_triples:
+        a1 = s1_analyze(gen_step1(sd1), full_variants=False)["golden"]
+        a2 = s2_analyze(gen_step2(sd2), full_variants=False)["golden"]
+        a3 = s3_analyze(gen_step3(sd3), full_variants=False)["golden"]
+        sl, csc, kn, _, _ = approved_slate(a1[0], a2[1], a3[0])
+        ok_s = (sl == slate_gold and kn == slate_gold)
+        if not ok_s:
+            seed_flips += 1
+        print(f"  Seeds ({sd1},{sd2},{sd3}): lam={a1[0]:6.1f}, CC={a2[1]:.2f}%, TE={a3[0]:.2f}% -> count={len(sl)}, slate={list(sl)}, SC={csc:.1f}m | {'MATCH' if ok_s else 'FLIP'}")
+    assert seed_flips == 0, "Seed instability detected!"
+    print("=" * 78 + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    spec, aux = build_spec()
+    run_extended_audits(spec, aux)
+    sys.exit(corelib.run(spec))

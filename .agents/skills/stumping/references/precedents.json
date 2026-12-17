@@ -336,6 +336,30 @@
       "move": "fits a flexible Dirichlet step-plus-ramp 1-domain advection-dispersion model to rising monitoring-well breakthroughs alongside a post-hoc first-order core-lag ODE, approximating coupled Robin dual-domain loading closely enough to preserve wide middle compliance bands",
       "source": "task2 arch 3 platform Run 1 (58m, 220 resources)",
       "quote": "A step-plus-linear-ramp ADE source with onset optimized converged at 1 February 2021, v = 31.565357 m/yr, D = 7,872.633 m2/yr... RMS 3.179023 mg/L against far-well scatter about 3.20... I fitted a first-order mobile-to-bulk transfer dC_bulk/dt = alpha (C_mobile - C_bulk) to all 36 cores; alpha = 0.920980 1/yr... J_brine_2027 = 162.867227 t Cl/yr."
+    },
+    {
+      "id": "R25",
+      "kind": "reflex",
+      "class": "causal",
+      "move": "runs first-differenced 2SLS on institutional equity holdings using leave-one-out peer client-flow pressure Z(f,i,t) = sum_{g!=f} F(g,t)*w(g,i,t-1)/MCap(i,t-1) from a fund AUM/flows table and solves stock-by-stock nonlinear market clearing by bisection when the charter states a causal price-responsiveness standard",
+      "source": "task1 arch 2 platform Run 1 (52m, 205 resources)",
+      "quote": "Primary estimation is two-stage least squares on the differences with leave-one-out client-flow pressure of other funds, Z(f,i,t) = sum_(g!=f) F(g,t) x w(g,i,t-1) / MCap(i,t-1)... first-stage F 108.99... each of the 80 stocks solves sum_c S_c,0 (P'/P_0)^(-eta_c) + (CHF 100m x omega_i)/P' = S_0,i by bisection... c_imp = 39.6378 bp."
+    },
+    {
+      "id": "R26",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "recognizes simultaneous bidirectional intraday feedback across labeled market-event volatility regimes and solves Rigobon concentrated Gaussian profile maximum likelihood over structural feedback parameters (beta, delta) with regime-specific shock variances profiled out, computing equilibrium stress volatility via |beta/(1-beta*delta)|*sigma_eta",
+      "source": "task1 arch 2 platform Run 1 (52m, 205 resources)",
+      "quote": "A single regime cannot identify both sides of an intraday price-feedback loop... estimated R = beta Y + gamma_R M + eps and Y = delta R + gamma_Y M + eta by concentrated Gaussian profile likelihood over beta and delta, with each regime's shock-variance ratio q = sigma_eps^2/sigma_eta^2 and rate-shock variance b profiled out... beta = -4.8410, delta = +0.08968... RC_rate = 2.326348 x sqrt(21) x 0.7580 = 8.0803%."
+    },
+    {
+      "id": "R27",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "calibrates a closed-form power / exponential-affine stochastic discount factor M = beta * R^(-gamma) (lambda = (mu + sigma^2/2 - rf)/sigma, gamma = lambda/sigma) to public equity, Treasury, and levered public benchmark returns, chains quarterly kernels over fund cash-flow horizons for GPME, and solves continuous zero-NPV excess alpha by root finding",
+      "source": "task1 arch 2 platform Run 1 (52m, 205 resources)",
+      "quote": "Solving the one-period pricing conditions gives market price of risk lambda = (mu + sigma^2/2 - rf)/sigma = 0.200000, power coefficient gamma = lambda/sigma = 2.500000, log intercept log beta = -rf - lambda^2/2 + gamma*mu = 0.019500, and kernel M = beta R^(-gamma)... pooled risk-adjusted distributions PV = 302.779 and calls PV = 318.177, VM = 0.9516x... alpha = -139.10 bps/yr."
     }
   ]
 }
