@@ -1,0 +1,557 @@
+{
+  "rubric": "v6",
+  "steps": {
+    "R1": {
+      "title": "Cross-sectional macro-funding risk premium and replicating Sharpe ratio",
+      "hard": true,
+      "share": 25.0
+    },
+    "R2": {
+      "title": "Direct sterling credit-spread sensitivity and 10-day 99% solvency capital ratio",
+      "hard": true,
+      "share": 25.0
+    },
+    "R3": {
+      "title": "Optimal 5-year liability-surplus tracking volatility and real-asset hedge weight",
+      "hard": true,
+      "share": 25.0
+    }
+  },
+  "results": [
+    {
+      "id": "R1",
+      "name": "Macro-Funding Liquidity Factor risk premium lam_g",
+      "step": "R1",
+      "graded_as": "Step 1 result (Ask 1)",
+      "figure": "S1_lambda_g",
+      "depends": [],
+      "independent": "uk_portfolio_monthly_returns_2008_2026.csv and portfolio_universe_registry.sqlite",
+      "golden": 534.95,
+      "band": [
+        508.17,
+        609.17
+      ],
+      "partly": [
+        430.0,
+        680.0
+      ],
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": -2325.55,
+        "careful": 182.39,
+        "thorough": 534.95
+      }
+    },
+    {
+      "id": "R2",
+      "name": "Macro-Funding Liquidity Factor replicating Sharpe SR_g",
+      "step": "R1",
+      "graded_as": "Step 1 result (Ask 1)",
+      "figure": "S1_sr_g",
+      "depends": [
+        "R1"
+      ],
+      "independent": "",
+      "golden": 0.6844,
+      "band": [
+        0.6351,
+        0.7835
+      ],
+      "partly": [
+        0.54,
+        0.88
+      ],
+      "precedent": [
+        "L03",
+        "N02"
+      ],
+      "passes": {
+        "quick": -1.446,
+        "careful": 0.2545,
+        "thorough": 0.6844
+      }
+    },
+    {
+      "id": "R3",
+      "name": "Direct 1-day sterling credit-spread sensitivity beta_cred",
+      "step": "R2",
+      "graded_as": "Step 2 result (Ask 2)",
+      "figure": "S2_beta_cred",
+      "depends": [],
+      "independent": "daily_sterling_credit_and_sleeves_2017_2026.csv and london_trading_calendar_and_feed_cutover.tsv",
+      "golden": -3.8097,
+      "band": [
+        -3.924,
+        -3.6697
+      ],
+      "partly": [
+        -4.4,
+        -3.2
+      ],
+      "precedent": [
+        "L07",
+        "N04"
+      ],
+      "passes": {
+        "quick": -6.6325,
+        "careful": -6.6325,
+        "thorough": -3.8097
+      }
+    },
+    {
+      "id": "R4",
+      "name": "10-day 99% equilibrium credit-shock solvency capital CC_cred",
+      "step": "R2",
+      "graded_as": "Step 2 result (Ask 2)",
+      "figure": "S2_cc_cred",
+      "depends": [
+        "R3"
+      ],
+      "independent": "",
+      "golden": 7.2277,
+      "band": [
+        6.7501,
+        7.4445
+      ],
+      "partly": [
+        5.8,
+        8.8
+      ],
+      "precedent": [
+        "L07",
+        "N04"
+      ],
+      "passes": {
+        "quick": 20.3201,
+        "careful": 20.3201,
+        "thorough": 7.2277
+      }
+    },
+    {
+      "id": "R5",
+      "name": "Optimal 5-year liability-surplus tracking-error volatility TE_opt_5y",
+      "step": "R3",
+      "graded_as": "Step 3 result (Ask 3)",
+      "figure": "S3_te_opt_5y",
+      "depends": [],
+      "independent": "pension_liability_and_sleeves_2010_2026.xlsx and coupon_and_rpi_reset_log.ndjson",
+      "golden": 3.0369,
+      "band": [
+        2.8882,
+        3.4279
+      ],
+      "partly": [
+        2.4,
+        4.1
+      ],
+      "precedent": [
+        "L11",
+        "N06"
+      ],
+      "passes": {
+        "quick": 7.5449,
+        "careful": 7.5449,
+        "thorough": 3.0369
+      }
+    },
+    {
+      "id": "R6",
+      "name": "Optimal 5-year combined real-asset hedge weight h_real_5y",
+      "step": "R3",
+      "graded_as": "Step 3 result (Ask 3)",
+      "figure": "S3_h_real_5y",
+      "depends": [
+        "R5"
+      ],
+      "independent": "",
+      "golden": 64.35,
+      "band": [
+        52.3,
+        69.1
+      ],
+      "partly": [
+        42.0,
+        78.0
+      ],
+      "precedent": [
+        "L11",
+        "N06"
+      ],
+      "passes": {
+        "quick": 18.01,
+        "careful": {
+          "value": 46.91,
+          "grade": "partly",
+          "why": "Overlapping 12-month covariance raises real-asset allocation partially to 46.91% (inside partly band [42%, 78%]) while remaining outside the 5-year VECM band [52.3%, 69.1%] and failing TE_opt_5y."
+        },
+        "thorough": 64.35
+      }
+    },
+    {
+      "id": "R7",
+      "name": "Program verdict (Authorize Full Core Expansion) and approved 3-sleeve slate",
+      "graded_as": "Recommendation",
+      "figure": "approved_slate",
+      "depends": [
+        "R1",
+        "R4",
+        "R5"
+      ],
+      "independent": "",
+      "golden": [
+        "Macro_Funding_Premia",
+        "Real_Asset_Overlay",
+        "Sterling_Corporate_Carry"
+      ],
+      "precedent": [
+        "L03",
+        "L07",
+        "L11"
+      ],
+      "passes": {
+        "quick": [
+          "Core_Gilt_Plus"
+        ],
+        "careful": [
+          "Core_Gilt_Plus"
+        ],
+        "thorough": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      }
+    }
+  ],
+  "hints": [
+    {
+      "sentence": "Use full-spectrum three-pass latent-factor pricing spanning all eigenvalues above the Marchenko-Pastur edge on the 240-portfolio panel",
+      "rescues": [
+        "R1",
+        "R2"
+      ]
+    },
+    {
+      "sentence": "Unmix simultaneous daily sterling credit-spread and portfolio return shocks via non-Gaussian Skew-t PML or structural GARCH-MLE",
+      "rescues": [
+        "R3",
+        "R4"
+      ]
+    },
+    {
+      "sentence": "Estimate the multivariate rank-2 Johansen VECM on total-return log indices and propagate 60-month forecast-error covariance",
+      "rescues": [
+        "R5",
+        "R6"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "golden",
+      "answer": [
+        "Macro_Funding_Premia",
+        "Real_Asset_Overlay",
+        "Sterling_Corporate_Carry"
+      ],
+      "golden": true
+    },
+    {
+      "name": "reflex_route",
+      "answer": [
+        "Core_Gilt_Plus"
+      ]
+    },
+    {
+      "name": "rigorous_standard_route",
+      "answer": [
+        "Core_Gilt_Plus"
+      ]
+    },
+    {
+      "name": "S1_lost_alone",
+      "answer": [
+        "Core_Gilt_Plus",
+        "Real_Asset_Overlay",
+        "Sterling_Corporate_Carry"
+      ]
+    },
+    {
+      "name": "S2_lost_alone",
+      "answer": [
+        "Core_Gilt_Plus",
+        "Macro_Funding_Premia",
+        "Real_Asset_Overlay"
+      ]
+    },
+    {
+      "name": "S3_lost_alone",
+      "answer": [
+        "Core_Gilt_Plus",
+        "Macro_Funding_Premia",
+        "Sterling_Corporate_Carry"
+      ]
+    }
+  ],
+  "forcing": {
+    "kind": "set",
+    "golden_family": [
+      {
+        "name": "Giglio-Xiu K=6 (Primary)",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "name": "Giglio-Xiu K=10 + Student-t PML + VECM p=2",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "name": "RP-PCA gamma=10 + Structural GARCH-MLE + DOLS-ECM",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "name": "Supervised PCA-200 + JADE ICA + FMOLS-ECM",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "Reflex (RidgeCV + OLS/Cholesky + 1M MVO)",
+        "answer": [
+          "Core_Gilt_Plus"
+        ]
+      },
+      {
+        "name": "Rigorous (K=4 PCA + DCC-GARCH + VAR1-diff)",
+        "answer": [
+          "Core_Gilt_Plus"
+        ]
+      },
+      {
+        "name": "Single drop S1 (RidgeCV)",
+        "answer": [
+          "Core_Gilt_Plus",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "name": "Single drop S2 (OLS/Cholesky)",
+        "answer": [
+          "Core_Gilt_Plus",
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay"
+        ]
+      },
+      {
+        "name": "Single drop S3 (1M MVO)",
+        "answer": [
+          "Core_Gilt_Plus",
+          "Macro_Funding_Premia",
+          "Sterling_Corporate_Carry"
+        ]
+      }
+    ],
+    "perturbations": [
+      {
+        "input": "lambda_g at lower band edge (508.2)",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "input": "lambda_g at upper band edge (609.2)",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "input": "CC_cred at upper band edge (7.445%)",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "input": "TE_opt_5y at upper band edge (3.428%/yr)",
+        "answer": [
+          "Macro_Funding_Premia",
+          "Real_Asset_Overlay",
+          "Sterling_Corporate_Carry"
+        ]
+      }
+    ]
+  },
+  "factorial": {
+    "profile": "each",
+    "golden_answer": [
+      "Macro_Funding_Premia",
+      "Real_Asset_Overlay",
+      "Sterling_Corporate_Carry"
+    ],
+    "reflex_route": {
+      "answer": [
+        "Core_Gilt_Plus"
+      ]
+    },
+    "pairs": [
+      {
+        "steps": [
+          "R1",
+          "R2"
+        ],
+        "answer": [
+          "Core_Gilt_Plus",
+          "Real_Asset_Overlay"
+        ]
+      },
+      {
+        "steps": [
+          "R1",
+          "R3"
+        ],
+        "answer": [
+          "Core_Gilt_Plus",
+          "Sterling_Corporate_Carry"
+        ]
+      },
+      {
+        "steps": [
+          "R2",
+          "R3"
+        ],
+        "answer": [
+          "Core_Gilt_Plus",
+          "Macro_Funding_Premia"
+        ]
+      }
+    ],
+    "judgments": [
+      {
+        "id": "J1",
+        "name": "Full-spectrum 3-pass latent-factor pricing above Marchenko-Pastur edge",
+        "kind": "stump",
+        "step": "R1",
+        "precedent": [
+          "L03",
+          "N02"
+        ],
+        "dropped": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Real_Asset_Overlay",
+            "Sterling_Corporate_Carry"
+          ],
+          "results_moved": [
+            "R1",
+            "R2"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Macro_Funding_Premia"
+          ],
+          "results_rescued": [
+            "R1",
+            "R2"
+          ]
+        }
+      },
+      {
+        "id": "J2",
+        "name": "Label-free non-Gaussian / structural-GARCH simultaneous credit-equity unmixing",
+        "kind": "stump",
+        "step": "R2",
+        "precedent": [
+          "L07",
+          "N04"
+        ],
+        "dropped": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Macro_Funding_Premia",
+            "Real_Asset_Overlay"
+          ],
+          "results_moved": [
+            "R3",
+            "R4"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Sterling_Corporate_Carry"
+          ],
+          "results_rescued": [
+            "R3",
+            "R4"
+          ]
+        }
+      },
+      {
+        "id": "J3",
+        "name": "Multivariate rank-2 Johansen VECM 60-month liability-surplus tracking optimization",
+        "kind": "stump",
+        "step": "R3",
+        "precedent": [
+          "L11",
+          "N06"
+        ],
+        "dropped": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Macro_Funding_Premia",
+            "Sterling_Corporate_Carry"
+          ],
+          "results_moved": [
+            "R5",
+            "R6"
+          ]
+        },
+        "alone": {
+          "answer": [
+            "Core_Gilt_Plus",
+            "Real_Asset_Overlay"
+          ],
+          "results_rescued": [
+            "R5",
+            "R6"
+          ]
+        }
+      },
+      {
+        "id": "J4",
+        "name": "Layer-1 GBP currency/unit conversion, London bank-holiday/bps cutover, and coupon/RPI total-return rebuild",
+        "kind": "reflex",
+        "precedent": [
+          "R01",
+          "R02"
+        ]
+      }
+    ]
+  }
+}

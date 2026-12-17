@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "DESIGN",
-  "stage": 2,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -9,7 +9,7 @@
   "objective": "opportunity-sizing-decision",
   "architecture": 3,
   "loops": 2,
-  "call": "Approve 3 proposed 2027 balance-sheet sleeves under GBP 195.0m cap: Macro-Funding Premia, Sterling Corporate Carry, and Real-Asset Liability Overlay",
+  "call": "Authorize Full Core Expansion (3 of 5 sleeves under GBP 195.0m cap: Macro_Funding_Premia, Sterling_Corporate_Carry, Real_Asset_Overlay; cum SC GBP 174.47m)",
   "chain": [
     "modeling",
     "validation",
@@ -17,12 +17,72 @@
     "forecasting",
     "synthesis"
   ],
-  "precut": "117/117 design checks PASS (0 WARN); only stale Arch 2 effort.json awaits Stage 3 rebuild",
+  "precut": "PASS (117/117 checks, 0 WARN; Level 5 core 34/34 PASS, 0/2940 variant flips, 0/383 cross-shortcut cancellations)",
   "template_check": "PASS (0 BLOCK, 0 WARN; nearest task2 v3 matches 1/6 axes)",
-  "effort": null,
-  "leak": null,
-  "duplicate_check": null,
-  "judge": null,
+  "effort": {
+    "status": "PASS",
+    "rubric": "v6",
+    "level": 5,
+    "golden": 100.0,
+    "any_one_lost": 60.0,
+    "any_two_lost": 35.0,
+    "reflex_route": 10.0,
+    "rigorous_standard_route": 10.0,
+    "generous_route": 10.0,
+    "hedge_route": 10.0,
+    "cutoff_route": 22.0
+  },
+  "leak": {
+    "mechanical_verdict": "REVIEW (0 LEAK, 6 benign REVIEW lines ruled harmless in DESIGN_NOTE.md and leak_check_report.md)",
+    "reader_pass1": "MINOR (0 LEAK; 5 wording/calendar/realism items fixed in generator)",
+    "reader_pass2": "CLEAN (0 LEAK, 0 regressions; all 5 Pass 1 items verified)",
+    "report": "task1/leak_check_report.md"
+  },
+  "duplicate_check": {
+    "heart": "PASS (0 BLOCK, 1 benign deliverables-set WARN; skeleton severity none)",
+    "surface": "PASS (0 promoted pairs)",
+    "card_valid": true
+  },
+  "containers": "PASS (0 FAIL, 0 WARN across target.zip and caledonian_2027_allocation_golden.zip)",
+  "gates_full": "PASS (16 gates in 76s wall, 0 FAIL, 3 benign WARNs: voice shell quota on N=2, heart deliverables-set WARN, leak REVIEW with 0 LEAKs)",
+  "judge": {
+    "mode": "determinism",
+    "pass1": {
+      "date": "2026-12-17",
+      "verdict": "DETERMINISTIC",
+      "disposition": "FIX_NOW",
+      "report": "task1/determinism_check_report.md",
+      "unpinned_forks": 0,
+      "giveaways": 0,
+      "summary": "All 6 headline figures, 5 sleeves, 6 valid-route families, and 20-row fork battery verified; 4 submission.md edits requested (Wrong Approach #2 reproduction, seed-tag cleanup, Combine margin attribution, Laplace PML unsmoothed subrange)."
+    },
+    "pass2": {
+      "date": "2026-12-17",
+      "verdict": "DETERMINISTIC",
+      "disposition": "APPROVE",
+      "report": "task1/determinism_check_report_pass2.md",
+      "figures_checked": 56,
+      "mismatches": 0,
+      "unpinned_forks": 0,
+      "giveaways": 0,
+      "md5": {
+        "prompt.txt": "adf058850b00719b2ec88cc746f0622c",
+        "target.zip": "a98f321c24b3e8ad8eee1350bd7420a8",
+        "submission.md": "3e6ec9ca74cfe5d155d5834e6776134e",
+        "caledonian_2027_allocation_golden.zip": "6e307918c4e259c351aec0f6001ff196"
+      }
+    }
+  },
+  "deliverables": {
+    "input_zip": "task1/target.zip",
+    "input_file_count": 13,
+    "golden_zip": "task1/caledonian_2027_allocation_golden.zip",
+    "golden_files": [
+      "caledonian_2027_sleeve_approvals.csv",
+      "caledonian_2027_capital_allocation.xlsx",
+      "caledonian_2027_ic_briefing.pptx"
+    ]
+  },
   "holistic": [
     {
       "architecture": 1,
@@ -57,6 +117,9 @@
   ],
   "runs": {
     "single_response": true,
+    "run1": null,
+    "run2": null,
+    "average": null,
     "files": [],
     "scores": {
       "run1": null,
@@ -97,5 +160,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "DESIGN complete (arch 3, CORE PASS level 5, template_check 0 BLOCK 0 WARN, skeleton severity none, voice-check PASS). Ready for Stage 3 BUILD: clear stale Arch 2 generator/target/golden files and execute ## Build brief."
+  "resume": "READY (arch 3): all 16 gates PASS, audit_containers 0 FAIL 0 WARN, leak-reader Pass 2 CLEAN, determinism-judge Pass 2 DETERMINISTIC / APPROVE. Ready for optional author voice rewrite on prompt.txt and platform upload of task1/target.zip."
 }

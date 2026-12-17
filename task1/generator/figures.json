@@ -1,0 +1,505 @@
+{
+  "S1_lambda_g": 534.95,
+  "S1_sr_g": 0.6844,
+  "S2_beta_cred": -3.8097,
+  "S2_cc_cred": 7.2277,
+  "S3_te_opt_5y": 3.0369,
+  "S3_h_real_5y": 64.35,
+  "approved_slate": [
+    "Macro_Funding_Premia",
+    "Real_Asset_Overlay",
+    "Sterling_Corporate_Carry"
+  ],
+  "program_verdict": "Authorize Full Core Expansion",
+  "stated_constants": [
+    100,
+    2027,
+    36,
+    180,
+    200
+  ],
+  "call": {
+    "program_verdict": "Authorize Full Core Expansion",
+    "approved_count": 3,
+    "total_candidates": 5,
+    "approved_slate": [
+      "Macro_Funding_Premia",
+      "Real_Asset_Overlay",
+      "Sterling_Corporate_Carry"
+    ],
+    "capped_out": [
+      "Core_Gilt_Plus"
+    ],
+    "rejected_hurdle": [
+      "Tactical_Credit_Overlay"
+    ],
+    "efficiency_hurdle_bps_per_pct": 58.0,
+    "capital_cap_gbp_m": 195.0,
+    "cumulative_approved_sc_gbp_m": 174.47,
+    "remaining_headroom_gbp_m": 20.53,
+    "core_gilt_plus_combined_sc_gbp_m": 227.08,
+    "horizon_years": 5,
+    "horizon_months": 60,
+    "credit_horizon_days": 10,
+    "credit_confidence_pct": 99,
+    "credit_z99": 2.3263478740408408
+  },
+  "graded": {
+    "S1_lambda_g": 534.95,
+    "S1_lambda_g_band": [
+      508.2,
+      609.2
+    ],
+    "S1_sr_g": 0.6844,
+    "S1_sr_g_band": [
+      0.6351,
+      0.7835
+    ],
+    "S2_beta_cred": -3.8097,
+    "S2_beta_cred_band": [
+      -3.924,
+      -3.67
+    ],
+    "S2_cc_cred": 7.2277,
+    "S2_cc_cred_band": [
+      6.75,
+      7.445
+    ],
+    "S3_te_opt_5y": 3.0369,
+    "S3_te_opt_5y_band": [
+      2.888,
+      3.428
+    ],
+    "S3_h_real_5y": 64.35,
+    "S3_h_real_5y_band": [
+      52.3,
+      69.1
+    ]
+  },
+  "sleeves": {
+    "Macro_Funding_Premia": {
+      "notional_gbp_m": 920.0,
+      "y0": 175.0,
+      "beta_g": 0.65,
+      "fee": 28.0,
+      "base_cap_pct": 6.1,
+      "m_c": 0.12,
+      "u_L": 0.2,
+      "net_ret_bps_yr": 494.72,
+      "c_pct": 6.1912,
+      "sc_gbp_m": 56.96,
+      "eff": 79.91,
+      "gap_to_hurdle": 21.91
+    },
+    "Sterling_Corporate_Carry": {
+      "notional_gbp_m": 860.0,
+      "y0": 545.0,
+      "beta_g": 0.0,
+      "fee": 26.0,
+      "base_cap_pct": 4.8,
+      "m_c": 0.72,
+      "u_L": 0.15,
+      "net_ret_bps_yr": 519.0,
+      "c_pct": 7.0943,
+      "sc_gbp_m": 61.01,
+      "eff": 73.16,
+      "gap_to_hurdle": 15.16
+    },
+    "Real_Asset_Overlay": {
+      "notional_gbp_m": 820.0,
+      "y0": 525.0,
+      "beta_g": 0.0,
+      "fee": 24.0,
+      "base_cap_pct": 4.65,
+      "m_c": 0.12,
+      "u_L": 1.65,
+      "net_ret_bps_yr": 501.0,
+      "c_pct": 6.8908,
+      "sc_gbp_m": 56.5,
+      "eff": 72.71,
+      "gap_to_hurdle": 14.71
+    },
+    "Core_Gilt_Plus": {
+      "notional_gbp_m": 860.0,
+      "y0": 405.0,
+      "beta_g": 0.0,
+      "fee": 18.0,
+      "base_cap_pct": 6.05,
+      "m_c": 0.1,
+      "u_L": 0.18,
+      "net_ret_bps_yr": 387.0,
+      "c_pct": 6.1175,
+      "sc_gbp_m": 52.61,
+      "eff": 63.26,
+      "gap_to_hurdle": 5.26
+    },
+    "Tactical_Credit_Overlay": {
+      "notional_gbp_m": 780.0,
+      "y0": 625.0,
+      "beta_g": 0.11,
+      "fee": 30.0,
+      "base_cap_pct": 2.2,
+      "m_c": 1.5,
+      "u_L": 2.8,
+      "net_ret_bps_yr": 653.84,
+      "c_pct": 13.9529,
+      "sc_gbp_m": 108.83,
+      "eff": 46.86,
+      "gap_to_hurdle": -11.14
+    }
+  },
+  "step1_detail": {
+    "n_portfolios": 240,
+    "n_months": 228,
+    "n_rows": 54720,
+    "n_dec_portfolios": 80,
+    "n_eur_portfolios": 49,
+    "n_usd_portfolios": 37,
+    "bai_ng_k": 6,
+    "pc4_var_share_pct": 90.6,
+    "e5_over_mp": 9.0,
+    "e6_over_mp": 7.92,
+    "e7_over_mp": 1.0,
+    "res_e5_over_mp": 8.63,
+    "res_e6_over_mp": 1.0,
+    "mse_ridge": 17.519,
+    "mse_pcr6": 17.523,
+    "r2_cs_fm5": 0.761,
+    "variants": {
+      "GX_K6": [
+        534.95,
+        0.6844
+      ],
+      "GX_K7": [
+        545.39,
+        0.694
+      ],
+      "GX_K8": [
+        535.17,
+        0.6781
+      ],
+      "GX_K9": [
+        525.73,
+        0.6607
+      ],
+      "GX_K10": [
+        525.01,
+        0.6598
+      ],
+      "GX_K12": [
+        562.17,
+        0.6875
+      ],
+      "GX_K6_free_int": [
+        558.41,
+        0.7145
+      ],
+      "GX_K6_GLS": [
+        542.2,
+        0.6937
+      ],
+      "GX_K7_GLS": [
+        547.75,
+        0.697
+      ],
+      "RP_PCA_g5": [
+        585.69,
+        0.7501
+      ],
+      "RP_PCA_g10": [
+        589.95,
+        0.7557
+      ],
+      "RP_PCA_g20": [
+        592.34,
+        0.7588
+      ],
+      "Supervised_PCA_180": [
+        556.16,
+        0.7151
+      ],
+      "Supervised_PCA_200": [
+        546.91,
+        0.703
+      ]
+    },
+    "rivals": {
+      "univ_fm": [
+        -2325.55,
+        -1.446
+      ],
+      "fm5_ols": [
+        10152.93,
+        6.3131
+      ],
+      "fm5_gls": [
+        9882.71,
+        6.145
+      ],
+      "ridge_cv": [
+        182.39,
+        0.2545
+      ],
+      "pls_cv": [
+        -404.77,
+        -0.5784
+      ],
+      "gx_k4": [
+        -545.29,
+        -0.808
+      ],
+      "gx_k3": [
+        -251.57,
+        -0.4101
+      ]
+    },
+    "seed": 202711
+  },
+  "step2_detail": {
+    "n_open_days": 2500,
+    "n_holidays": 82,
+    "n_rows": 25820,
+    "n_pre_cutover": 986,
+    "alpha_gold": -0.1193,
+    "sig1_gold": 0.1407,
+    "ab_loop": 0.4544,
+    "ab_swapped": 2.2,
+    "corr_sq_gold": -0.0102,
+    "corr_sq_ols": 0.6058,
+    "corr_sq_dcc": 0.5975,
+    "dLL_skewt_vs_gauss": 587.1,
+    "F_lag_iv": 0.86,
+    "rmse_ols_cv": 0.9326,
+    "rmse_struct_cv": 1.4955,
+    "skew_e1": 1.74,
+    "skew_e2": -1.43,
+    "variants": {
+      "Skew_t_PML": [
+        -3.8097,
+        7.2277
+      ],
+      "Student_t_PML": [
+        -3.7588,
+        7.0523
+      ],
+      "GED_PML": [
+        -3.7722,
+        7.0983
+      ],
+      "Laplace_PML": [
+        -3.7453,
+        7.0066
+      ],
+      "Hyperbolic_Secant_PML": [
+        -3.7575,
+        7.048
+      ],
+      "Cumulant4_GMM": [
+        -3.7055,
+        6.8724
+      ],
+      "Cumulant34_GMM": [
+        -3.7123,
+        6.8951
+      ],
+      "JADE_ICA": [
+        -3.7055,
+        6.8725
+      ],
+      "FastICA_logcosh": [
+        -3.7572,
+        7.047
+      ],
+      "FastICA_gauss": [
+        -3.7672,
+        7.0811
+      ],
+      "Sentana_Fiorentini_GARCH": [
+        -3.7001,
+        6.8545
+      ],
+      "VAR0_Skew_t_PML": [
+        -3.8221,
+        7.272
+      ],
+      "VAR2_Skew_t_PML": [
+        -3.8122,
+        7.2369
+      ],
+      "Subwin_2017_2025": [
+        -3.7941,
+        7.1723
+      ],
+      "Subwin_2018_2026": [
+        -3.7886,
+        7.2211
+      ]
+    },
+    "rivals": {
+      "ols_chol_ce": [
+        -6.6325,
+        20.3201
+      ],
+      "chol_ec": [
+        0.0,
+        0.0
+      ],
+      "student_t_reg": [
+        -6.7206,
+        20.5899
+      ],
+      "lad_quantile": [
+        -6.6947,
+        20.5107
+      ],
+      "dcc_garch_chol": [
+        -6.5764,
+        20.2867
+      ]
+    },
+    "laplace_unsmoothed_beta": [
+      -3.7923,
+      -3.7347
+    ],
+    "laplace_unsmoothed_cc": [
+      6.9705,
+      7.1659
+    ],
+    "seed": 202709
+  },
+  "step3_detail": {
+    "n_dates": 205,
+    "n_returns": 204,
+    "n_ndjson": 1020,
+    "w_opt_pct": [
+      22.25,
+      13.4,
+      45.7,
+      18.65
+    ],
+    "trace_r0": 149.7,
+    "trace_r1": 52.9,
+    "trace_r2": 23.2,
+    "crit_r0": 69.8,
+    "crit_r1": 47.9,
+    "crit_r2": 29.8,
+    "min_pair_adf": -2.31,
+    "adf_ew": -1.55,
+    "adf_1m": 1.08,
+    "min_lb_p": 0.453,
+    "cv1m_rw": 6.367,
+    "cv1m_var1": 6.407,
+    "cv1m_vecm": 7.577,
+    "oos36_vecm": 7.04,
+    "oos36_1m": 29.53,
+    "oos36_vd": 22.24,
+    "variants": {
+      "Johansen_VECM_p1_r2": [
+        3.0369,
+        64.35
+      ],
+      "Johansen_VECM_p2_r2": [
+        3.0503,
+        65.13
+      ],
+      "Johansen_VECM_p3_r2": [
+        3.1909,
+        63.76
+      ],
+      "Johansen_VECM_p1_RC": [
+        3.0945,
+        65.39
+      ],
+      "Johansen_VECM_p2_RC": [
+        3.1487,
+        66.3
+      ],
+      "LongOnly_VECM_p1": [
+        3.0369,
+        64.35
+      ],
+      "Shrink05_VECM_p1": [
+        3.1954,
+        64.84
+      ],
+      "Shrink10_VECM_p1": [
+        3.3379,
+        65.13
+      ],
+      "DOLS_q1_ECM": [
+        3.0019,
+        57.42
+      ],
+      "DOLS_q2_ECM": [
+        2.9781,
+        58.35
+      ],
+      "FMOLS_bw4_ECM": [
+        3.1812,
+        55.85
+      ],
+      "FMOLS_bw6_ECM": [
+        3.2602,
+        55.1
+      ],
+      "Subwin_2010_2025": [
+        3.1213,
+        63.97
+      ],
+      "Subwin_2011_2026": [
+        3.0604,
+        64.97
+      ]
+    },
+    "rivals": {
+      "mvo_1m": [
+        7.5449,
+        18.01
+      ],
+      "lw_1m": [
+        12.3163,
+        22.68
+      ],
+      "var1_diff": [
+        8.126,
+        33.39
+      ],
+      "var2_diff": [
+        8.3585,
+        33.86
+      ],
+      "dcc_ewma": [
+        6.4801,
+        21.41
+      ],
+      "static_eg_1m": [
+        14.4417,
+        70.86
+      ],
+      "overlap_12m": [
+        7.5021,
+        46.91
+      ]
+    },
+    "seed": 202811
+  },
+  "wrong_routes": {
+    "reflex_eff_macro": 39.4,
+    "reflex_eff_corp": 33.62,
+    "reflex_eff_real": 37.08,
+    "reflex_eff_gilt": 59.31,
+    "fm5_lam_g": 10152.93,
+    "fm5_macro_eff": 1089.67,
+    "fm5_tactical_eff": 122.69,
+    "fm5_cum_sc_gbp_m": 165.79,
+    "fm5_slate": [
+      "Macro_Funding_Premia",
+      "Tactical_Credit_Overlay"
+    ],
+    "min_core_hurdle_gap": 11.0,
+    "min_gilt_hurdle_gap": 5.2,
+    "min_tactical_below_hurdle": 8.81,
+    "worst_hurdle_gap": 5.2,
+    "worst_cap_slack": 17.2
+  }
+}
