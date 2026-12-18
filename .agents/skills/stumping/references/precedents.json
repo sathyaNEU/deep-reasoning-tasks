@@ -400,6 +400,30 @@
       "move": "bypasses miscalibrated legacy classifier logits by fitting scratch linear discriminant analysis (LDA) on clean homoscedastic Gaussian historical features and executing Saerens label-shift EM directly on unlabeled target features when P(X|Y) is strictly invariant on raw columns",
       "source": "task3 arch 1 platform Run 1",
       "quote": "Only ratified records train pipeline-specific linear discriminant models, 10,000 each... A label-shift expectation-maximization step estimates Q3 class mix on shadow features while holding class-conditional structure fixed; it does not treat benchmark logits as Q3 labels. EM gives Pulse-Nowcast 545.31, Strata-Batch 937.72, Sentinel-Stream 336.43."
+    },
+    {
+      "id": "R33",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "recognizes Wicksell/Cahn-Fullman 3D spherical chord stereology directly from governing-standard phrases like 'spherical-equivalent diameter' and solves 2-component Poisson line-intercept MLE with kernel f(l|D)=2l/D^2 without needing a residual alarm",
+      "source": "task2 arch 5 platform Run 1 (1h, 176 resources)",
+      "quote": "Defined V_c as the volume fraction in spherical-equivalent cavities with D > 4.0 m, not raw intercept length and not bulk porosity. For spheres, f(l|D) = 2l/D^2 and the chord density is g(l) = (pi l/2) N_tail(l). Fitted a two-component Gaussian diameter model by Poisson line-intercept maximum likelihood, then integrated n pi E[D^3 1{D>4}]/6."
+    },
+    {
+      "id": "R34",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "recognizes continuous-time Ornstein-Uhlenbeck first-passage probability directly from governing-standard phrases like 'at any instant during a 90-day season under stationary dynamics', a companion high-rate burst file, and a magnitude-revealing reference scale (50.0%), merging the irregular bursts into exact transition MLE and integrating a 4,000-cell backward Kolmogorov PDE",
+      "source": "task2 arch 5 platform Run 1 (1h, 176 resources)",
+      "quote": "P_u is continuous first passage because of 'at any instant during a 90-day ... season' and the 50.0% reference scale; treating it as one-instant marginal yields 0.037-0.925% and makes the reference meaningless... merged once to 7,240 irregular observations per facility... Fitted stationary OU by exact irregular-interval transition likelihood... Integrated the backward Kolmogorov equation on [mu - 9 sigma, P_crit], T = 2,160 h, 4,000 cells, dt = 0.025 h."
+    },
+    {
+      "id": "R35",
+      "kind": "reflex",
+      "class": "modeling",
+      "move": "recognizes high-dimensional spiked-covariance Wishart bias directly from p > n array dimensions (120 channels vs 64 frames) and solves the exact finite-sample Wishart trace moment identities E[tr S] and E[tr S^2] to unbias rank-1 coherent energy on sight",
+      "source": "task2 arch 5 platform Run 1 (1h, 176 resources)",
+      "quote": "Solved the exact sample-covariance Wishart identities E[tr S] = C sigma_loc^2 + E and E[tr S^2] = (1 + 1/n)tr Sigma^2 + (1/n)(tr Sigma)^2 on 28-episode means, n = F - 1, C = 120... F = 64 against 120 channels inflates Atlin's leading eigenvalue by about +3.812, versus +0.262 at Liard's F = 540; parametric Wishart simulation reproduces the inflation."
     }
   ]
 }
