@@ -1,18 +1,18 @@
 {
   "task": "task3",
   "project": "sulfur",
-  "architecture": "v1",
-  "drawn": "2026-12-17",
-  "slot_note": "General Statistics & Data Science forecasting release certification on noncausal MAR(1,1) multi-step surge probability, 4D multi-basin MBAR Bayesian posterior severity, and anticausal BCTS-MLLS label-shift volume.",
+  "architecture": "v2",
+  "drawn": "2026-12-18",
+  "slot_note": "Architecture 2 (v2) General Statistics & Data Science forecasting release certification keeping proven undefeated Step 1 noncausal MAR(1,1) and replacing Arch 1 Steps 2-3 with Compound-Poisson FFT De-Compounding and Invariant-Subspace Generalized Label Shift.",
   "domain": "general-statistics-data-science",
   "subdomain": "regression-classification-model-diagnostics",
-  "niche": "probabilistic inference platform SLA tier forecasting via noncausal time series, multi-basin MCMC integration, and anticausal label shift",
+  "niche": "probabilistic inference platform SLA tier forecasting via noncausal time series, compound-Poisson characteristic-function de-compounding, and invariant-subspace generalized label shift",
   "objective": "forecasting",
   "shape": "04",
   "decision_type": "dial_setting",
   "answer_unit": "named_option",
   "answer": "Assign Pulse-Nowcast to Tier 2 (Buffered), Strata-Batch to Tier 3 (Dedicated-Failover), and Sentinel-Stream to Tier 1 (Standard) for Q3 2027",
-  "answer_source": "task3/generator/core.py multiplicative Combine E_m^Q3 = P_m^surge * L_m^post * N_m^shift against USD 180k and USD 420k tier cutoffs",
+  "answer_source": "task3/generator/core.py multiplicative Combine E_m^Q3 = P_m^surge * L_m^excess * N_m^shift against USD 180k and USD 420k tier cutoffs",
   "gap": [
     "population",
     "time"
@@ -32,14 +32,14 @@
   "validated_decoy": false,
   "context_artifact": "filed_model",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst fits causal AR(2) or AR(2)-t to queue telemetry, pools production HMC chains or applies local Laplace Hessian weighting on disconnected posterior basins, and applies a source-calibrated classifier or covariate-shift importance weighting to the unlabeled Q3 2027 shadow stream, landing on Tier 1 for Pulse-Nowcast, Tier 1 or Tier 2 for Strata-Batch, and Tier 2 or Tier 3 for Sentinel-Stream (earning 10/100).",
-  "domain_test": "Every deciding step is a mathematical-statistics judgment on estimators themselves (noncausal MAR(1,1) Blaschke-root identification, multi-state MBAR normalizing-constant integration across disconnected non-Gaussian MCMC basins, and anticausal BCTS-MLLS label-shift inversion), so swapping domain nouns breaks the task because the data objects are literally time-series likelihoods, posterior log-densities, and classifier logits.",
+  "analyst_test": "A careful but hurried analyst fits causal AR(2), AR(2)-t, or AR(2)-GARCH(1,1)-t to queue telemetry, evaluates shift-average excess S_b/lambda_b or single-component Tweedie/CP-Gamma/CP-LogNormal/CP-IG models on unimodal shift settlement totals, and trains raw-8D source classifiers, raw-8D LDA + Saerens EM (Arch 1 R29 reflex), covariate-shift IW, or PCA + EM on orthogonally rotated multi-environment features, misclassifying every production pipeline and earning 10/100.",
+  "domain_test": "Every deciding step is a pure mathematical-statistics identification problem on stochastic laws and operators (noncausal MAR(1,1) Blaschke-root identification, Levy-Khintchine Panjer-FFT de-compounding of unobserved-count compound-Poisson convolutions, and MANOVA generalized-eigensystem S_E v = lambda S_W v nullspace projection for generalized label shift), so swapping domain nouns breaks the task because the primary records are literally innovation processes, compound-Poisson shift sums with arrival rates, and orthogonally rotated multi-environment feature vectors.",
   "layer2_family": "forecast_uncertainty",
-  "layer2_pattern": "own:noncausal_mar_mbar_anticausal_shift",
+  "layer2_pattern": "own:noncausal_mar_cp_decompounding_invariant_subspace_shift",
   "layer1": [
-    "v1-to-v2 JSONL telemetry schema migration nesting feature and logit payloads",
-    "MCMC SQLite archive interleaving warmup adaptation draws with post-warmup sample iterations",
-    "UTC epoch timestamp alignment to Pacific Time daily observation windows and provisional vs ratified registry tags"
+    "v1-to-v2 JSONL shadow-stream payload nesting migration across 8D feature vectors and legacy logits",
+    "SQLite shift-rate store requiring settlement-batch shift alignment and post-recalibration rate version selection",
+    "UTC epoch timestamp alignment to Pacific Time daily observation windows and pre-2024 metric-scale normalization"
   ],
   "stakeholder_role": "Head of Statistical Computing",
   "role_family": "statistical_office_head",
@@ -76,10 +76,10 @@
     "alderbrook_q3_2027_forecast_certification.xlsx"
   ],
   "opening_move": "question-first",
-  "question_form": "what",
-  "driver": "Three multiplicative forward risk factors are each mis-estimated by standard in-file methods: causal autoregressive fits miss heavy-tailed noncausal surge paths despite identical autocorrelation, chain pooling and local Hessian approximations miss relative normalizing constants of disconnected curved posterior basins bridged by power-scaled chains, and source classifiers plus covariate-shift weights miss unobserved prior shifts in an anticausal unlabeled stream.",
-  "driver_concrete": "Each production inference pipeline's Q3 2027 SLA tier is governed by the multiplicative product of MAR(1,1) five-day surge exceedance probability, 7-state MBAR posterior unit recovery cost across disconnected 4D basins, and BCTS-MLLS anticausal shifted severe-workload volume against USD 180k and USD 420k cutoffs.",
-  "stump": "Standard causal AR(2)/AR(2)-t forecasting, production HMC chain pooling or local Laplace Hessian mode weighting, and source-calibrated classification or covariate-shift importance weighting assign Pulse-Nowcast to Tier 1, Strata-Batch to Tier 1 or Tier 2, and Sentinel-Stream to Tier 2 or Tier 3 instead of (Tier 2, Tier 3, Tier 1).",
+  "question_form": "which",
+  "driver": "Three multiplicative forward risk factors defeat multi-layer statistical defaults on disjoint archives: causal AR(2)/GARCH-t misses heavy-tailed noncausal MAR(1,1) surge paths despite white linear residuals, shift-average excess and unit-dispersion Tweedie/CP-Gamma/CP-LogNormal/CP-IG models miss per-incident excess cost above deductible in opposite signs on unimodal compound-Poisson shift totals requiring Panjer-FFT de-compounding, and raw-8D source classifiers, raw-8D LDA + Saerens EM, covariate-shift IW, PCA + EM, and univariate drift drops all fail on orthogonally rotated multi-environment features requiring MANOVA nullspace projection before MLLS EM.",
+  "driver_concrete": "Each production inference pipeline's Q3 2027 SLA tier is governed by the multiplicative product of MAR(1,1) five-day surge exceedance probability, Panjer-FFT de-compounded per-incident excess recovery cost above deductible, and MANOVA-nullspace invariant-subspace MLLS projected Q3 2027 severe-workload incident equivalents against USD 180k and USD 420k cutoffs.",
+  "stump": "Standard causal AR(2)/AR(2)-t/AR(2)-GARCH(1,1)-t forecasting, shift-average or single-component Tweedie/CP-Gamma/CP-LogNormal/CP-IG severity modeling, and raw-8D source classification, raw-8D LDA + Saerens EM, covariate-shift IW, or PCA + EM misclassify all three production pipelines instead of (Tier 2, Tier 3, Tier 1).",
   "answer_shape": "forecast-bands-drivers",
   "weight": "validation",
   "chain_signature": [
@@ -89,36 +89,93 @@
     "validation",
     "synthesis"
   ],
-  "results": "R1 MAR(1,1) 5-day surge exceedance probabilities; R2 7-state MBAR posterior recovery cost per severe incident; R3 BCTS-MLLS projected Q3 2027 severe-workload incident equivalents; R4 orthogonal cross-stream statistical diagnostics; R5 multiplicative Q3 2027 SLA tier assignment.",
-  "one_fact_test": "Explaining any single statistical mechanism (noncausal MAR(1,1), multi-state MBAR bridging, or anticausal BCTS-MLLS) rescues at most 3 of 9 graded single-step figures (+25 points, leaving the solver at 35/100 on the wrong call).",
+  "results": "R1 MAR(1,1) 5-day surge exceedance probabilities; R2 Panjer-FFT de-compounded per-incident excess recovery cost above deductible; R3 MANOVA-nullspace invariant-subspace MLLS Q3 2027 severe-workload incident equivalents; R4 orthogonal cross-stream statistical diagnostics; R5 multiplicative Q3 2027 SLA tier assignment.",
+  "one_fact_test": "Explaining any single statistical mechanism (noncausal MAR(1,1), Panjer-FFT compound-Poisson de-compounding, or MANOVA nullspace invariant-subspace label shift) rescues at most 3 of 9 graded single-step figures (+25 points, leaving the solver at 35/100 on the wrong call), and every coded 1-step shortcut keeps 0% of its step.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
-  "differentiation": {},
-  "lineage": [],
-  "notes": "Level 5 three all-hard mathematical-statistics steps (25/25/25 + 15 REC + 10 IF); multiplicative non-additive composition; 18-variant battery with >=2.43x nearest margin-to-spread on every pipeline.",
+  "differentiation": {
+    "task3": "Arch 2 (v2) keeps Arch 1's proven undefeated Step 1 (MAR(1,1), which held 0/25 on Platform Response 1 against AR(2)-GARCH(1,1)-t) and completely replaces Arch 1's cracked Steps 2-3 (MCMC MBAR cracked via R28 and clean-feature BCTS-MLLS cracked via R29) with two brand-new, zero-signpost mathematical-statistics mechanisms: Compound-Poisson Panjer-FFT de-compounding of unobserved-count unimodal shift totals and MANOVA S_E v = lambda S_W v invariant-subspace generalized label shift on orthogonally rotated 8D features."
+  },
+  "lineage": [
+    {
+      "architecture": "v1",
+      "fate": "REDESIGN after Platform Response 1 (2026-12-17, est 60/100, call missed): Step 1 MAR(1,1) held 0/25 undefeated against AR(2)-GARCH(1,1)-t, while Step 2 MBAR cracked via 2-state BAR at beta=0.76 (R28) and Step 3 BCTS-MLLS cracked via scratch LDA + Saerens EM on clean Gaussian features (R29).",
+      "gap": [
+        "population",
+        "time"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "decision_type": "dial_setting",
+      "gate_g": "forecasting",
+      "driver": "Three multiplicative forward risk factors are each mis-estimated by standard in-file methods: causal autoregressive fits miss heavy-tailed noncausal surge paths despite identical autocorrelation, chain pooling and local Hessian approximations miss relative normalizing constants of disconnected curved posterior basins bridged by power-scaled chains, and source classifiers plus covariate-shift weights miss unobserved prior shifts in an anticausal unlabeled stream.",
+      "skeleton": {
+        "decision_form": "dial_or_cap_setting",
+        "combination_structure": "policy_dial_or_rule_optimization",
+        "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
+        "lessons": [
+          "noncausal_mar_predictive_density",
+          "multibasin_mbar_posterior_integration",
+          "anticausal_label_shift_bcts_mlls"
+        ],
+        "mechanisms": [
+          "blaschke_allpass_noncausal_mar11_surge_path",
+          "disconnected_4d_crescent_basin_mbar_ladder",
+          "anticausal_unlabeled_prior_shift_bcts_mlls"
+        ],
+        "detection": [
+          "naive_ignores_what_it_should_depend_on",
+          "second_source_at_other_grain",
+          "residual_by_subgroup"
+        ],
+        "moves": [
+          "noncausal_mar_fft_markov_integration",
+          "multistate_mbar_power_ladder_bridge",
+          "bcts_calibrated_mlls_label_shift",
+          "variant_sweep_holds_call"
+        ],
+        "file_roles": [
+          "primary_record",
+          "second_grain_source",
+          "schedule_or_plan",
+          "governing_standard",
+          "unused_distractor"
+        ]
+      }
+    }
+  ],
+  "lineage_shells": [
+    {
+      "question form": "what",
+      "second-sentence opener": "a",
+      "deliverable set": "csv+xlsx"
+    }
+  ],
+  "notes": "Arch 2 (v2) Level 5 three all-hard mathematical-statistics steps (25/25/25 + 15 REC + 10 IF); multiplicative non-additive composition; 20-variant battery with >=2.15x nearest margin-to-spread on every pipeline; all 3 standalone frontier traps (AR(2)-GARCH-t, Tweedie-1G, R29 Raw-8D LDA+EM) flip the call.",
   "skeleton": {
     "decision_form": "dial_or_cap_setting",
     "combination_structure": "policy_dial_or_rule_optimization",
     "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
     "lessons": [
-      "noncausal_mar_predictive_density",
-      "multibasin_mbar_posterior_integration",
-      "anticausal_label_shift_bcts_mlls"
+      "compound_poisson_cf_decompounding",
+      "invariant_subspace_generalized_label_shift",
+      "noncausal_mar_predictive_density"
     ],
     "mechanisms": [
-      "blaschke_allpass_noncausal_mar11_surge_path",
-      "disconnected_4d_crescent_basin_mbar_ladder",
-      "anticausal_unlabeled_prior_shift_bcts_mlls"
+      "unobserved_count_compound_poisson_fft_decompounding",
+      "orthogonally_rotated_manova_nullspace_label_shift",
+      "blaschke_allpass_noncausal_mar11_surge_path"
     ],
     "detection": [
-      "naive_ignores_what_it_should_depend_on",
       "second_source_at_other_grain",
-      "residual_by_subgroup"
+      "residual_by_subgroup",
+      "naive_ignores_what_it_should_depend_on"
     ],
     "moves": [
+      "panjer_fft_levy_khintchine_decompounding",
+      "manova_nullspace_invariant_mlls",
       "noncausal_mar_fft_markov_integration",
-      "multistate_mbar_power_ladder_bridge",
-      "bcts_calibrated_mlls_label_shift",
       "variant_sweep_holds_call"
     ],
     "file_roles": [
@@ -129,10 +186,10 @@
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-17T23:05:47Z",
+  "registered": "2026-12-18T02:13:00Z",
   "shell": {
-    "question form": "what",
-    "second-sentence opener": "a",
+    "question form": "which",
+    "second-sentence opener": "the",
     "deliverable set": "csv+xlsx"
   }
 }
