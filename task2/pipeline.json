@@ -108,5 +108,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "Stage 6 RUNS triaged (arch 6): Run 1 missed call (0% Cap all 5 vs 30/20/40/20/30%) and Step 2 (0/25) but cracked Steps 1 & 3 (R38, R39) for 60/100; Holistic Audit v6 failed (score 1, not_pinned on Step 2 linear-Gaussian observational equivalence). Route: REDESIGN to Architecture 7."
+  "resume": "Migrating task2 before Architecture 7 re-root: read task2/MIGRATION_HANDOFF.md for complete Arch 1-6 history, R38-R39 reflexes, Holistic Audit v6 observational-equivalence requirement, and Stage 0->5 READY execution plan."
 }
