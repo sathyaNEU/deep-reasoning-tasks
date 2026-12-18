@@ -1,7 +1,7 @@
 {
   "task": "task3",
-  "status": "READY",
-  "stage": 5,
+  "status": "RUNS",
+  "stage": 6,
   "doctrine": "throughout",
   "domain": "general-statistics-data-science",
   "subdomain": "regression-classification-model-diagnostics",
@@ -10,16 +10,26 @@
   "loops": 1,
   "call": "Assign Pulse-Nowcast to Tier 2 (Buffered), Strata-Batch to Tier 3 (Dedicated-Failover), and Sentinel-Stream to Tier 1 (Standard) for Q3 2027",
   "chain": "modeling -> forecasting -> uncertainty -> validation -> synthesis",
-  "resume": "Upload target.zip, golden.zip, prompt.txt, and submission.md to platform; run /triage-runs once Response 1 returns",
+  "resume": "/build task3 from 2 (Arch 3 redesign: keep undefeated S1 MAR(1,1), replace S2 and harden/replace S3 above R36/R37)",
   "precut": "2026-12-18 PASS",
   "template_check": "2026-12-18 PASS",
   "leak": "2026-12-18 PASS (0 LEAK, 6 REVIEW all ruled harmless by isolated leak-reader)",
   "duplicate_check": "2026-12-18 PASS (0 BLOCK; 0/6 structural match against task1 v3 and task2 v5)",
   "judge": "2026-12-18 DETERMINISTIC / APPROVE (Pass 2 verified on target.zip 202c07e014427ec0e414c2ffecfcde1d and submission.md 0f82ee07cd9b8c5dc391f460d4877b44; prompt.txt reframed for General Statistics & Data Science Domain Fit -> bea185354996c87be64847576dc01740, zero new forks)",
-  "holistic": null,
+  "holistic": "2026-12-18 FAILED (score 2, Run 1 0.60 >= 0.50; correctness passed, determinism pinned; 1 of 3 hard steps missed; must_fix: harden Step 3 and/or Step 2 above R36/R37)",
   "effort": "2026-12-18 PASS (level 5: quick 10.0, careful 10.0, thorough 100.0; 2 hard steps lost = 35.0; 7 golden variants agree)",
   "containers": "2026-12-18 PASS (0 FAIL, 0 WARN)",
   "runs": {
+    "single_response": true,
+    "files": [
+      "runs/run1.md"
+    ],
+    "scores": {
+      "run1_raw": 51.7,
+      "run1_counterfactual": 60.0,
+      "holistic_mean": 60.0,
+      "verdict": "REDESIGN"
+    },
     "void": [
       {
         "architecture": 1,
@@ -38,7 +48,8 @@
     "history": [
       "arch 1 run 1 (2026-12-17): est 60/100 (0 REC + 0 S1 + 25 S2 + 25 S3 + 10 IF), call missed (Tier 1/3/1 vs Tier 2/3/1). Step 1 MAR(1,1) held 100% against AR(2)-GARCH(1,1)-t; Steps 2-3 cracked via R31 (2-state BAR at beta=0.76) and R32 (scratch LDA + Saerens EM). Routed REDESIGN -> Arch 2.",
       "arch 2 design (2026-12-18): CORE PASS level 5 (25/25/25 + 15 REC + 10 IF). Kept & hardened Step 1 MAR(1,1) vs exact MLE AR(2)-GARCH(1,1)-t; replaced Step 2 with Compound-Poisson Panjer-FFT De-Compounding; replaced Step 3 with MANOVA S_E v = lambda S_W v Invariant-Subspace Generalized Label Shift.",
-      "arch 2 ready (2026-12-18): gates.py --full 0 FAIL, isolated leak-reader 0 leaks / all REVIEW harmless, determinism-judge Pass 2 DETERMINISTIC / APPROVE, audit_containers 0 FAIL / 0 WARN."
+      "arch 2 ready (2026-12-18): gates.py --full 0 FAIL, isolated leak-reader 0 leaks / all REVIEW harmless, determinism-judge Pass 2 DETERMINISTIC / APPROVE, audit_containers 0 FAIL / 0 WARN.",
+      "arch 2 run 1 (2026-12-18, 1h 34m, 233 resources): 51.7 raw / 60.0 counterfactual & holistic v6 (0 REC + 0 S1 + 25 S2 + 25 S3 + 10 IF), call missed (Tier 1/2/1 vs Tier 2/3/1). Step 1 MAR(1,1) held 100% undefeated a second time (vs AR(2)-ARCH(1)-t, LB p=5e-8 dismissed on Sentinel); Step 2 cracked via $25-grid 2-Gamma CP-FFT MLE (logged as R36); Step 3 bypassed via score-anchored unrestricted 8D GMM EM with benchmark shared covariance S_W (logged as R37, beating 4D MANOVA on ground-truth accuracy). Routed REDESIGN -> Arch 3."
     ]
   },
   "returned": [],

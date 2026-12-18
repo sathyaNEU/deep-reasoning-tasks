@@ -424,6 +424,22 @@
       "move": "recognizes high-dimensional spiked-covariance Wishart bias directly from p > n array dimensions (120 channels vs 64 frames) and solves the exact finite-sample Wishart trace moment identities E[tr S] and E[tr S^2] to unbias rank-1 coherent energy on sight",
       "source": "task2 arch 5 platform Run 1 (1h, 176 resources)",
       "quote": "Solved the exact sample-covariance Wishart identities E[tr S] = C sigma_loc^2 + E and E[tr S^2] = (1 + 1/n)tr Sigma^2 + (1/n)(tr Sigma)^2 on 28-episode means, n = F - 1, C = 120... F = 64 against 120 channels inflates Atlin's leading eigenvalue by about +3.812, versus +0.262 at Liard's F = 540; parametric Wishart simulation reproduces the inflation."
+    },
+    {
+      "id": "R36",
+      "kind": "reflex",
+      "class": "uncertainty",
+      "move": "discretizes single-incident severity on a fine dollar grid and maximizes the exact compound-Poisson characteristic-function FFT likelihood (exp(lambda*(phi_X - 1))) with parametric two-component Gamma and two-component LogNormal mixtures directly on shift settlement totals paired with shift Poisson arrival rates, rejecting single-component Gamma/LogNormal/Weibull baselines via AIC/BIC (>1,000 gap) and forward holdout likelihood before computing closed-form Gamma survival excess above deductible",
+      "source": "task3 arch 2 platform Run 1 (1h 34m, 233 resources)",
+      "quote": "I modeled K | lambda as Poisson, settlement S as the sum of K individual costs, and individual cost X as a two-component Gamma mixture. The exact compound-Poisson characteristic-function discretized likelihood used a $25 grid and lambda rounded to 0.05, with stability checked at $12.50 grid spacing and 0.025 lambda rounding. Expected excess above each deductible was derived in closed form as the weighted Gamma survival expression, not by dividing shift totals by arrival rates."
+    },
+    {
+      "id": "R37",
+      "kind": "reflex",
+      "class": "forecasting",
+      "move": "bypasses multi-environment invariant-subspace discovery (MANOVA S_E v = lambda S_W v) when unlabeled target features remain a well-separated homoscedastic multivariate Gaussian mixture with shared within-(class, epoch) covariance: invalidates raw-score EM via leave-one-epoch-out L1 error, anchors component identities via scores/benchmarks, and fits unrestricted target-mean multivariate Gaussian Mixture EM with benchmark-derived shared covariance validated over common-shift restrictions via LOEO RMSE and held-out target CV log-likelihood",
+      "source": "task3 arch 2 platform Run 1 (1h 34m, 233 resources)",
+      "quote": "Naive score EM failed on benchmarks, with mean L1 errors around 0.14-0.16, so scores were not treated as calibrated likelihoods or posteriors. I used score information to anchor component identities, then fitted unrestricted class means by Gaussian mixture EM with benchmark-derived shared covariance on conformed target features, after discovering and correcting epoch/feature distribution drift."
     }
   ]
 }
