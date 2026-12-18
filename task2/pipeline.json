@@ -1,7 +1,7 @@
 {
   "task": "task2",
-  "status": "DRAWING",
-  "stage": 1,
+  "status": "DRAWN",
+  "stage": 2,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "physical-environmental-sciences",
@@ -9,10 +9,10 @@
   "objective": "anomaly-detection",
   "architecture": 6,
   "loops": 0,
-  "call": null,
-  "chain": null,
-  "precut": null,
-  "template_check": null,
+  "call": "Burrinjuck Reach 30% Cap, Wagga Alluvium 20% Cap, Lachlan Bend 40% Cap, Ovens Terrace 20% Cap, Goulburn Weir 30% Cap",
+  "chain": "R1 -> (R2, R3, R4) -> R5",
+  "precut": "PASS (105 checks, 0 FAIL, 1 WARN pre-effort)",
+  "template_check": "PASS (0 BLOCK, 0 WARN)",
   "effort": null,
   "leak": null,
   "duplicate_check": null,
@@ -20,11 +20,9 @@
   "holistic": null,
   "runs": {
     "single_response": true,
-    "files": [
-      "runs/arch5_run1.md"
-    ],
-    "score_1": 100,
-    "verdict": "REDESIGN_REROOT",
+    "files": [],
+    "score_1": null,
+    "verdict": null,
     "history": [
       {
         "architecture": 1,
@@ -75,5 +73,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "Stage 1 DRAWING (arch 6): Arch 5 Run 1 scored 100/100 (R33-R35 logged). Re-rooting to empirical multi-table data-science architecture with zero textbook-equation phrasing, zero magnitude-revealing baselines, and decoy-model super-confirmation."
+  "resume": "Stage 2 DRAWN (arch 6): CORE PASS level 5 (5/5 cross-seed), precut 0 FAIL, template_check PASS, skeleton PASS. Ready for Stage 3 build.py, checks.py, verify.py."
 }

@@ -1,101 +1,102 @@
 {
   "task": "task2",
   "project": "sulfur",
-  "architecture": "v5",
+  "architecture": "v6",
   "architecture_spent": false,
   "drawn": "2026-12-18",
-  "slot_note": "Northern Cordillera Canadian karst-corridor facility geohazard stabilization rig assignment (Kluane Crossing, Liard Bench, Nahanni Ridge, Cassiar Shelf, Atlin Basin): lone-rig pick_one_of_n via multiplicative Collapse Risk Index combining Cahn-Fullman 1D-chord-to-3D-cavity stereological macro-void volume (%), continuous-time Ornstein-Uhlenbeck first-passage 90-day uplift blowout probability (%), and random-matrix BBP spiked-covariance coherent microseismic swarm energy ((mm/s)^2).",
+  "slot_note": "Murray-Murrumbidgee Basin Environmental Integrity Commission (MMBEIC, Australia) statutory 2027 facility throughput curtailment schedule across five industrial catchment facilities (Burrinjuck Reach, Wagga Alluvium, Lachlan Bend, Ovens Terrace, Goulburn Weir): per-facility dial_or_cap_setting via policy_dial_or_rule_optimization combining Invariant Causal Prediction (ICP) diffuse excess loads (t/yr), Proximal Double Negative-Control Bridge unmitigated operational loads (t/yr), and Robins Sequential G-Formula / IPTW MSM continuous surge-mitigation residual escape fractions (%).",
   "domain": "physical-environmental-sciences",
   "subdomain": "environmental-monitoring-exceedance",
-  "niche": "subarctic karst-corridor geohazard stabilization rig assignment combining Cahn-Fullman borehole stereology, continuous-time Ornstein-Uhlenbeck first-passage uplift blowout PDEs, and random-matrix BBP microseismic array spectral debiasing",
+  "niche": "river-basin industrial catchment compliance curtailment cap setting combining invariant causal baseline pruning against anti-causal downstream sonde telemetry, proximal double negative-control causal bridging under unmeasured atmospheric stagnation, and Robins sequential g-identification under collider-mediated time-varying surge mitigation feedback",
   "objective": "anomaly-detection",
-  "shape": "16",
-  "decision_type": "pick_one_of_n",
-  "answer_unit": "named_option",
-  "answer": "Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1, R = 1.525), keeping Atlin Basin (#2, 1.186), Cassiar Shelf (#3, 1.015), Liard Bench (#4, 1.007), and Nahanni Ridge (#5, 0.949) on routine surveillance.",
-  "answer_source": "generator/core.py (CORE PASS level 5; single-rig selection on multiplicative Collapse Risk Index R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0))",
+  "shape": "06",
+  "decision_type": "schedule_or_sequence",
+  "answer_unit": "rate_or_share",
+  "answer": "Set 2027 statutory facility throughput curtailment caps under Compliance Order MMB-2027-11 at Burrinjuck Reach 30% Cap (break-even 24.00%), Wagga Alluvium 20% Cap (16.40%), Lachlan Bend 40% Cap (36.99%), Ovens Terrace 20% Cap (14.89%), and Goulburn Weir 30% Cap (23.52%).",
+  "answer_source": "generator/core.py (CORE PASS level 5, 5/5 seeds invariant; minimum discrete notch c*_i in {0%, 10%, 20%, 30%, 40%, 50%, Full Suspension} satisfying L_net_i(c_i) = (r_res_i / 100) * (D_amb_i + (1 - c_i / 100) * F_0_i) <= L_cap_i)",
   "gap": [
-    "population",
+    "time",
     "objective"
   ],
   "pattern": [
     "none"
   ],
   "generators": [
-    "G1",
-    "G4",
-    "G8"
+    "G3",
+    "G14",
+    "G15"
   ],
-  "gate_g": "decomposition_attribution",
-  "calibration_form": "physical_verification",
-  "stump_strategy": "other",
+  "gate_g": "binding_constraint",
+  "calibration_form": "none",
+  "stump_strategy": "causal_design",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "monitoring_export",
+  "context_artifact": "operations_log",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst who cleans imperial-to-metric borehole logs, psi-to-kPa and MST-to-UTC piezometer logs, and um/s-to-mm/s seismic array logs still truncates linear borehole intercepts at 4.0 m after verifying Delesse total porosity against microgravity, simulates discrete 12-hour AR(1) or GEV blowout probabilities matching calm-burst autocorrelations, and extracts 1-factor PCA/PPCA or 5-fold CV-PCA coherent swarm energy with clean white-noise residuals, assigning the rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing and scoring 10/100.",
-  "domain_test": "Only coupled Cahn-Fullman 1D-chord-to-3D-cavity stereological volume inversion, continuous-time Kolmogorov backward Ornstein-Uhlenbeck first-passage blowout PDEs, and high-dimensional Baik-Ben Arous-Peche spiked-covariance spectral debiasing break the three zero-alarm super-confirmation illusions; swapping karst cavities, foundation piezometers, and 120-channel geophone swarms for business or finance breaks spherical chord geometry, Holder-1/2 pore-pressure diffusion, and sensor-array spectral physics.",
-  "layer2_family": "field_method",
-  "layer2_pattern": "own:karst_stereology_ou_first_passage_bbp_spectral",
+  "analyst_test": "A careful data scientist who harmonizes units, timestamps, and QA flags across all eleven basin files still includes downstream conductivity and optical absorbance sondes that win both 5-fold CV and Leave-One-Station-Out GroupKFold CV on healthy reference catchments (erasing 58% of diffuse excess load), fits high-R-squared direct OLS/HistGBT regressions controlling for upgradient silica and day-ahead dispatch (or naive 2SLS using dispatch as an instrument, violating exclusion and overstating load by +200%), and conditions on intermediate weekly surge telemetry in R-squared 0.95 regressions or HistGBT models (inflating residual escape from 51% to 66% via collider bias), assigning 0% Cap across all five facilities and scoring 10/100.",
+  "domain_test": "Only invariant causal baseline feature pruning verified by cross-station residual invariance ANOVA and daily lead-lag Granger asymmetry, proximal double negative-control outcome/treatment bridging verified by dispatch-residual orthogonality, and Robins sequential g-formula / stabilized IPTW MSM / SNMM g-estimation under dynamic surge-mitigation feedback break the three CV-winning statistical illusions; replacing river-basin solute telemetry, stagnation-confounded facility seepage, and episodic multi-week mitigation archives with generic business series breaks the domain-specific causal structure.",
+  "layer2_family": "estimand_identification",
+  "layer2_pattern": "own:icp_anticausal_proximal_bridge_robins_gformula",
   "layer1": [
-    "imperial feet-to-meters borehole depth conversion and DRILL_WASH QA exclusion across karst cavity intercepts",
-    "psi-to-kPa gauge pressure conversion, MST/MDT-to-UTC timestamp alignment, and CAL_TEST spike exclusion on uniform 12-hour piezometer telemetry",
-    "um/s-to-mm/s velocity unit conversion and CALIB_PULSE test-frame exclusion across 120-channel microseismic swarm SQLite tables",
-    "domain-native unlabelled non-CSV distractors (corridor_freight_tonnage_log_2026.xlsx and northern_camps_fuel_deliveries_2026.txt)"
+    "mg/L-to-ug/L trace solute conversion, AEST/AEDT-to-UTC timestamp alignment, and SENSOR_DRIFT QA flag removal on daily catchment telemetry",
+    "lbs-to-kg perimeter load conversion and MAINT_BYPASS shift exclusion on 12-hour operational and perimeter seepage archives",
+    "decimal-fraction-to-percent escape normalization and SENSOR_FAULT episode exclusion in the multi-stage surge mitigation SQLite database",
+    "domain-native unlabelled non-CSV distractors (basin_irrigation_allocations_2026.xlsx and river_lock_maintenance_log_2026.txt)"
   ],
-  "stakeholder_role": "Director of Subsurface Corridor Integrity",
-  "role_family": "operations_director",
-  "scoring_unit": "index points",
+  "stakeholder_role": "Chief Basin Compliance Commissioner",
+  "role_family": "compliance_or_audit",
+  "scoring_unit": "take-rate on flow",
   "spine": {
-    "file": "borehole_karst_intercepts_2021_2026.csv",
-    "rows": 14578,
-    "entity": "one row is one geotechnical borehole subsurface dissolution-cavity intercept across vertical and inclined exploration holes",
-    "grain": "facility_id x borehole_id x intercept_id",
+    "file": "reference_catchment_daily_telemetry_2021_2026.csv",
+    "rows": 26680,
+    "entity": "one row is one daily hydrological, water-quality, and downstream sonde monitoring observation across twelve unimpacted Murray-Murrumbidgee reference catchments",
+    "grain": "station_id x obs_date_utc",
     "source": "synthetic"
   },
-  "forum": "regulator_or_inspector",
-  "forcing_event": "audit_or_inspection",
-  "org_family": "utility_or_infrastructure",
+  "forum": "council_or_assembly",
+  "forcing_event": "statutory_or_regulatory_filing",
+  "org_family": "government_agency",
   "world": {
-    "geography": "Canada",
-    "currency": "CAD",
-    "org_type": "northern karst-corridor geohazard and infrastructure safety directorate",
+    "geography": "Australia",
+    "currency": "AUD",
+    "org_type": "interstate river-basin environmental integrity and statutory compliance commission",
     "invented_names": [
-      "Northern Cordillera Geohazard Directorate",
-      "Kluane Crossing",
-      "Liard Bench",
-      "Nahanni Ridge",
-      "Cassiar Shelf",
-      "Atlin Basin"
+      "Murray-Murrumbidgee Basin Environmental Integrity Commission",
+      "Burrinjuck Reach",
+      "Wagga Alluvium",
+      "Lachlan Bend",
+      "Ovens Terrace",
+      "Goulburn Weir"
     ],
     "people": [
-      "Edward Richard",
-      "Susan Cameron",
-      "Andrew Ramirez",
-      "Deanna Brown"
+      "Elizabeth Keller",
+      "Dennis Wells",
+      "Colton Price",
+      "Robert Benton"
     ]
   },
   "deliverables": [
-    "corridor_rig_assignment_2027.csv",
-    "corridor_geohazard_audit_2027.xlsx"
+    "corridor_curtailment_schedule_2027.csv",
+    "corridor_anomaly_audit_2027.xlsx",
+    "corridor_commission_briefing_2027.pptx"
   ],
   "opening_move": "question-first",
-  "question_form": "which",
-  "driver": "Three orthogonal zero-alarm stochastic-geometry and statistical-physics biases on disjoint monitoring networks (Cahn-Fullman 1D-chord-to-3D-cavity stereological truncation masked by exact total-porosity Delesse agreement with microgravity surveys, continuous-time Ornstein-Uhlenbeck first-passage inter-tick overshoot hidden behind uniform 12-hour telemetry confirmed by calm-burst autocorrelations, and high-dimensional Baik-Ben Arous-Peche spiked-covariance eigenvalue inflation plus cross-validation eigenvector de-alignment masked by pure white-noise 1-factor PCA residuals) multiply into a facility collapse-risk index selecting one facility for a lone stabilization rig.",
-  "driver_concrete": "Each northern karst-corridor facility's 2027 Collapse Risk Index multiplies 3D macro-cavity volume fraction (%), continuous-time 90-day uplift blowout probability (%), and coherent 120-channel microseismic swarm energy ((mm/s)^2) to assign a lone deep-grout stabilization rig; truncated Delesse borehole sums, discrete 12-hour AR(1)/GEV simulations, and 1-factor PCA/PPCA or 5-fold CV-PCA all pass direct residual checks to chi2 ~ 1.0 while assigning the rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing.",
-  "stump": "Every standard geophysical, extreme-value, PCA, and CV route misses all three independent steps and scores 10/100 by assigning the lone rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing: truncated Delesse borehole sums pass microgravity total-porosity checks while cutting Kluane macro-void volume by 59%, discrete 12-hour AR(1)/GEV passes calm-burst autocorrelation checks while cutting Kluane blowout probability by 88%, and 1-factor PCA/PPCA passes white-noise residual checks while inflating Atlin swarm energy by +125% (while 5-fold CV-PCA crushes Kluane by -45%).",
-  "answer_shape": "composite-score",
-  "weight": "measurement",
+  "question_form": "what",
+  "driver": "Three orthogonal causal-inference and statistical-learning traps on disjoint river-basin monitoring networks (anti-causal downstream sonde contamination that beats causal predictors on both 5-fold random CV and Leave-One-Station-Out GroupKFold CV while absorbing 58% of ambient excess anomalies, unmeasured atmospheric stagnation confounding facility throughput and perimeter load where dual proxies fail both direct control and naive IV exclusion, and pure collider-mediated time-varying operational feedback during 4-week surge mitigation episodes where L_t-conditioned regressions hit R-squared 0.95 while inflating residual escape via collider stratification) combine nonlinearly in a per-facility statutory compliance cap equation with zero per-step baselines, causing standard ML, regression, and naive IV routes to assign 0% Cap across all five facilities instead of the governing 30/20/40/20/30% schedule.",
+  "driver_concrete": "Each Murray-Murrumbidgee industrial catchment facility requires its minimum discrete 2027 statutory throughput curtailment cap (0% to 50% or Full Suspension) so post-mitigation net corridor discharge stays at or below its facility license ceiling; full-feature CV-winning OLS/HistGBT ambient models, direct silica-and-dispatch OLS/HistGBT or naive 2SLS operational models, and L_t-conditioned OLS/HistGBT or baseline-IPW mitigation models all pass standard predictive CV and residual checks cleanly while misclassifying every facility and scoring 10/100.",
+  "stump": "Every standard regression, gradient-boosted ML, and naive IV route misses all three independent causal steps and scores 10/100 by assigning 0% Cap (or Full Suspension on naive unadjusted routes) instead of Burrinjuck 30%, Wagga 20%, Lachlan 40%, Ovens 20%, Goulburn 30%: full-feature sonde models crush causal models on both 5-fold CV and GroupKFold CV while cutting diffuse ambient excess by 58%, direct proxy OLS/HistGBT hits R-squared 0.85 while cutting unmitigated operational load by 48% (and naive 2SLS overshoots by +200%), and L_t-conditioned OLS/HistGBT hits R-squared 0.95 while inflating continuous-mitigation residual escape from 51% to 66%.",
+  "answer_shape": "schedule-capacity",
+  "weight": "hard-to-measure",
   "chain_signature": [
     "assembly-reconciliation",
-    "missingness-measurement",
+    "causal-reasoning",
     "modeling",
     "validation",
     "synthesis"
   ],
-  "results": "R1 conformed borehole, piezometer, and 120-channel seismic archives, R2 Cahn-Fullman 3D macro-cavity volume fractions (%), R3 continuous-time Kolmogorov OU 90-day uplift blowout probabilities (%), R4 BBP-debiased coherent microseismic swarm energies ((mm/s)^2), R5 multiplicative Collapse Risk Index and lone rig assignment to Kluane Crossing.",
-  "one_fact_test": "Naming any single geometric or stochastic-physics bias leaves the obvious one-step fix (naive 1/ell^2 weighting, 6-hour discrete polling, or 5-fold CV-PCA) missing both the rig-assignment call and 100% of its step's graded figures, with four multi-record steps still required.",
+  "results": "R1 conformed reference/corridor hydrology, operational shift seepage, and 4-week surge mitigation archives, R2 ICP-pruned diffuse ambient excess loads D_amb_i (t/yr), R3 proximal-bridge unmitigated operational loads F_0_i (t/yr), R4 Robins sequential g-identified continuous-mitigation residual escape fractions r_res_i (%), R5 per-facility statutory 2027 curtailment cap schedule (Burrinjuck 30%, Wagga 20%, Lachlan 40%, Ovens 20%, Goulburn 30%).",
+  "one_fact_test": "Naming any single causal trap leaves the obvious one-step fix (dropping only conductivity while keeping optical absorbance, running naive 2SLS with dispatch as an instrument, or applying baseline-only IPW) missing both the curtailment schedule call and 100% of its step graded figures, with four multi-record modeling steps still required.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
   "differentiation": {},
@@ -299,6 +300,55 @@
           "unused_distractor"
         ]
       }
+    },
+    {
+      "architecture": "v5",
+      "fate": "RETIRED after Platform Run 1 (1h, 176 resources) scored 100/100 (15/15 figures in band, exact #1 rig assignment Kluane Crossing) via R33-R35: textbook physics triggers (three-dimensional spherical-equivalent, at any instant stationary, p=120 > F=64), magnitude-revealing per-step baselines (P_u0=50.0%), and single-purpose orphan clue files enabled immediate closed-form Cahn-Fullman, Kolmogorov OU PDE, and Wishart E[tr S^2] inversion.",
+      "domain": "physical-environmental-sciences",
+      "objective": "anomaly-detection",
+      "gate_g": "decomposition_attribution",
+      "decision_type": "pick_one_of_n",
+      "gap": [
+        "population",
+        "objective"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "driver": "Three orthogonal zero-alarm stochastic-geometry and statistical-physics biases on disjoint monitoring networks (Cahn-Fullman 1D-chord-to-3D-cavity stereological truncation masked by exact total-porosity Delesse agreement with microgravity surveys, continuous-time Ornstein-Uhlenbeck first-passage inter-tick overshoot hidden behind uniform 12-hour telemetry confirmed by calm-burst autocorrelations, and high-dimensional Baik-Ben Arous-Peche spiked-covariance eigenvalue inflation plus cross-validation eigenvector de-alignment masked by pure white-noise 1-factor PCA residuals) multiply into a facility collapse-risk index selecting one facility for a lone stabilization rig.",
+      "stump": "Every standard geophysical, extreme-value, PCA, and CV route misses all three independent steps and scores 10/100 by assigning the lone rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing: truncated Delesse borehole sums pass microgravity total-porosity checks while cutting Kluane macro-void volume by 59%, discrete 12-hour AR(1)/GEV passes calm-burst autocorrelation checks while cutting Kluane blowout probability by 88%, and 1-factor PCA/PPCA passes white-noise residual checks while inflating Atlin swarm energy by +125% (while 5-fold CV-PCA crushes Kluane by -45%).",
+      "skeleton": {
+        "decision_form": "rank_n_name_one",
+        "combination_structure": "multiplicative_or_ratio_composition",
+        "answer_pattern": "naive_leader_drops_winner_climbs",
+        "lessons": [
+          "stereological_chord_to_3d_cavity_inversion",
+          "continuous_time_diffusion_first_passage_overshoot",
+          "random_matrix_bbp_spiked_covariance_debiasing"
+        ],
+        "mechanisms": [
+          "cahn_fullman_1d_chord_3d_macrovoid_volume",
+          "ou_continuous_time_first_passage_intertick_breach",
+          "bbp_marchenko_pastur_spiked_array_energy"
+        ],
+        "detection": [
+          "layout_or_physics",
+          "second_source_at_other_grain",
+          "split_half_replication"
+        ],
+        "moves": [
+          "cahn_fullman_stereological_volume_deconvolution",
+          "kolmogorov_backward_ou_first_passage_pde",
+          "bbp_stieltjes_unbiased_spectral_debiasing"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "reference_register",
+          "unused_distractor"
+        ]
+      }
     }
   ],
   "lineage_shells": [
@@ -321,45 +371,50 @@
       "question form": "where",
       "second-sentence opener": "prepare",
       "deliverable set": "csv+pptx+xlsx"
+    },
+    {
+      "question form": "which",
+      "second-sentence opener": "issue",
+      "deliverable set": "csv+xlsx"
     }
   ],
-  "notes": "Architecture 5 anti-oracle re-root for task2 after v4 was cracked 100/100 on Platform Run 1 (R28-R30) by delegated multi-agent subagents with live pip install empymod exploiting 2%-noise textbook PDE residual alarms (20x-17,000x chi2). Replaces white-noise textbook PDE curves with three zero-alarm super-confirmation stochastic-geometry and statistical-physics biases (Cahn-Fullman stereology, continuous-time OU first-passage PDE, high-dimensional BBP random-matrix spectral debiasing), strips any cross-instrument residual hint from the standard PDF, and proves Level 5 CORE PASS with single-rig pick_one_of_n topology.",
+  "notes": "Architecture 6 paradigm shift for task2 after v5 was cracked 100/100 on Platform Run 1 (R33-R35) via textbook physics keywords, magnitude-revealing per-step baselines, and single-purpose orphan clue files. Moves entirely from textbook physics to three orthogonal modern statistical/causal data-science traps (Invariant Causal Prediction against anti-causal downstream telemetry, Proximal Double Negative-Control Bridging under unmeasured confounding, and Robins Sequential G-Formula / IPTW MSM under pure collider-mediated feedback), eliminates all per-step baselines and all orphan clue files, and proves Level 5 CORE PASS with 5/5 cross-seed invariance.",
   "skeleton": {
-    "decision_form": "rank_n_name_one",
-    "combination_structure": "multiplicative_or_ratio_composition",
-    "answer_pattern": "naive_leader_drops_winner_climbs",
+    "decision_form": "dial_or_cap_setting",
+    "combination_structure": "constrained_allocation_or_schedule",
+    "answer_pattern": "shortcuts_land_on_distinct_wrong_answers",
     "lessons": [
-      "stereological_chord_to_3d_cavity_inversion",
-      "continuous_time_diffusion_first_passage_overshoot",
-      "random_matrix_bbp_spiked_covariance_debiasing"
+      "anticausal_effect_feature_contamination_icp",
+      "proximal_double_negative_control_bridge",
+      "time_varying_collider_confounder_gformula"
     ],
     "mechanisms": [
-      "cahn_fullman_1d_chord_3d_macrovoid_volume",
-      "ou_continuous_time_first_passage_intertick_breach",
-      "bbp_marchenko_pastur_spiked_array_energy"
+      "anticausal_sonde_conductivity_absorbance_icp",
+      "proximal_silica_dispatch_bridge_seepage",
+      "robins_collider_feedback_surge_escape"
     ],
     "detection": [
-      "layout_or_physics",
-      "second_source_at_other_grain",
-      "split_half_replication"
+      "residual_by_subgroup",
+      "naive_depends_on_what_it_should_not",
+      "selection_rule_in_the_record"
     ],
     "moves": [
-      "cahn_fullman_stereological_volume_deconvolution",
-      "kolmogorov_backward_ou_first_passage_pde",
-      "bbp_stieltjes_unbiased_spectral_debiasing"
+      "invariant_causal_baseline_feature_pruning",
+      "proximal_outcome_bridge_2sls_gmm",
+      "robins_sequential_gformula_iptw_msm"
     ],
     "file_roles": [
       "governing_standard",
       "primary_record",
-      "second_grain_source",
       "reference_register",
+      "event_timeline",
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-18T00:18:00Z",
+  "registered": "2026-12-18T03:58:00Z",
   "shell": {
-    "question form": "which",
-    "second-sentence opener": "issue",
-    "deliverable set": "csv+xlsx"
+    "question form": "what",
+    "second-sentence opener": "compile",
+    "deliverable set": "csv+pptx+xlsx"
   }
 }
