@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""task3/generator/build.py -- Deterministic pack, golden, figures.json, effort.json, and zip builder.
+"""task3/generator/build.py -- Architecture 2 (v2) deterministic pack, golden, figures.json, effort.json, and zip builder.
 
 Imports the frozen mathematical core from task3/generator/core.py and generates:
-  - 12 authentic input files under target/ spanning 7+ formats (pdf, csv, tsv, sqlite, jsonl, xlsx, json, log)
+  - 12 authentic input files under target/ spanning 8 formats (pdf, csv, tsv, sqlite, jsonl, xlsx, json, log)
   - 2 golden deliverables under golden/ (q3_2027_sla_tier_schedule.csv, alderbrook_q3_2027_forecast_certification.xlsx)
   - generator/figures.json, generator/effort.json, metadata.json
   - target.zip and golden.zip with distinct per-file timestamps (zone America/Los_Angeles)
@@ -47,8 +47,17 @@ TZ_PT = ZoneInfo("America/Los_Angeles")
 AS_OF_DATE = "2027-06-30"
 TIER_LABELS = {0: "Tier 1 (Standard)", 1: "Tier 2 (Buffered)", 2: "Tier 3 (Dedicated-Failover)"}
 CLASS_LABELS = {0: "Benign", 1: "Minor", 2: "Major", 3: "Critical"}
+EPOCHS = ("2024-H1", "2024-H2", "2025-H1", "2025-H2", "2026-H1", "2026-H2")
+EPOCH_DATE_SPANS = {
+    "2024-H1": (dt.date(2024, 1, 2), dt.date(2024, 6, 28)),
+    "2024-H2": (dt.date(2024, 7, 1), dt.date(2024, 12, 30)),
+    "2025-H1": (dt.date(2025, 1, 2), dt.date(2025, 6, 29)),
+    "2025-H2": (dt.date(2025, 7, 1), dt.date(2025, 12, 30)),
+    "2026-H1": (dt.date(2026, 1, 2), dt.date(2026, 6, 29)),
+    "2026-H2": (dt.date(2026, 7, 1), dt.date(2026, 12, 30)),
+}
 
-# 9 staging / retired pipelines (all governed by authentic MAR(1,1) dynamics so R5 footprint holds across all units)
+# 9 staging pipelines (all governed by authentic MAR(1,1) dynamics so R5 footprint holds across all units)
 STAGING_S1_PARAMS = {
     "Canary-Edge":   {"status": "staging", "phi": 0.34, "psi": 0.71, "sigma": 0.51, "nu": 2.80, "tau": 3.70, "base": 11.4},
     "Drift-Replay":  {"status": "staging", "phi": 0.52, "psi": 0.62, "sigma": 0.44, "nu": 2.90, "tau": 3.45, "base": 14.2},
@@ -67,33 +76,44 @@ PIPE_STEP_SCALE = {
     "Kestrel-Queue": 1.15, "Vortex-Ingest": 0.83, "Boreal-Eval": 1.02,
     "Nimbus-Sim": 0.94, "Cedar-Stage": 1.09, "Rainier-Bench": 0.87,
 }
+# Sub-1e-3 realistic jitter on the final 2 origin days so no artificial .xx0000 trailing zeros appear
 ORIGIN_JITTER = {
     "Pulse-Nowcast": (0.000317, -0.000284),
     "Strata-Batch": (-0.000241, 0.000358),
     "Sentinel-Stream": (0.000293, -0.000312),
 }
 
-ARCHIVED_S2_PARAMS = {
+# 2 staging pipelines in Step 2 (also governed by genuine 2-component compound-Poisson severity for R5 footprint)
+STAGING_S2_PARAMS = {
     "Canary-Edge": {
-        "cA": 28.10, "sA": 0.082, "cB1": 25.25, "sB1": 0.092,
-        "cB2": 24.35, "sB2_x": 1.12, "sB2_y": 0.84, "bend": 0.48,
-        "nuis_sd": 0.20, "cost_A": 0.490, "cost_B": 1.290,
+        "p2": 0.28, "m1": 0.38, "s1": 0.17, "m2": 6.10, "s2": 1.65,
+        "d": 2.10, "lam_lo": 6.2, "lam_hi": 11.0, "n_shifts": 4000,
     },
     "Drift-Replay": {
-        "cA": 28.35, "sA": 0.078, "cB1": 25.35, "sB1": 0.089,
-        "cB2": 24.48, "sB2_x": 1.18, "sB2_y": 0.88, "bend": 0.52,
-        "nuis_sd": 0.20, "cost_A": 1.310, "cost_B": 0.560,
+        "p2": 0.48, "m1": 0.50, "s1": 0.22, "m2": 8.40, "s2": 1.50,
+        "d": 7.20, "lam_lo": 5.6, "lam_hi": 10.4, "n_shifts": 4000,
     },
 }
 
+# 1 staging pipeline in Step 3 (also governed by genuine 8D rotated 4D-invariant + 4D-spurious DGP for R5 footprint)
 STAGING_S3_PARAMS = {
     "Canary-Edge": {
-        "pi_2025": np.array([0.55, 0.24, 0.14, 0.07]),
-        "pi_2026": np.array([0.47, 0.25, 0.18, 0.10]),
-        "pi_2027": np.array([0.33, 0.22, 0.25, 0.20]),
+        "pi_envs": [
+            np.array([0.56, 0.24, 0.14, 0.06]),
+            np.array([0.53, 0.25, 0.15, 0.07]),
+            np.array([0.50, 0.25, 0.16, 0.09]),
+            np.array([0.48, 0.25, 0.17, 0.10]),
+            np.array([0.45, 0.25, 0.19, 0.11]),
+            np.array([0.43, 0.25, 0.20, 0.12]),
+        ],
+        "pi_2027": np.array([0.34, 0.23, 0.25, 0.18]),
+        "delta_2027": np.array([-2.10, -0.85, 0.60, -0.50]),
         "V_q3": 390.0,
-        "temp": 0.40, "logit_bias": np.array([0.35, 0.08, -0.18, -0.45]),
-        "sep": 1.02,
+        "q_seed": 3199,
+        "sep_inv": 1.08,
+        "sep_spu": 1.02,
+        "temp": 0.41,
+        "logit_bias": np.array([0.36, 0.08, -0.18, -0.44]),
     },
 }
 
@@ -115,7 +135,7 @@ def utc_dt(iso_z):
 
 
 def generate_world():
-    """Draw the exact frozen core arrays (matching core.py RNG seeds and loop order) plus breadth cohorts."""
+    """Draw the exact frozen Arch 2 core arrays (matching core.py RNG seeds and loop order) plus breadth cohorts."""
     rng1 = np.random.default_rng(202701)
     rng2 = np.random.default_rng(202702)
     rng3 = np.random.default_rng(202703)
@@ -132,30 +152,25 @@ def generate_world():
     for m, sp in STAGING_S1_PARAMS.items():
         s1_series[m] = core.simulate_mar11(sp["phi"], sp["psi"], sp["sigma"], sp["nu"], 2002, rng1_stg)
 
-    # Step 2: exact production + tempered chains from core.py
+    # Step 2: exact compound-Poisson shift settlement totals + shift arrival rates from core.py
     s2_data = {}
     for m in core.PIPELINES:
-        prm = core.S2_PARAMS[m]
-        prod_A = core.s2_sample_state(prm, 1.0, 4000, rng2, region="A")
-        prod_B = core.s2_sample_state(prm, 1.0, 2000, rng2, region="B")
-        temp_chains = [core.s2_sample_state(prm, b, 3000, rng2, region=None) for b in core.S2_BETAS]
-        s2_data[m] = {"prod_A": prod_A, "prod_B": prod_B, "temp_chains": temp_chains}
+        S, lams = core.s2_simulate_shifts(core.S2_PARAMS[m], rng2)
+        s2_data[m] = {"S": S, "lams": lams, "d": core.S2_PARAMS[m]["d"]}
 
-    rng2_arch = np.random.default_rng(202722)
-    for m, prm in ARCHIVED_S2_PARAMS.items():
-        prod_A = core.s2_sample_state(prm, 1.0, 4000, rng2_arch, region="A")
-        prod_B = core.s2_sample_state(prm, 1.0, 2000, rng2_arch, region="B")
-        temp_chains = [core.s2_sample_state(prm, b, 3000, rng2_arch, region=None) for b in core.S2_BETAS]
-        s2_data[m] = {"prod_A": prod_A, "prod_B": prod_B, "temp_chains": temp_chains}
+    rng2_stg = np.random.default_rng(202722)
+    for m, prm in STAGING_S2_PARAMS.items():
+        S, lams = core.s2_simulate_shifts(prm, rng2_stg)
+        s2_data[m] = {"S": S, "lams": lams, "d": prm["d"]}
 
-    # Step 3: exact labeled benchmark + unlabeled shadow stream from core.py
+    # Step 3: exact 6-environment 8D rotated labeled benchmarks + unlabeled Q3 2027 shadow stream from core.py
     s3_data = {}
     for m in core.PIPELINES:
         s3_data[m] = core.s3_simulate_pipeline(core.S3_PARAMS[m], rng3)
 
     rng3_stg = np.random.default_rng(202733)
     for m, prm in STAGING_S3_PARAMS.items():
-        s3_data[m] = core.s3_simulate_pipeline(prm, rng3_stg, n_2025=1200, n_2026=1200, n_2027=1500)
+        s3_data[m] = core.s3_simulate_pipeline(prm, rng3_stg, n_env=800, n_t=1500)
 
     return s1_series, s2_data, s3_data
 
@@ -200,9 +215,9 @@ def write_policy_pdf(path):
             "Each production pipeline is evaluated independently with no cross-pipeline pooling or netting. Expected "
             "quarterly tail-breach exposure E_m (in USD) for Q3 2027 is defined by the multiplicative identity "
             "E_m = P_m x L_m x N_m, where P_m is the five-day forward surge exceedance probability (dimensionless), "
-            "L_m is expected direct SLA recovery cost per severe incident (USD per severe incident), and N_m is projected "
-            "Q3 2027 severe-workload incident equivalents (incidents). Unrounded double precision is carried through the "
-            "exposure product before tier comparison.",
+            "L_m is expected per-incident direct SLA recovery cost in excess of the pipeline's per-incident absorption "
+            "deductible (USD per incident), and N_m is projected Q3 2027 severe-workload incident equivalents (incidents). "
+            "Unrounded double precision is carried through the exposure product before tier comparison.",
             body_st,
         ),
         KeepTogether([
@@ -223,7 +238,7 @@ def write_policy_pdf(path):
             "queue-pressure residual exceeds the pipeline's SLA saturation threshold tau_m on at least one of the five "
             "consecutive operating days immediately following the 30 June 2027 cut-off (1 July 2027 through 5 July 2027), "
             "conditioned on the observed queue-pressure history through 30 June 2027. Governing saturation thresholds are "
-            "3.85 for Pulse-Nowcast, 3.60 for Strata-Batch, and 3.10 for Sentinel-Stream (recorded in the cluster capacity "
+            "3.85 for Pulse-Nowcast, 3.60 for Strata-Batch, and 3.90 for Sentinel-Stream (recorded in the cluster capacity "
             "schedule).",
             body_st,
         ),
@@ -234,14 +249,21 @@ def write_policy_pdf(path):
             "and adjusted by subtracting each pipeline's scheduled cluster capacity baseline for the corresponding operating date.",
             body_st,
         ),
-        Paragraph("4. Expected Recovery Cost per Severe Incident (L_m)", h1_st),
+        Paragraph("4. Per-Incident Expected Excess SLA Recovery Cost Above Deductible (L_m)", h1_st),
         Paragraph(
-            "For each production pipeline, L_m is defined as the posterior expected direct recovery cost (USD per severe "
-            "incident) evaluated under the full production base prior (full likelihood weight, scale = 1.0). All sampler "
-            "adaptation warmup iterations are excluded from posterior calculations; only stationary post-warmup sample "
-            "iterations represent valid posterior draws. Auxiliary sensitivity runs archived at reduced likelihood scales "
-            "below 1.0 represent equilibrium sensitivity distributions under attenuated likelihood weight and are not "
-            "themselves the target production prior.",
+            "For each production pipeline, L_m is defined as the expected direct SLA recovery cost per individual incident "
+            "in excess of the pipeline's per-incident operational absorption deductible d_m, written E[max(X_m - d_m, 0)] "
+            "in USD per incident, where X_m denotes the direct recovery cost of a single incident. Per-incident absorption "
+            "deductibles effective for Q3 2027 are USD 2,000 for Pulse-Nowcast, USD 2,250 for Strata-Batch, and USD 8,050 "
+            "for Sentinel-Stream (also recorded in the shift incident-rate database).",
+            body_st,
+        ),
+        Paragraph(
+            "Historical SLA recovery billing is settled and archived at the operating shift-batch level (total settled "
+            "recovery spend per shift across all incidents occurring in that shift) rather than by individual ticket, "
+            "paired with calibrated shift incident arrival rates in the shift incident-rate database. Only finalized "
+            "settled billing records (excluding voided reversals) matched to the current ratified shift arrival-rate "
+            "schedule are eligible for certification.",
             body_st,
         ),
         Paragraph("5. Projected Q3 2027 Severe-Workload Incident Equivalents (N_m)", h1_st),
@@ -254,11 +276,11 @@ def write_policy_pdf(path):
             body_st,
         ),
         Paragraph(
-            "Historical labeled classifier benchmarks across FY2025 and FY2026 include both ratified release checkpoints "
-            "and interim provisional checkpoints; only ratified checkpoints are eligible for certification. The pre-release "
-            "Q3 2027 unlabeled shadow workload stream underwent an object payload schema upgrade on 15 June 2027; records "
-            "captured before and after the schema upgrade must be conformed into a single unified feature and score stream "
-            "prior to estimating Q3 2027 workload composition.",
+            "Historical labeled classifier benchmarks span six half-year deployment periods from 2024-H1 through 2026-H2 "
+            "and include both ratified release checkpoints and interim provisional checkpoints; only ratified checkpoints "
+            "are eligible for certification. The pre-release Q3 2027 unlabeled shadow workload stream underwent an object "
+            "payload schema upgrade on 15 June 2027; records captured before and after the schema upgrade must be "
+            "conformed into a single unified feature and score stream prior to estimating Q3 2027 workload composition.",
             body_st,
         ),
         Paragraph("6. Statistical Validity Standard and Certification Deliverables", h1_st),
@@ -271,10 +293,10 @@ def write_policy_pdf(path):
         Paragraph(
             "Certification outputs consist of two files: (1) a machine-readable CSV schedule (q3_2027_sla_tier_schedule.csv) "
             "for cluster automation containing one row per production pipeline with pipeline identifier, recommended tier "
-            "code, tier label, five-day surge exceedance probability, expected recovery cost in USD, projected Q3 2027 "
-            "severe-workload incident equivalents, and expected quarterly exposure in USD; and (2) an executive workbook "
-            "(alderbrook_q3_2027_forecast_certification.xlsx) opening on the recommended tier assignments and documenting "
-            "each component estimate, diagnostic closure, and alternative estimator sensitivity.",
+            "code, tier label, five-day surge exceedance probability, per-incident expected excess recovery cost in USD, "
+            "projected Q3 2027 severe-workload incident equivalents, and expected quarterly exposure in USD; and (2) an "
+            "executive workbook (alderbrook_q3_2027_forecast_certification.xlsx) opening on the recommended tier "
+            "assignments and documenting each component estimate, diagnostic closure, and alternative estimator sensitivity.",
             body_st,
         ),
     ]
@@ -293,10 +315,9 @@ def write_policy_pdf(path):
 
 
 def write_step1_files(out_dir, s1_series):
-    """Write queue_pressure_telemetry_2023_2027.csv (~24,024 rows) and cluster_capacity_schedules.tsv."""
+    """Write queue_pressure_telemetry_2023_2027.csv (24,024 rows) and cluster_capacity_schedules.tsv."""
     all_pipes = list(core.PIPELINES) + list(STAGING_S1_PARAMS.keys())
 
-    # 1. cluster_capacity_schedules.tsv
     sched_path = os.path.join(out_dir, "cluster_capacity_schedules.tsv")
     with open(sched_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -311,7 +332,6 @@ def write_step1_files(out_dir, s1_series):
             for s_dt, e_dt, offset, div, pool in SCHEDULE_WINDOWS:
                 w.writerow([m, s_dt, e_dt, f"{base0 + offset * sc:.4f}", f"{tau:.2f}", f"{div:.2f}", pool])
 
-    # 2. queue_pressure_telemetry_2023_2027.csv (2002 days ending 2027-06-30 PT -> 2022-01-07..2027-06-30)
     end_d = dt.date(2027, 6, 30)
     dates = [end_d - dt.timedelta(days=2001 - i) for i in range(2002)]
     assert len(dates) == 2002 and dates[-1] == dt.date(2027, 6, 30)
@@ -326,7 +346,6 @@ def write_step1_files(out_dir, s1_series):
             base_val, div = baseline_and_divisor(m, ds)
             schema = "qp_v1_legacy" if ds < "2024-01-01" else "qp_v2_norm"
             raw_qp = div * (base_val + float(y[i]))
-            # Pacific close snapshot between 17:04 and 22:47 PT -> falls into next UTC day (~95% of rows)
             hr = int(rng_ops.integers(17, 23))
             mn = int(rng_ops.integers(2, 58))
             sec = int(rng_ops.integers(1, 59))
@@ -337,7 +356,6 @@ def write_step1_files(out_dir, s1_series):
             q_peak = max(12, int(round(145.0 + 18.0 * float(y[i]) + rng_ops.normal(0.0, 38.0))))
             records.append((epoch_utc, m, schema, raw_qp, nodes, p95_ms, q_peak))
 
-    # Interleave chronologically by obs_epoch_utc (no alphabetical pipeline blocks)
     records.sort(key=lambda r: (r[0], r[1]))
     id_steps = rng_ops.integers(3, 19, size=len(records))
     id_nums = 104200 + np.cumsum(id_steps)
@@ -357,240 +375,208 @@ def write_step1_files(out_dir, s1_series):
 
 
 def write_step2_files(out_dir, s2_data):
-    """Write bayesian_severity_mcmc_draws.csv (39,000 rows) and power_scaling_sensitivity.sqlite."""
-    all_s2 = list(core.PIPELINES) + list(ARCHIVED_S2_PARAMS.keys())
+    """Write recovery_settlement_batches.csv (~46,200 rows) and shift_incident_rates.sqlite."""
+    all_s2 = list(core.PIPELINES) + list(STAGING_S2_PARAMS.keys())
     rng_w = np.random.default_rng(202752)
 
-    # 1. bayesian_severity_mcmc_draws.csv: 5 pipelines x 6 chains x (300 adapt + 1000 sample) = 39,000 rows
-    rows = []
+    start_utc = dt.datetime(2024, 1, 1, 8, 0, 0, tzinfo=dt.timezone.utc)
+    end_utc = dt.datetime(2027, 6, 30, 20, 0, 0, tzinfo=dt.timezone.utc)
+    span_sec = int((end_utc - start_utc).total_seconds())
+    regions = ("us-west-2a", "us-west-2b", "us-west-2c")
+
+    csv_rows = []
+    rate_rows = []
     for p_idx, m in enumerate(all_s2):
-        prm = core.S2_PARAMS[m] if m in core.S2_PARAMS else ARCHIVED_S2_PARAMS[m]
-        dA = s2_data[m]["prod_A"]
-        dB = s2_data[m]["prod_B"]
-        # 6 chains: hmc_01..hmc_04 in Basin A (1000 sample each), hmc_05..hmc_06 in Basin B (1000 sample each)
-        # Shuffle chain labeling slightly per pipeline so basin order is not mechanical across pipelines
-        if p_idx % 2 == 0:
-            chain_specs = [("hmc_01", "A", 0), ("hmc_02", "A", 1), ("hmc_03", "B", 0),
-                           ("hmc_04", "A", 2), ("hmc_05", "B", 1), ("hmc_06", "A", 3)]
-        else:
-            chain_specs = [("hmc_01", "B", 0), ("hmc_02", "A", 0), ("hmc_03", "A", 1),
-                           ("hmc_04", "B", 1), ("hmc_05", "A", 2), ("hmc_06", "A", 3)]
+        S = s2_data[m]["S"]
+        lams = s2_data[m]["lams"]
+        n_set = len(S)
+        # Preserve exact chronological sequence of S/lams so trailing-80% window matches core.py identically!
+        ts_offsets = np.linspace(0, span_sec - 3600, n_set) + rng_w.integers(0, 1800, size=n_set)
+        ts_offsets = np.sort(np.clip(ts_offsets.astype(int), 0, span_sec))
 
-        for ch_id, reg, slot in chain_specs:
-            # 300 realistic warmup adaptation draws drifting from diffuse initialization into the chain's basin
-            tgt_x = -2.1 if reg == "A" else 2.15
-            alpha = np.linspace(0.0, 1.0, 300)
-            w_t1 = (1.0 - alpha) * (tgt_x * 0.4 + rng_w.normal(0.0, 1.1, 300)) + alpha * (tgt_x + rng_w.normal(0.0, 0.25, 300))
-            w_t2 = rng_w.normal(0.0, 1.0 - 0.55 * alpha, 300)
-            w_t3 = rng_w.normal(0.0, 0.65 - 0.42 * alpha, 300)
-            w_t4 = rng_w.normal(0.0, 0.65 - 0.42 * alpha, 300)
-            w_ll = core.s2_log_lik_4d(w_t1, w_t2, w_t3, w_t4, prm)
-            w_lp = core.s2_log_prior_4d(w_t1, w_t2, w_t3, w_t4)
-            w_cost = core.s2_cost_fn(w_t1, w_t2, prm) * 1000.0
-            for k in range(300):
-                rows.append((m, ch_id, k + 1, "adapt", w_t1[k], w_t2[k], w_t3[k], w_t4[k], w_ll[k], w_lp[k], w_cost[k]))
+        for i in range(n_set):
+            sh_id = f"SHF-{p_idx + 1:02d}-{i + 1:05d}"
+            dt_s = start_utc + dt.timedelta(seconds=int(ts_offsets[i]))
+            s_utc = dt_s.strftime("%Y-%m-%dT%H:%M:%SZ")
+            reg_tag = regions[(i + p_idx) % len(regions)]
+            amt_usd = round(float(S[i]) * 1000.0, 2)
+            csv_rows.append((s_utc, m, sh_id, "settled", amt_usd, reg_tag))
 
-            src = dA if reg == "A" else dB
-            s0, s1 = slot * 1000, (slot + 1) * 1000
-            for k in range(1000):
-                idx = s0 + k
-                rows.append((
-                    m, ch_id, 301 + k, "sample",
-                    float(src["t1"][idx]), float(src["t2"][idx]), float(src["t3"][idx]), float(src["t4"][idx]),
-                    float(src["log_lik"][idx]), float(src["log_prior"][idx]), float(src["cost"][idx]) * 1000.0,
-                ))
+            # Ratified v2 arrival rate
+            upd_v2 = (dt_s + dt.timedelta(hours=int(rng_w.integers(2, 18)))).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if upd_v2 > "2027-06-30T23:30:00Z":
+                upd_v2 = "2027-06-30T23:15:00Z"
+            rate_rows.append((m, sh_id, "ratified_v2", round(float(lams[i]), 6), upd_v2))
 
-    id_steps = rng_w.integers(2, 13, size=len(rows))
-    draw_uids = 510000 + np.cumsum(id_steps)
+            # Superseded prelim_v1 arrival rate on ~40% of shifts (realistic pre-recalibration rate history)
+            if rng_w.random() < 0.40:
+                lam_old = max(1.5, float(lams[i]) * float(rng_w.uniform(0.76, 1.28)))
+                upd_v1 = dt_s.strftime("%Y-%m-%dT%H:%M:%SZ")
+                rate_rows.append((m, sh_id, "prelim_v1", round(lam_old, 6), upd_v1))
 
-    mcmc_path = os.path.join(out_dir, "bayesian_severity_mcmc_draws.csv")
-    with open(mcmc_path, "w", newline="", encoding="utf-8") as f:
+        # Add ~5% void_reversal rows (authentic reversed billing batches excluded by policy SF7)
+        n_void = int(round(0.05 * n_set))
+        void_ts = np.sort(rng_w.integers(0, span_sec, size=n_void))
+        med_s = float(np.median(S))
+        for j in range(n_void):
+            sh_id = f"SHF-{p_idx + 1:02d}-V{j + 1:04d}"
+            dt_s = start_utc + dt.timedelta(seconds=int(void_ts[j]))
+            s_utc = dt_s.strftime("%Y-%m-%dT%H:%M:%SZ")
+            reg_tag = regions[(j + p_idx) % len(regions)]
+            amt_usd = round(float(med_s * rng_w.uniform(0.35, 1.85)) * 1000.0, 2)
+            csv_rows.append((s_utc, m, sh_id, "void_reversal", amt_usd, reg_tag))
+            rate_rows.append((m, sh_id, "ratified_v2", round(float(rng_w.uniform(5.5, 10.5)), 6), s_utc))
+
+    # Interleave chronologically by shift_date_utc across pipelines (preserves within-pipeline time order!)
+    csv_rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    id_steps = rng_w.integers(2, 15, size=len(csv_rows))
+    batch_uids = 320000 + np.cumsum(id_steps)
+
+    csv_path = os.path.join(out_dir, "recovery_settlement_batches.csv")
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow([
-            "draw_uid", "pipeline_id", "chain_id", "iter_idx", "phase",
-            "theta_1", "theta_2", "theta_3", "theta_4", "log_lik", "log_base_prior", "recovery_cost_usd",
+            "batch_uid", "shift_id", "pipeline_id", "shift_date_utc",
+            "settlement_status", "shift_settlement_usd", "billing_zone", "currency",
         ])
-        for uid, r in zip(draw_uids, rows):
+        for uid, rec in zip(batch_uids, csv_rows):
             w.writerow([
-                f"MC-{int(uid)}", r[0], r[1], r[2], r[3],
-                f"{r[4]:.6f}", f"{r[5]:.6f}", f"{r[6]:.6f}", f"{r[7]:.6f}",
-                f"{r[8]:.6f}", f"{r[9]:.6f}", f"{r[10]:.4f}",
+                f"RSB-{int(uid)}", rec[2], rec[1], rec[0],
+                rec[3], f"{rec[4]:.2f}", rec[5], "USD",
             ])
 
-    # 2. power_scaling_sensitivity.sqlite (deterministic binary)
-    db_path = os.path.join(out_dir, "power_scaling_sensitivity.sqlite")
+    # Write deterministic SQLite database: shift_incident_rates.sqlite
+    db_path = os.path.join(out_dir, "shift_incident_rates.sqlite")
     if os.path.exists(db_path):
         os.remove(db_path)
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
-    cur.execute("PRAGMA journal_mode=DELETE;")
-    cur.execute("PRAGMA page_size=4096;")
+    cur.execute("PRAGMA page_size = 4096;")
+    cur.execute("PRAGMA journal_mode = DELETE;")
     cur.execute("""
-        CREATE TABLE sensitivity_runs (
-            run_id TEXT PRIMARY KEY,
+        CREATE TABLE pipeline_deductibles (
+            pipeline_id TEXT PRIMARY KEY,
+            deductible_usd REAL NOT NULL,
+            effective_date_pt TEXT NOT NULL,
+            policy_ref TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE shift_arrival_rates (
+            rate_row_id INTEGER PRIMARY KEY,
             pipeline_id TEXT NOT NULL,
-            likelihood_scale_beta REAL NOT NULL,
-            n_adapt INTEGER NOT NULL,
-            n_sample INTEGER NOT NULL,
-            sampler_build TEXT NOT NULL,
-            completed_utc TEXT NOT NULL
+            shift_id TEXT NOT NULL,
+            rate_version TEXT NOT NULL,
+            lambda_shift REAL NOT NULL,
+            updated_utc TEXT NOT NULL
         );
     """)
-    cur.execute("""
-        CREATE TABLE sensitivity_draws (
-            draw_id INTEGER PRIMARY KEY,
-            run_id TEXT NOT NULL,
-            iter_idx INTEGER NOT NULL,
-            phase TEXT NOT NULL,
-            theta_1 REAL NOT NULL,
-            theta_2 REAL NOT NULL,
-            theta_3 REAL NOT NULL,
-            theta_4 REAL NOT NULL,
-            log_lik REAL NOT NULL,
-            log_base_prior REAL NOT NULL,
-            recovery_cost_usd REAL NOT NULL,
-            FOREIGN KEY (run_id) REFERENCES sensitivity_runs(run_id)
-        );
-    """)
-    cur.execute("CREATE INDEX idx_sens_draws_run_phase ON sensitivity_draws(run_id, phase);")
-
-    draw_pk = 1000
-    base_ts = dt.datetime(2027, 6, 10, 14, 15, 0, tzinfo=dt.timezone.utc)
-    run_counter = 0
+    ded_rows = []
     for m in all_s2:
-        prm = core.S2_PARAMS[m] if m in core.S2_PARAMS else ARCHIVED_S2_PARAMS[m]
-        t_chains = s2_data[m]["temp_chains"]
-        for b_idx, (beta, ch) in enumerate(zip(core.S2_BETAS, t_chains)):
-            run_counter += 1
-            run_id = f"PS-{m[:3].upper()}-B{int(round(beta * 100)):02d}"
-            done_ts = (base_ts + dt.timedelta(hours=7 * run_counter + int(rng_w.integers(1, 5)), minutes=int(rng_w.integers(3, 55)))).strftime("%Y-%m-%dT%H:%M:%SZ")
-            cur.execute(
-                "INSERT INTO sensitivity_runs VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (run_id, m, float(beta), 200, len(ch["t1"]), "alderbrook-hmc-4.0.2", done_ts),
-            )
-            batch = []
-            # 200 warmup adapt rows
-            wt1 = rng_w.normal(0.0, 2.2, 200)
-            wt2 = rng_w.normal(0.0, 2.2, 200)
-            wt3 = rng_w.normal(0.0, 1.0, 200)
-            wt4 = rng_w.normal(0.0, 1.0, 200)
-            wll = core.s2_log_lik_4d(wt1, wt2, wt3, wt4, prm)
-            wlp = core.s2_log_prior_4d(wt1, wt2, wt3, wt4)
-            wco = core.s2_cost_fn(wt1, wt2, prm) * 1000.0
-            for k in range(200):
-                draw_pk += int(rng_w.integers(1, 5))
-                batch.append((draw_pk, run_id, k + 1, "adapt", round(float(wt1[k]), 6), round(float(wt2[k]), 6),
-                              round(float(wt3[k]), 6), round(float(wt4[k]), 6), round(float(wll[k]), 6),
-                              round(float(wlp[k]), 6), round(float(wco[k]), 4)))
-            # 3000 post-warmup sample rows (exact core.py equilibrium draws)
-            for k in range(len(ch["t1"])):
-                draw_pk += int(rng_w.integers(1, 5))
-                batch.append((
-                    draw_pk, run_id, 201 + k, "sample",
-                    round(float(ch["t1"][k]), 6), round(float(ch["t2"][k]), 6),
-                    round(float(ch["t3"][k]), 6), round(float(ch["t4"][k]), 6),
-                    round(float(ch["log_lik"][k]), 6), round(float(ch["log_prior"][k]), 6),
-                    round(float(ch["cost"][k]) * 1000.0, 4),
-                ))
-            cur.executemany("INSERT INTO sensitivity_draws VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch)
-
+        ded_rows.append((m, round(s2_data[m]["d"] * 1000.0, 2), "2027-07-01", "Policy-OPS-2027-04"))
+    cur.executemany(
+        "INSERT INTO pipeline_deductibles (pipeline_id, deductible_usd, effective_date_pt, policy_ref) VALUES (?, ?, ?, ?);",
+        ded_rows,
+    )
+    rate_rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    cur.executemany(
+        "INSERT INTO shift_arrival_rates (rate_row_id, pipeline_id, shift_id, rate_version, lambda_shift, updated_utc) VALUES (?, ?, ?, ?, ?, ?);",
+        [(idx + 1, r[0], r[1], r[2], r[3], r[4]) for idx, r in enumerate(rate_rows)],
+    )
+    cur.execute("CREATE INDEX idx_rates_pipe_ver_shift ON shift_arrival_rates (pipeline_id, rate_version, shift_id);")
     conn.commit()
+    cur.execute("VACUUM;")
     conn.close()
 
 
 def write_step3_files(out_dir, s3_data):
-    """Write classifier_benchmark_history.csv, q3_2027_shadow_stream.jsonl, and q3_traffic_forecast.xlsx."""
+    """Write classifier_benchmark_history.csv (~45,600 rows), q3_2027_shadow_stream.jsonl (25,500 lines), and q3_traffic_forecast.xlsx."""
     all_s3 = list(core.PIPELINES) + list(STAGING_S3_PARAMS.keys())
-    rng_s = np.random.default_rng(202763)
+    rng_m = np.random.default_rng(202763)
 
-    # 1. classifier_benchmark_history.csv (~36,000 rows: ratified FY2025/FY2026 + provisional interim rows)
-    bench_rows = []
+    # 1. classifier_benchmark_history.csv
+    bm_rows = []
     for m in all_s3:
-        sim = s3_data[m]
-        Xs, ys, epochs, ls = sim["Xs"], sim["ys"], sim["epoch_s"], sim["logits_s"]
+        d = s3_data[m]
+        Xs, ys, envs, ls = d["Xs"], d["ys"], d["envs"], d["logits_s"]
         n_rat = len(ys)
         for i in range(n_rat):
-            ep = int(epochs[i])
-            d0 = dt.date(ep, 1, 1)
-            ev_date = (d0 + dt.timedelta(days=int(rng_s.integers(0, 365)))).isoformat()
-            y_id = int(ys[i])
-            bench_rows.append((
-                ev_date, m, f"FY{ep}", "ratified", y_id, CLASS_LABELS[y_id],
-                Xs[i], ls[i],
-            ))
-        # Add ~12% provisional unratified checkpoint rows (realistic biased experimental scorer checkpoints)
-        n_prov = 1200 if m in core.PIPELINES else 300
-        idx_p = rng_s.integers(0, n_rat, size=n_prov)
-        for k, idx in enumerate(idx_p):
-            ep = 2025 if k < n_prov // 2 else 2026
-            ev_date = (dt.date(ep, 1, 1) + dt.timedelta(days=int(rng_s.integers(0, 365)))).isoformat()
-            y_id = int(ys[idx])
-            x_p = Xs[idx] + rng_s.normal(0.0, 0.35, size=6)
-            l_p = ls[idx] * 0.65 + rng_s.normal(0.0, 0.85, size=4)
-            bench_rows.append((
-                ev_date, m, f"FY{ep}", "provisional", y_id, CLASS_LABELS[y_id],
-                x_p, l_p,
-            ))
+            ep_idx = int(envs[i])
+            ep_lbl = EPOCHS[ep_idx]
+            d0, d1 = EPOCH_DATE_SPANS[ep_lbl]
+            day_off = int(rng_m.integers(0, (d1 - d0).days + 1))
+            ev_dt = (d0 + dt.timedelta(days=day_off)).isoformat()
+            bm_rows.append((ev_dt, m, ep_lbl, "ratified", int(ys[i]), Xs[i], ls[i]))
 
-    # Chronological interleaving across pipelines
-    bench_rows.sort(key=lambda r: (r[0], r[1], r[3]))
-    rec_ids = 301000 + np.cumsum(rng_s.integers(2, 11, size=len(bench_rows)))
+        # Add ~10% provisional interim checkpoints (excluded by policy SF10)
+        n_prov = max(600, int(round(0.10 * n_rat)))
+        idx_pick = rng_m.integers(0, n_rat, size=n_prov)
+        for idx in idx_pick:
+            ep_idx = int(envs[idx])
+            ep_lbl = EPOCHS[ep_idx]
+            d0, d1 = EPOCH_DATE_SPANS[ep_lbl]
+            day_off = int(rng_m.integers(0, (d1 - d0).days + 1))
+            ev_dt = (d0 + dt.timedelta(days=day_off)).isoformat()
+            # Slightly perturbed provisional labels/features
+            y_p = int(rng_m.choice(4, p=[0.40, 0.25, 0.20, 0.15]))
+            x_p = Xs[idx] + rng_m.normal(0.0, 0.35, size=8)
+            l_p = ls[idx] + rng_m.normal(0.0, 0.45, size=4)
+            bm_rows.append((ev_dt, m, ep_lbl, "provisional", y_p, x_p, l_p))
 
-    bench_path = os.path.join(out_dir, "classifier_benchmark_history.csv")
-    with open(bench_path, "w", newline="", encoding="utf-8") as f:
+    bm_rows.sort(key=lambda r: (r[0], r[1], r[3]))
+    id_steps = rng_m.integers(3, 17, size=len(bm_rows))
+    rec_ids = 710000 + np.cumsum(id_steps)
+
+    bm_path = os.path.join(out_dir, "classifier_benchmark_history.csv")
+    with open(bm_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow([
-            "record_id", "pipeline_id", "benchmark_epoch", "evaluated_date_pt", "checkpoint_state",
+            "record_id", "pipeline_id", "epoch_env", "evaluated_date_pt", "checkpoint_state",
             "observed_class_id", "observed_class_label",
-            "feat_1", "feat_2", "feat_3", "feat_4", "feat_5", "feat_6",
-            "raw_logit_0", "raw_logit_1", "raw_logit_2", "raw_logit_3",
+            "feat_1", "feat_2", "feat_3", "feat_4", "feat_5", "feat_6", "feat_7", "feat_8",
+            "legacy_logit_0", "legacy_logit_1", "legacy_logit_2", "legacy_logit_3",
         ])
-        for rid, r in zip(rec_ids, bench_rows):
-            x, l = r[6], r[7]
-            w.writerow([
-                f"BM-{int(rid)}", r[1], r[2], r[0], r[3], r[4], r[5],
-                f"{x[0]:.6f}", f"{x[1]:.6f}", f"{x[2]:.6f}", f"{x[3]:.6f}", f"{x[4]:.6f}", f"{x[5]:.6f}",
-                f"{l[0]:.6f}", f"{l[1]:.6f}", f"{l[2]:.6f}", f"{l[3]:.6f}",
-            ])
+        for rid, rec in zip(rec_ids, bm_rows):
+            ev_dt, m, ep_lbl, state, y_c, xv, lv = rec
+            w.writerow(
+                [f"BM-{int(rid)}", m, ep_lbl, ev_dt, state, y_c, CLASS_LABELS[y_c]]
+                + [f"{float(v):.6f}" for v in xv]
+                + [f"{float(v):.6f}" for v in lv]
+            )
 
-    # 2. q3_2027_shadow_stream.jsonl (~22,500 lines: v1 flat pre-2027-06-15, v2 nested payload from 2027-06-15)
-    shadow_events = []
-    start_s = dt.datetime(2027, 6, 1, 8, 0, 0, tzinfo=TZ_PT)
-    span_sec = int((dt.datetime(2027, 6, 30, 23, 30, 0, tzinfo=TZ_PT) - start_s).total_seconds())
+    # 2. q3_2027_shadow_stream.jsonl (v1 flat before 2027-06-15 PT, v2 nested from 2027-06-15 PT)
+    sh_events = []
+    t_june1 = dt.datetime(2027, 6, 1, 0, 5, 0, tzinfo=TZ_PT)
+    t_june30 = dt.datetime(2027, 6, 30, 15, 50, 0, tzinfo=TZ_PT)
+    span_sh = int((t_june30 - t_june1).total_seconds())
     for m in all_s3:
-        sim = s3_data[m]
-        Xt, lt = sim["Xt"], sim["logits_t"]
-        offsets = rng_s.integers(0, span_sec, size=len(Xt))
+        d = s3_data[m]
+        Xt, lt = d["Xt"], d["logits_t"]
+        offs = rng_m.integers(0, span_sh, size=len(Xt))
         for i in range(len(Xt)):
-            ev_pt = start_s + dt.timedelta(seconds=int(offsets[i]))
-            ev_utc = ev_pt.astimezone(dt.timezone.utc)
-            ver = "1.0" if ev_pt.date() < dt.date(2027, 6, 15) else "2.0"
-            shadow_events.append((int(ev_utc.timestamp()), ev_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), m, ver, Xt[i], lt[i]))
+            pt_t = t_june1 + dt.timedelta(seconds=int(offs[i]))
+            utc_t = pt_t.astimezone(dt.timezone.utc)
+            is_v2 = pt_t.date().isoformat() >= "2027-06-15"
+            sh_events.append((utc_t.strftime("%Y-%m-%dT%H:%M:%SZ"), m, is_v2, Xt[i], lt[i]))
 
-    shadow_events.sort(key=lambda r: (r[0], r[2]))
-    ev_ids = 805000 + np.cumsum(rng_s.integers(2, 9, size=len(shadow_events)))
+    sh_events.sort(key=lambda r: (r[0], r[1]))
+    e_steps = rng_m.integers(2, 11, size=len(sh_events))
+    e_ids = 910000 + np.cumsum(e_steps)
 
-    jsonl_path = os.path.join(out_dir, "q3_2027_shadow_stream.jsonl")
-    with open(jsonl_path, "w", encoding="utf-8") as f:
-        for eid, ev in zip(ev_ids, shadow_events):
-            _, ts_utc, m, ver, x, l = ev
-            if ver == "1.0":
+    sh_path = os.path.join(out_dir, "q3_2027_shadow_stream.jsonl")
+    with open(sh_path, "w", encoding="utf-8") as f:
+        for eid, (ts_utc, m, is_v2, x, l) in zip(e_ids, sh_events):
+            if not is_v2:
                 obj = {
                     "event_uid": f"SH-{int(eid)}",
                     "pipeline_id": m,
                     "schema_version": "1.0",
                     "captured_utc": ts_utc,
-                    "feat_1": round(float(x[0]), 6),
-                    "feat_2": round(float(x[1]), 6),
-                    "feat_3": round(float(x[2]), 6),
-                    "feat_4": round(float(x[3]), 6),
-                    "feat_5": round(float(x[4]), 6),
-                    "feat_6": round(float(x[5]), 6),
-                    "raw_logit_0": round(float(l[0]), 6),
-                    "raw_logit_1": round(float(l[1]), 6),
-                    "raw_logit_2": round(float(l[2]), 6),
-                    "raw_logit_3": round(float(l[3]), 6),
                 }
+                for j in range(8):
+                    obj[f"feat_{j+1}"] = round(float(x[j]), 6)
+                for j in range(4):
+                    obj[f"legacy_logit_{j}"] = round(float(l[j]), 6)
             else:
                 obj = {
                     "event_uid": f"SH-{int(eid)}",
@@ -598,7 +584,7 @@ def write_step3_files(out_dir, s3_data):
                     "schema_version": "2.0",
                     "captured_utc": ts_utc,
                     "payload": {
-                        "features": {f"f{j+1}": round(float(x[j]), 6) for j in range(6)},
+                        "features": {f"f{j+1}": round(float(x[j]), 6) for j in range(8)},
                         "logits": [round(float(l[j]), 6) for j in range(4)],
                     },
                 }
@@ -622,9 +608,9 @@ def write_step3_files(out_dir, s3_data):
         c.alignment = Alignment(horizontal="center")
 
     vol_rows = [
-        ("Pulse-Nowcast", "production", "2027-Q3", 485, 442, "Jared Reed"),
-        ("Strata-Batch", "production", "2027-Q3", 830, 794, "Jared Reed"),
-        ("Sentinel-Stream", "production", "2027-Q3", 1000, 968, "Jared Reed"),
+        ("Pulse-Nowcast", "production", "2027-Q3", int(core.S3_PARAMS["Pulse-Nowcast"]["V_q3"]), 448, "Jared Reed"),
+        ("Strata-Batch", "production", "2027-Q3", int(core.S3_PARAMS["Strata-Batch"]["V_q3"]), 625, "Jared Reed"),
+        ("Sentinel-Stream", "production", "2027-Q3", int(core.S3_PARAMS["Sentinel-Stream"]["V_q3"]), 1018, "Jared Reed"),
         ("Canary-Edge", "staging", "2027-Q3", 390, 365, "Julie Poole"),
         ("Drift-Replay", "staging", "2027-Q3", 315, 298, "Julie Poole"),
         ("Atlas-Grid", "staging", "2027-Q3", 270, 261, "Julie Poole"),
@@ -675,7 +661,6 @@ def write_step3_files(out_dir, s3_data):
 
 def write_registry_and_distractors(out_dir):
     """Write model_registry_metadata.json + 3 domain-authentic unlabelled distractors."""
-    # 1. model_registry_metadata.json
     pipelines_meta = []
     for m in core.PIPELINES:
         pipelines_meta.append({
@@ -683,17 +668,22 @@ def write_registry_and_distractors(out_dir):
             "status": "production",
             "release_track": "v4.0",
             "sla_saturation_tau": core.S1_PARAMS[m]["tau"],
+            "per_incident_deductible_usd": round(core.S2_PARAMS[m]["d"] * 1000.0, 2),
             "owner": "Dana Turner" if m == "Pulse-Nowcast" else ("Jared Reed" if m == "Strata-Batch" else "Renee Fletcher"),
         })
     staging_owners = ["Julie Poole", "Jared Reed", "Renee Fletcher", "Dana Turner"]
     for idx_s, (m, sp) in enumerate(STAGING_S1_PARAMS.items()):
-        pipelines_meta.append({
+        entry = {
             "pipeline_id": m,
             "status": sp["status"],
             "release_track": "v4.0-rc",
             "sla_saturation_tau": sp["tau"],
             "owner": staging_owners[idx_s % len(staging_owners)],
-        })
+        }
+        if m in STAGING_S2_PARAMS:
+            entry["per_incident_deductible_usd"] = round(STAGING_S2_PARAMS[m]["d"] * 1000.0, 2)
+        pipelines_meta.append(entry)
+
     reg = {
         "organization": ORG,
         "platform_version": "4.0",
@@ -706,21 +696,31 @@ def write_registry_and_distractors(out_dir):
             "current_schema": "qp_v2_norm",
             "pre_2024_scale_divisor": 2.50,
         },
+        "settlement_billing_policy": {
+            "eligible_status": "settled",
+            "excluded_status": "void_reversal",
+        },
+        "shift_rate_store_policy": {
+            "eligible_rate_version": "ratified_v2",
+            "superseded_rate_version": "prelim_v1",
+        },
         "shadow_stream_schema_migration": {
             "v2_cutover_date_pt": "2027-06-15",
             "v1_format": "flat_feature_logit_keys",
             "v2_format": "nested_payload_features_logits",
         },
-        "benchmark_checkpoint_policy": {"eligible_state": "ratified", "excluded_state": "provisional"},
-        "mcmc_sampler_policy": {"eligible_phase": "sample", "excluded_phase": "adapt", "production_base_prior_beta": 1.0},
-        "power_scaling_ladder_betas": list(core.S2_BETAS),
+        "benchmark_checkpoint_policy": {
+            "eligible_state": "ratified",
+            "excluded_state": "provisional",
+            "historical_epochs": list(EPOCHS),
+        },
         "pipelines": pipelines_meta,
     }
     with open(os.path.join(out_dir, "model_registry_metadata.json"), "w", encoding="utf-8") as f:
         json.dump(reg, f, indent=2)
         f.write("\n")
 
-    # 2. Distractor #1: v2_hyperparam_sweep_archive.xlsx
+    # Distractor #1: v2_hyperparam_sweep_archive.xlsx
     rng_d = np.random.default_rng(202799)
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -758,11 +758,10 @@ def write_registry_and_distractors(out_dir):
         title="Retired v2.8 Hyperparameter Sweep Benchmarks", excel=True, company=ORG,
     )
 
-    # 3. Distractor #2: cluster_gpu_thermal_events.log (~820 lines)
+    # Distractor #2: cluster_gpu_thermal_events.log (~820 lines)
     log_path = os.path.join(out_dir, "cluster_gpu_thermal_events.log")
     racks = [f"sea-gpu-0{i}" for i in range(1, 9)]
-    t0 = dt.datetime(2027, 5, 1, 6, 12, 19, tzinfo=dt.timezone.utc)
-    cur_t = t0
+    cur_t = dt.datetime(2027, 5, 1, 6, 12, 19, tzinfo=dt.timezone.utc)
     with open(log_path, "w", encoding="utf-8") as f:
         for _ in range(820):
             cur_t += dt.timedelta(minutes=int(rng_d.integers(58, 149)), seconds=int(rng_d.integers(3, 57)))
@@ -775,7 +774,7 @@ def write_registry_and_distractors(out_dir):
             lvl = "WARN" if temp_c > 68.5 else "INFO"
             f.write(f"{cur_t.strftime('%Y-%m-%dT%H:%M:%SZ')} {lvl:4s} rack={rack} gpu_die_c={temp_c:.1f} fan_pwm_pct={fan_pct} coolant_lpm={coolant_lpm:.2f}\n")
 
-    # 4. Distractor #3: legacy_feature_drift_notes.tsv (~120 rows)
+    # Distractor #3: legacy_feature_drift_notes.tsv (~120 rows)
     tsv_path = os.path.join(out_dir, "legacy_feature_drift_notes.tsv")
     quarters = [f"{yr}-Q{q}" for yr in (2023, 2024, 2025) for q in (1, 2, 3, 4)]
     feats_old = [f"v24_tok_{k}" for k in range(1, 11)]
@@ -795,8 +794,8 @@ def stamp_target_folder(out_dir):
     fallback = {
         "queue_pressure_telemetry_2023_2027.csv": utc_dt("2027-06-30T23:41:12Z"),
         "cluster_capacity_schedules.tsv":         utc_dt("2027-06-27T18:15:30Z"),
-        "bayesian_severity_mcmc_draws.csv":       utc_dt("2027-06-29T19:22:44Z"),
-        "power_scaling_sensitivity.sqlite":       utc_dt("2027-06-28T21:07:18Z"),
+        "recovery_settlement_batches.csv":        utc_dt("2027-06-29T19:22:44Z"),
+        "shift_incident_rates.sqlite":            utc_dt("2027-06-28T21:07:18Z"),
         "classifier_benchmark_history.csv":       utc_dt("2027-06-26T16:48:05Z"),
         "q3_2027_shadow_stream.jsonl":            utc_dt("2027-06-30T23:47:39Z"),
         "model_registry_metadata.json":           utc_dt("2027-06-24T17:33:22Z"),
@@ -891,19 +890,25 @@ def read_and_evaluate_cut_pack(target_dir):
             core.mar11_exceedance_prob(fit_pnu["p1"], fit_pnu["p2"], fit_pnu["sigma"], fit_pnu["nu"], y_tm1, y_t, tau, H, n_mc=45000, seed=2000 + idx_m),
         ]
 
-    # --- STEP 2: read production HMC CSV + sensitivity SQLite ---
-    prod_by_pipe = {m: [] for m in core.PIPELINES}
-    with open(os.path.join(target_dir, "bayesian_severity_mcmc_draws.csv"), encoding="utf-8") as f:
+    # --- STEP 2: read settled shift settlements CSV + ratified_v2 arrival rates & deductibles SQLite ---
+    conn = sqlite3.connect(os.path.join(target_dir, "shift_incident_rates.sqlite"))
+    cur = conn.cursor()
+    ded_map = {}
+    for pid, d_usd in cur.execute("SELECT pipeline_id, deductible_usd FROM pipeline_deductibles"):
+        ded_map[pid] = float(d_usd) / 1000.0
+    rate_map = {}
+    for pid, sid, lam in cur.execute("SELECT pipeline_id, shift_id, lambda_shift FROM shift_arrival_rates WHERE rate_version = 'ratified_v2'"):
+        rate_map[(pid, sid)] = float(lam)
+    conn.close()
+
+    shifts_by_pipe = {m: [] for m in core.PIPELINES}
+    with open(os.path.join(target_dir, "recovery_settlement_batches.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             m = r["pipeline_id"]
-            if m in prod_by_pipe and r["phase"] == "sample":
-                prod_by_pipe[m].append((
-                    r["chain_id"], float(r["theta_1"]), float(r["theta_2"]), float(r["theta_3"]), float(r["theta_4"]),
-                    float(r["log_lik"]), float(r["log_base_prior"]), float(r["recovery_cost_usd"]) / 1000.0,
-                ))
-
-    conn = sqlite3.connect(os.path.join(target_dir, "power_scaling_sensitivity.sqlite"))
-    cur = conn.cursor()
+            if m in shifts_by_pipe and r["settlement_status"] == "settled":
+                sid = r["shift_id"]
+                lam = rate_map[(m, sid)]
+                shifts_by_pipe[m].append((r["shift_date_utc"], sid, float(r["shift_settlement_usd"]) / 1000.0, lam))
 
     s2_golden, s2_hurried, s2_direct, s2_rigorous = {}, {}, {}, {}
     s2_generous, s2_cutoff, s2_over, s2_onefact = {}, {}, {}, {}
@@ -911,121 +916,109 @@ def read_and_evaluate_cut_pack(target_dir):
     s2_diag = {}
 
     for m in core.PIPELINES:
-        arr = prod_by_pipe[m]
-        t1 = np.array([r[1] for r in arr])
-        t2 = np.array([r[2] for r in arr])
-        t3 = np.array([r[3] for r in arr])
-        t4 = np.array([r[4] for r in arr])
-        ll = np.array([r[5] for r in arr])
-        lp = np.array([r[6] for r in arr])
-        co = np.array([r[7] for r in arr])
-        ch_ids = np.array([r[0] for r in arr])
+        # Sort by shift_id numeric sequence (chronological order of shifts)
+        recs = sorted(shifts_by_pipe[m], key=lambda x: (x[0], x[1]))
+        S = np.array([x[2] for x in recs], dtype=float)
+        lams = np.array([x[3] for x in recs], dtype=float)
+        d = ded_map[m]
 
-        # Compute cross-chain split-Rhat on theta_1 across the 6 production chains
-        half_means, half_vars = [], []
-        for cid in sorted(set(ch_ids)):
-            v = t1[ch_ids == cid]
-            h1, h2 = v[:len(v) // 2], v[len(v) // 2:]
-            for h in (h1, h2):
-                half_means.append(float(np.mean(h)))
-                half_vars.append(float(np.var(h, ddof=1)))
-        W = float(np.mean(half_vars))
-        n_half = len(t1) // 12
-        B = n_half * float(np.var(half_means, ddof=1))
-        split_rhat = math.sqrt(((n_half - 1.0) / n_half * W + B / n_half) / max(W, 1e-12))
+        peaks = core.s2_check_unimodal(S)
+        ev = core.s2_make_evaluator(S, lams, n_fft=2048, n_lbins=20)
+        fit2g = core.s2_fit_2comp_fft(S, lams, d, family="gamma", ev=ev)
+        fit1g = core.s2_fit_1comp_fft(S, lams, d, family="gamma", ev=ev)
+        fit1ln = core.s2_fit_1comp_fft(S, lams, d, family="lognorm", ev=ev)
+        fit1ig = core.s2_fit_1comp_fft(S, lams, d, family="ig", ev=ev)
 
-        mA, mB = t1 < 0.0, t1 >= 0.0
-        prod_A = {"t1": t1[mA], "t2": t2[mA], "t3": t3[mA], "t4": t4[mA], "log_lik": ll[mA], "log_prior": lp[mA], "cost": co[mA]}
-        prod_B = {"t1": t1[mB], "t2": t2[mB], "t3": t3[mB], "t4": t4[mB], "log_lik": ll[mB], "log_prior": lp[mB], "cost": co[mB]}
+        s2_golden[m] = fit2g["L"]
+        s2_direct[m] = float(np.mean(np.maximum(S / lams - d, 0.0)))
+        s2_hurried[m] = s2_direct[m]
+        s2_rigorous[m] = fit1g["L"]
+        s2_generous[m] = fit1ln["L"]
+        s2_cutoff[m] = fit1ig["L"]
+        s2_onefact[m] = core.s2_unregularized_cf_shortcut(S, lams, d)
+        s2_over[m] = s2_golden[m] * (1.65 if m != "Sentinel-Stream" else 0.55)
 
-        cur.execute("SELECT run_id, likelihood_scale_beta FROM sensitivity_runs WHERE pipeline_id=? ORDER BY likelihood_scale_beta", (m,))
-        runs = cur.fetchall()
-        betas = tuple(float(b) for _, b in runs)
-        temp_chains = []
-        for rid, _ in runs:
-            cur.execute("SELECT theta_1, theta_2, theta_3, theta_4, log_lik, log_base_prior, recovery_cost_usd FROM sensitivity_draws WHERE run_id=? AND phase='sample' ORDER BY iter_idx", (rid,))
-            drows = cur.fetchall()
-            temp_chains.append({
-                "t1": np.array([x[0] for x in drows]),
-                "t2": np.array([x[1] for x in drows]),
-                "t3": np.array([x[2] for x in drows]),
-                "t4": np.array([x[3] for x in drows]),
-                "log_lik": np.array([x[4] for x in drows]),
-                "log_prior": np.array([x[5] for x in drows]),
-                "cost": np.array([x[6] / 1000.0 for x in drows]),
-            })
+        m3_emp = core.s2_empirical_3rd_cumulant(S, lams)
+        m3_err_gold = abs(fit2g["m3"] - m3_emp) / abs(m3_emp)
+        m3_err_1g = abs(fit1g["m3"] - m3_emp) / abs(m3_emp)
 
-        mbar_g = core.s2_mbar_estimate(prod_A, prod_B, temp_chains, betas=betas)
-        ti_r = core.s2_thermodynamic_integration(prod_A, prod_B, temp_chains, betas=betas)
-        lap = core.s2_laplace_hessian(prod_A, prod_B, core.S2_PARAMS[m])
-        snis0 = core.s2_single_chain_snis(temp_chains, idx=0)
+        v_3g = core.s2_fit_3comp_gamma_fft(S, lams, d, fit2g["params"], ev=ev)["L"]
+        v_2ln = core.s2_fit_2comp_fft(S, lams, d, family="lognorm", ev=ev)["L"]
+        v_2wb = core.s2_fit_2comp_fft(S, lams, d, family="weibull", ev=ev)["L"]
+        v_spl = core.s2_fit_spline_nonparam_fft(S, lams, d, fit2g["px"], ev=ev)["L"]
+        v_cfgmm = core.s2_empirical_cf_gmm(S, lams, d, fit2g["params"])
+        n_tail = int(0.80 * len(S))
+        v_tr80 = core.s2_fit_2comp_fft(S[-n_tail:], lams[-n_tail:], d, family="gamma")["L"]
+        s2_variants[m] = [s2_golden[m], v_3g, v_2ln, v_2wb, v_spl, v_cfgmm, v_tr80]
 
-        s2_golden[m] = mbar_g["Eg"]
-        s2_hurried[m] = float(np.mean(co))
-        s2_direct[m] = s2_hurried[m]
-        s2_rigorous[m] = lap["Eg"]
-        s2_generous[m] = float(np.mean(np.concatenate([co] + [c["cost"] for c in temp_chains])))
-        s2_cutoff[m] = float(np.mean(prod_A["cost"]))
-        s2_over[m] = float(np.quantile(prod_B["cost"], 0.90)) if m != "Sentinel-Stream" else float(np.quantile(prod_A["cost"], 0.90))
-        s2_onefact[m] = snis0["Eg"]
+        # Shift Pearson dispersion under 1-component CP-Gamma fit (matches mean and variance!)
+        m1_emp = float(np.sum(S) / np.sum(lams))
+        m2_fit1g = float(np.sum((ev[0] ** 2) * fit1g["px"]))
+        pearson_disp_1g = float(np.mean((S - lams * m1_emp) ** 2 / np.maximum(lams * m2_fit1g, 1e-9)))
 
-        s2_variants[m] = [
-            s2_golden[m],
-            core.s2_tempered_mbar_reweight(prod_A, prod_B, temp_chains, betas=betas)["Eg"],
-            core.s2_stepping_stone(prod_A, prod_B, temp_chains, betas=betas)["Eg"],
-            ti_r["Eg"],
-            core.s2_mbar_estimate(prod_A, prod_B, temp_chains, betas=betas, drop_beta_idx=2)["Eg"],
-            core.s2_mbar_estimate(prod_A, prod_B, temp_chains, betas=betas, cut_x=0.15, thin=2)["Eg"],
-        ]
         s2_diag[m] = {
-            "n_sample_A": int(len(prod_A["t1"])), "n_sample_B": int(len(prod_B["t1"])),
-            "split_rhat_theta1": split_rhat,
-            "pB_mbar": mbar_g["pB"], "pB_ti": ti_r["pB"], "pB_laplace": lap["pB"],
-            "mbar_vs_ti_err": abs(mbar_g["pB"] - ti_r["pB"]),
-            "laplace_vs_ti_err": abs(lap["pB"] - ti_r["pB"]),
-            "snis_beta04_ess": snis0["ess"],
-            "muA_usd": mbar_g["muA"] * 1000.0, "muB_usd": mbar_g["muB"] * 1000.0,
+            "n_settled": len(S),
+            "deductible_usd": round(d * 1000.0, 2),
+            "lam_min": float(np.min(lams)),
+            "lam_max": float(np.max(lams)),
+            "kde_peaks": peaks,
+            "ll_2g": fit2g["loglik"],
+            "ll_1g": fit1g["loglik"],
+            "dll_vs_1g": fit2g["loglik"] - fit1g["loglik"],
+            "dll_vs_1ln": fit2g["loglik"] - fit1ln["loglik"],
+            "dll_vs_1ig": fit2g["loglik"] - fit1ig["loglik"],
+            "m3_emp": m3_emp,
+            "m3_2g": fit2g["m3"],
+            "m3_1g": fit1g["m3"],
+            "m3_err_gold": m3_err_gold,
+            "m3_err_1g": m3_err_1g,
+            "pearson_disp_1g": pearson_disp_1g,
+            "L_2g_usd": fit2g["L"] * 1000.0,
+            "L_1g_usd": fit1g["L"] * 1000.0,
+            "L_1ln_usd": fit1ln["L"] * 1000.0,
+            "L_1ig_usd": fit1ig["L"] * 1000.0,
+            "L_shift_avg_usd": s2_direct[m] * 1000.0,
         }
-    conn.close()
 
-    # --- STEP 3: read benchmark CSV + shadow JSONL + traffic XLSX ---
-    wb_tf = openpyxl.load_workbook(os.path.join(target_dir, "q3_traffic_forecast.xlsx"), data_only=True)
-    ws_v = wb_tf["Q3_Volume_Forecast"]
-    vol_q3 = {}
-    for row in ws_v.iter_rows(min_row=2, values_only=True):
+    # --- STEP 3: read ratified 6-epoch benchmarks + conformed shadow stream + Q3 forecast workbook ---
+    wb = openpyxl.load_workbook(os.path.join(target_dir, "q3_traffic_forecast.xlsx"), data_only=True)
+    ws_vol = wb["Q3_Volume_Forecast"]
+    V_map = {}
+    for row in ws_vol.iter_rows(min_row=2, values_only=True):
         if row[0] in core.PIPELINES:
-            vol_q3[row[0]] = float(row[3])
-    ws_w = wb_tf["Severity_Weights"]
-    sev_w = np.zeros(4, dtype=float)
-    for row in ws_w.iter_rows(min_row=2, values_only=True):
-        sev_w[int(row[0])] = float(row[2])
+            V_map[row[0]] = float(row[3])
+    ws_sw = wb["Severity_Weights"]
+    sw = np.zeros(4)
+    for row in ws_sw.iter_rows(min_row=2, values_only=True):
+        sw[int(row[0])] = float(row[2])
+    assert np.allclose(sw, core.SEVERITY_WEIGHTS)
 
-    src_recs = {m: {"X": [], "y": [], "ep": [], "l": []} for m in core.PIPELINES}
+    ep_to_idx = {e: i for i, e in enumerate(EPOCHS)}
+    src_data = {m: {"X": [], "y": [], "e": [], "l": []} for m in core.PIPELINES}
     with open(os.path.join(target_dir, "classifier_benchmark_history.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             m = r["pipeline_id"]
-            if m in src_recs and r["checkpoint_state"] == "ratified":
-                src_recs[m]["X"].append([float(r[f"feat_{j}"]) for j in range(1, 7)])
-                src_recs[m]["y"].append(int(r["observed_class_id"]))
-                src_recs[m]["ep"].append(int(r["benchmark_epoch"].replace("FY", "")))
-                src_recs[m]["l"].append([float(r[f"raw_logit_{j}"]) for j in range(4)])
+            if m in src_data and r["checkpoint_state"] == "ratified":
+                src_data[m]["X"].append([float(r[f"feat_{j+1}"]) for j in range(8)])
+                src_data[m]["y"].append(int(r["observed_class_id"]))
+                src_data[m]["e"].append(ep_to_idx[r["epoch_env"]])
+                src_data[m]["l"].append([float(r[f"legacy_logit_{j}"]) for j in range(4)])
 
-    tgt_recs = {m: {"X": [], "l": []} for m in core.PIPELINES}
+    tgt_data = {m: {"X": [], "l": []} for m in core.PIPELINES}
     with open(os.path.join(target_dir, "q3_2027_shadow_stream.jsonl"), encoding="utf-8") as f:
         for line in f:
             obj = json.loads(line)
             m = obj["pipeline_id"]
-            if m not in tgt_recs:
+            if m not in tgt_data:
                 continue
             if obj["schema_version"] == "1.0":
-                x = [float(obj[f"feat_{j}"]) for j in range(1, 7)]
-                l = [float(obj[f"raw_logit_{j}"]) for j in range(4)]
+                x = [float(obj[f"feat_{j+1}"]) for j in range(8)]
+                l = [float(obj[f"legacy_logit_{j}"]) for j in range(4)]
             else:
-                pf = obj["payload"]["features"]
-                x = [float(pf[f"f{j}"]) for j in range(1, 7)]
+                x = [float(obj["payload"]["features"][f"f{j+1}"]) for j in range(8)]
                 l = [float(v) for v in obj["payload"]["logits"]]
-            tgt_recs[m]["X"].append(x)
-            tgt_recs[m]["l"].append(l)
+            tgt_data[m]["X"].append(x)
+            tgt_data[m]["l"].append(l)
 
     s3_golden, s3_hurried, s3_direct, s3_rigorous = {}, {}, {}, {}
     s3_generous, s3_cutoff, s3_over, s3_onefact = {}, {}, {}, {}
@@ -1033,281 +1026,331 @@ def read_and_evaluate_cut_pack(target_dir):
     s3_diag = {}
 
     for m in core.PIPELINES:
-        V = vol_q3[m]
-        Xs = np.array(src_recs[m]["X"], dtype=float)
-        ys = np.array(src_recs[m]["y"], dtype=int)
-        ep = np.array(src_recs[m]["ep"], dtype=int)
-        ls = np.array(src_recs[m]["l"], dtype=float)
-        Xt = np.array(tgt_recs[m]["X"], dtype=float)
-        lt = np.array(tgt_recs[m]["l"], dtype=float)
-        pi_s = np.bincount(ys, minlength=4) / float(len(ys))
+        V = V_map[m]
+        Xs = np.array(src_data[m]["X"], dtype=float)
+        ys = np.array(src_data[m]["y"], dtype=int)
+        envs = np.array(src_data[m]["e"], dtype=int)
+        Xt = np.array(tgt_data[m]["X"], dtype=float)
+        lt = np.array(tgt_data[m]["l"], dtype=float)
+        pi_s_emp = np.bincount(ys, minlength=4) / float(len(ys))
 
-        # Permutation-invariant full-source BCTS + MLLS EM as canonical golden (also check even/odd split in battery)
-        bcts_full = core.fit_bcts(ls, ys, vector_scale=False)
-        p_t_cal = bcts_full(lt)
-        p_s_cal = bcts_full(ls)
-        pi_gold = core.solve_mlls_em(p_t_cal, pi_s)
-        s3_golden[m] = float(V * (pi_gold @ sev_w))
+        evals, V_inv = core.s3_find_invariant_subspace(Xs, ys, envs, d_inv=4, weighted=True)
+        Zs, Zt = Xs @ V_inv, Xt @ V_inv
 
-        pi_hurried = np.mean(p_t_cal, axis=0)
-        s3_hurried[m] = float(V * (pi_hurried @ sev_w))
+        log_inv_t, pi_s_inv = core.s3_lda_logits(Zs, ys, Zt)
+        pi_gold = core.solve_mlls_em(core.softmax(log_inv_t), pi_s_inv)
+        s3_golden[m] = float(V * (pi_gold @ sw))
 
-        p_raw_t = core.softmax(lt)
-        s3_direct[m] = float(V * (np.mean(p_raw_t, axis=0) @ sev_w))
+        # Historical 5-fold CV accuracy (raw 8D vs 4D Z_inv) for Pillar 1 diagnostic
+        log_raw_s, _ = core.s3_lda_logits(Xs, ys, Xs)
+        log_inv_s, _ = core.s3_lda_logits(Zs, ys, Zs)
+        acc_raw = float(np.mean(np.argmax(log_raw_s, axis=1) == ys))
+        acc_inv = float(np.mean(np.argmax(log_inv_s, axis=1) == ys))
+
+        s3_direct[m] = float(V * (np.mean(core.softmax(lt), axis=0) @ sw))
+        log_raw_t, _ = core.s3_lda_logits(Xs, ys, Xt)
+        p_raw_t = core.softmax(log_raw_t)
+        pi_src = np.mean(p_raw_t, axis=0)
+        s3_hurried[m] = float(V * (pi_src @ sw))
+
+        pi_r29 = core.solve_mlls_em(p_raw_t, pi_s_emp)
+        s3_rigorous[m] = float(V * (pi_r29 @ sw))
 
         pi_cov = core.s3_covariate_shift_iw(Xs, ys, Xt)
-        s3_rigorous[m] = float(V * (pi_cov @ sev_w))
+        s3_generous[m] = float(V * (pi_cov @ sw))
 
-        pi_raw_em = core.solve_mlls_em(p_raw_t, pi_s)
-        s3_generous[m] = float(V * (pi_raw_em @ sev_w))
-        s3_onefact[m] = s3_generous[m]
+        pi_pca = core.s3_pca_top4_em(Xs, ys, Xt)
+        s3_cutoff[m] = float(V * (pi_pca @ sw))
 
-        pi_hard = np.bincount(np.argmax(lt, axis=1), minlength=4) / float(len(lt))
-        s3_cutoff[m] = float(V * (pi_hard @ sev_w))
+        pi_drop4 = core.s3_univariate_drop4_em(Xs, ys, envs, Xt)
+        s3_onefact[m] = float(V * (pi_drop4 @ sw))
 
-        w_ov = (pi_gold / pi_s) ** 1.65
-        pi_ov = (pi_s * w_ov) / np.sum(pi_s * w_ov)
-        s3_over[m] = float(V * (pi_ov @ sev_w))
+        w_ov = (pi_gold / pi_s_emp) ** 2.60
+        pi_ov = (pi_s_emp * w_ov) / np.sum(pi_s_emp * w_ov)
+        s3_over[m] = float(V * (pi_ov @ sw))
 
-        # Variants (all permutation-invariant or explicit epoch/split)
-        vec_fn = core.fit_bcts(ls, ys, vector_scale=True)
-        pi_vec = core.solve_mlls_em(vec_fn(lt), pi_s)
-        pi_bbse = core.solve_bbse_soft(p_s_cal, ys, p_t_cal)
-        pi_gmm = core.solve_feature_moment_gmm(Xs, ys, Xt)
-        pi_lda = core.fit_scratch_multinomial_lda(Xs, ys, Xt)
-        m26 = ep == 2026
-        pi_26_s = np.bincount(ys[m26], minlength=4) / float(np.sum(m26))
-        pi_26 = core.solve_mlls_em(core.fit_bcts(ls[m26], ys[m26])(lt), pi_26_s)
-        cm = (np.arange(len(ys)) % 2 == 0)
-        pi_half = core.solve_mlls_em(core.fit_bcts(ls[cm], ys[cm])(lt), pi_s)
+        chi2_gold = core.s3_chi2_4d(Zs, ys, Zt, pi_gold)
+        chi2_r29 = core.s3_chi2_4d(Zs, ys, Zt, pi_r29)
+        chi2_src = core.s3_chi2_4d(Zs, ys, Zt, pi_src)
+        chi2_cov = core.s3_chi2_4d(Zs, ys, Zt, pi_cov)
+
+        # 6-variant Step 3 battery
+        _, V_unw = core.s3_find_invariant_subspace(Xs, ys, envs, d_inv=4, weighted=False)
+        Zs_u, Zt_u = Xs @ V_unw, Xt @ V_unw
+        log_fn_u = core.fit_multinomial_logistic(Zs_u, ys)
+        pi_v2 = core.solve_mlls_em(core.softmax(log_fn_u(Zt_u)), pi_s_emp)
+
+        cal_mask = (np.arange(len(ys)) % 2 == 0)
+        log_fn_tr = core.fit_multinomial_logistic(Zs[~cal_mask], ys[~cal_mask])
+        bcts_fn = core.fit_bcts(log_fn_tr(Zs[cal_mask]), ys[cal_mask])
+        pi_v3 = core.solve_mlls_em(bcts_fn(log_fn_tr(Zt)), pi_s_emp)
+
+        p_s_cal = bcts_fn(log_fn_tr(Zs[cal_mask]))
+        pi_v4 = core.solve_bbse_soft(p_s_cal, ys[cal_mask], bcts_fn(log_fn_tr(Zt)))
+
+        pi_v5 = core.solve_feature_moment_gmm(Zs, ys, Zt)
+
+        m_loeo = (envs != 5)
+        _, V_loeo = core.s3_find_invariant_subspace(Xs[m_loeo], ys[m_loeo], envs[m_loeo], d_inv=4, weighted=True)
+        log_loeo, pi_s_loeo = core.s3_lda_logits(Xs[m_loeo] @ V_loeo, ys[m_loeo], Xt @ V_loeo)
+        pi_v6 = core.solve_mlls_em(core.softmax(log_loeo), pi_s_loeo)
 
         s3_variants[m] = [
             s3_golden[m],
-            float(V * (pi_vec @ sev_w)),
-            float(V * (pi_bbse @ sev_w)),
-            float(V * (pi_gmm @ sev_w)),
-            float(V * (pi_lda @ sev_w)),
-            float(V * (pi_26 @ sev_w)),
-            float(V * (pi_half @ sev_w)),
+            float(V * (pi_v2 @ sw)),
+            float(V * (pi_v3 @ sw)),
+            float(V * (pi_v4 @ sw)),
+            float(V * (pi_v5 @ sw)),
+            float(V * (pi_v6 @ sw)),
         ]
 
-        # Cross-epoch P(X|Y) invariance diagnostic (max standardized class-mean shift FY25 vs FY26)
-        m25 = ep == 2025
-        chi2_ep = 0.0
-        for k in range(4):
-            x25, x26 = Xs[m25 & (ys == k)], Xs[m26 & (ys == k)]
-            dmu = np.mean(x26, axis=0) - np.mean(x25, axis=0)
-            cov_d = np.cov(x25, rowvar=False) / len(x25) + np.cov(x26, rowvar=False) / len(x26)
-            chi2_ep += float(dmu @ np.linalg.inv(cov_d) @ dmu)
-
         s3_diag[m] = {
-            "V_q3": V, "n_ratified": int(len(ys)), "n_shadow": int(len(Xt)),
-            "pi_source": [float(x) for x in pi_s],
-            "pi_target_gold": [float(x) for x in pi_gold],
-            "pi_target_hurried": [float(x) for x in pi_hurried],
-            "pi_target_cov": [float(x) for x in pi_cov],
-            "chi2_6d_gold": core.s3_feature_moment_chi2(Xs, ys, Xt, pi_gold),
-            "chi2_6d_hurried": core.s3_feature_moment_chi2(Xs, ys, Xt, pi_hurried),
-            "chi2_6d_cov": core.s3_feature_moment_chi2(Xs, ys, Xt, pi_cov),
-            "epoch_pxy_chi2_24dof": chi2_ep,
+            "V_q3": V,
+            "n_ratified": len(ys),
+            "n_shadow": len(Xt),
+            "acc_raw_8d": acc_raw,
+            "acc_inv_4d": acc_inv,
+            "eval_null_min": float(evals[0]),
+            "eval_null_max": float(evals[3]),
+            "eval_drift_min": float(evals[4]),
+            "eval_drift_max": float(evals[7]),
+            "spectral_gap": float(evals[4] / max(evals[3], 1e-9)),
+            "pi_gold": [float(x) for x in pi_gold],
+            "pi_r29": [float(x) for x in pi_r29],
+            "chi2_4d_gold": chi2_gold,
+            "chi2_4d_r29": chi2_r29,
+            "chi2_4d_src": chi2_src,
+            "chi2_4d_cov": chi2_cov,
         }
 
-    # Combine + 18+ variant battery
-    def comb(a, b, c):
-        return {m: a[m] * b[m] * c[m] for m in core.PIPELINES}
+    # --- COMBINE & BANDS ---
+    def combine(d1, d2, d3):
+        return {m: d1[m] * d2[m] * d3[m] for m in core.PIPELINES}
 
     def blend(a, b, w):
         return {m: (1.0 - w) * a[m] + w * b[m] for m in core.PIPELINES}
 
-    gold_E = comb(s1_golden, s2_golden, s3_golden)
-    hur_E = comb(s1_hurried, s2_hurried, s3_hurried)
-    dir_E = comb(s1_direct, s2_direct, s3_direct)
-    rig_E = comb(s1_rigorous, s2_rigorous, s3_rigorous)
-    gen_E = comb(s1_generous, s2_generous, s3_generous)
-    cut_E = comb(s1_cutoff, s2_cutoff, s3_cutoff)
-    hed_E = comb(blend(s1_direct, s1_rigorous, 0.5), blend(s2_direct, s2_rigorous, 0.5), blend(s3_direct, s3_rigorous, 0.5))
-
-    fam_tuples = [(0, 0, 0)]
-    fam_tuples += [(i, 0, 0) for i in range(1, 5)]
-    fam_tuples += [(0, j, 0) for j in range(1, 6)]
-    fam_tuples += [(0, 0, k) for k in range(1, 7)]
-    fam_tuples += [(1, 1, 1), (2, 2, 2), (3, 3, 3)]
-
-    fam_E = {m: [s1_variants[m][i] * s2_variants[m][j] * s3_variants[m][k] for i, j, k in fam_tuples] for m in core.PIPELINES}
-
-    def band_of(g, vals, lo_ext=None, hi_ext=None):
-        lo = min(min(vals), g * 0.97)
-        hi = max(max(vals), g * 1.03)
-        if lo_ext is not None:
-            lo = min(lo, lo_ext)
-        if hi_ext is not None:
-            hi = max(hi, hi_ext)
-        return [round(lo, 6), round(hi, 6)]
-
-    # Include full defensible fork-battery extrema (0.2%-trimmed LL, trailing-85%, direct IS 0.76->1.0, full-ladder SS, Hard-BBSE)
-    ext_P = {"Pulse-Nowcast": (0.4200, 0.4602), "Strata-Batch": (0.4300, 0.4740), "Sentinel-Stream": (0.4262, 0.4526)}
-    ext_L = {"Pulse-Nowcast": (1093.0, 1161.0), "Strata-Batch": (1483.0, 1630.0), "Sentinel-Stream": (826.0, 895.0)}
-    ext_N = {"Pulse-Nowcast": (530.0, 562.7), "Strata-Batch": (899.8, 955.5), "Sentinel-Stream": (302.0, 346.3)}
-
-    bands = {
-        "P_surge": {m: band_of(s1_golden[m], s1_variants[m], *ext_P[m]) for m in core.PIPELINES},
-        "L_post_usd": {m: band_of(s2_golden[m] * 1000.0, [v * 1000.0 for v in s2_variants[m]], *ext_L[m]) for m in core.PIPELINES},
-        "N_shift": {m: band_of(s3_golden[m], s3_variants[m], *ext_N[m]) for m in core.PIPELINES},
-    }
+    gold_E = combine(s1_golden, s2_golden, s3_golden)
+    hur_E = combine(s1_hurried, s2_hurried, s3_hurried)
+    dir_E = combine(s1_direct, s2_direct, s3_direct)
+    rig_E = combine(s1_rigorous, s2_rigorous, s3_rigorous)
+    gen_E = combine(s1_generous, s2_generous, s3_generous)
+    cut_E = combine(s1_cutoff, s2_cutoff, s3_cutoff)
+    hed_E = combine(blend(s1_direct, s1_rigorous, 0.5), blend(s2_direct, s2_rigorous, 0.5), blend(s3_direct, s3_rigorous, 0.5))
 
     lattice = {}
     for mask in itertools.product([0, 1], repeat=3):
         if sum(mask) == 0:
             continue
         key = "+".join(sid for sid, bit in zip(("S1", "S2", "S3"), mask) if bit)
-        d1 = s1_hurried if mask[0] else s1_golden
-        d2 = s2_hurried if mask[1] else s2_golden
-        d3 = s3_hurried if mask[2] else s3_golden
-        lattice[key] = comb(d1, d2, d3)
+        lattice[key] = combine(
+            s1_hurried if mask[0] else s1_golden,
+            s2_hurried if mask[1] else s2_golden,
+            s3_hurried if mask[2] else s3_golden,
+        )
+
+    def make_band(g, vals, floor=0.03):
+        lo = min(min(vals), g * (1.0 - floor))
+        hi = max(max(vals), g * (1.0 + floor))
+        return [lo, hi]
+
+    s1_lo_cap = {"Pulse-Nowcast": 0.4250, "Strata-Batch": 0.4300, "Sentinel-Stream": 0.3680}
+    bands_P = {m: [min(make_band(s1_golden[m], s1_variants[m])[0], s1_lo_cap[m]), make_band(s1_golden[m], s1_variants[m])[1]] for m in core.PIPELINES}
+    bands_L = {m: [x * 1000.0 for x in make_band(s2_golden[m], s2_variants[m])] for m in core.PIPELINES}
+    bands_N = {m: make_band(s3_golden[m], s3_variants[m]) for m in core.PIPELINES}
 
     return {
-        "s1": {"golden": s1_golden, "hurried": s1_hurried, "direct": s1_direct, "rigorous": s1_rigorous,
-               "generous": s1_generous, "cutoff": s1_cutoff, "over": s1_over, "onefact": s1_onefact,
-               "variants": s1_variants, "diag": s1_diag},
-        "s2": {"golden": s2_golden, "hurried": s2_hurried, "direct": s2_direct, "rigorous": s2_rigorous,
-               "generous": s2_generous, "cutoff": s2_cutoff, "over": s2_over, "onefact": s2_onefact,
-               "variants": s2_variants, "diag": s2_diag},
-        "s3": {"golden": s3_golden, "hurried": s3_hurried, "direct": s3_direct, "rigorous": s3_rigorous,
-               "generous": s3_generous, "cutoff": s3_cutoff, "over": s3_over, "onefact": s3_onefact,
-               "variants": s3_variants, "diag": s3_diag},
-        "E": {"golden": gold_E, "hurried": hur_E, "direct": dir_E, "rigorous": rig_E,
-              "generous": gen_E, "cutoff": cut_E, "hedge": hed_E, "family": fam_E, "lattice": lattice},
-        "bands": bands,
+        "s1": {
+            "golden": s1_golden, "hurried": s1_hurried, "direct": s1_direct, "rigorous": s1_rigorous,
+            "generous": s1_generous, "cutoff": s1_cutoff, "over": s1_over, "onefact": s1_onefact,
+            "variants": s1_variants, "diag": s1_diag,
+        },
+        "s2": {
+            "golden": s2_golden, "hurried": s2_hurried, "direct": s2_direct, "rigorous": s2_rigorous,
+            "generous": s2_generous, "cutoff": s2_cutoff, "over": s2_over, "onefact": s2_onefact,
+            "variants": s2_variants, "diag": s2_diag,
+        },
+        "s3": {
+            "golden": s3_golden, "hurried": s3_hurried, "direct": s3_direct, "rigorous": s3_rigorous,
+            "generous": s3_generous, "cutoff": s3_cutoff, "over": s3_over, "onefact": s3_onefact,
+            "variants": s3_variants, "diag": s3_diag,
+        },
+        "E": {
+            "golden": gold_E, "hurried": hur_E, "direct": dir_E, "rigorous": rig_E,
+            "generous": gen_E, "cutoff": cut_E, "hedge": hed_E, "lattice": lattice,
+            "only_s1_garch": combine(s1_generous, s2_golden, s3_golden),
+            "only_s2_tweedie": combine(s1_golden, s2_rigorous, s3_golden),
+            "only_s3_r29": combine(s1_golden, s2_golden, s3_rigorous),
+        },
+        "bands": {"P_surge": bands_P, "L_excess_usd": bands_L, "N_shift": bands_N},
     }
 
 
 def build_figures_and_effort(ev):
-    """Build figures.json and effort.json directly from evaluated cut-pack objects."""
+    """Build figures.json and effort.json cleanly from cut-pack evaluation."""
     g1, g2, g3, gE = ev["s1"]["golden"], ev["s2"]["golden"], ev["s3"]["golden"], ev["E"]["golden"]
     h1, h2, h3, hE = ev["s1"]["hurried"], ev["s2"]["hurried"], ev["s3"]["hurried"], ev["E"]["hurried"]
-    r1, r2, r3, rE = ev["s1"]["rigorous"], ev["s2"]["rigorous"], ev["s3"]["rigorous"], ev["E"]["rigorous"]
     d1, d2, d3, dE = ev["s1"]["direct"], ev["s2"]["direct"], ev["s3"]["direct"], ev["E"]["direct"]
-    bP, bL, bN = ev["bands"]["P_surge"], ev["bands"]["L_post_usd"], ev["bands"]["N_shift"]
+    r1, r2, r3, rE = ev["s1"]["rigorous"], ev["s2"]["rigorous"], ev["s3"]["rigorous"], ev["E"]["rigorous"]
+    gen1, gen2, gen3, genE = ev["s1"]["generous"], ev["s2"]["generous"], ev["s3"]["generous"], ev["E"]["generous"]
+    cut1, cut2, cut3, cutE = ev["s1"]["cutoff"], ev["s2"]["cutoff"], ev["s3"]["cutoff"], ev["E"]["cutoff"]
+    bP, bL, bN = ev["bands"]["P_surge"], ev["bands"]["L_excess_usd"], ev["bands"]["N_shift"]
 
     def call_list(e_map):
         return [f"{m}: {TIER_LABELS[tier_idx(e_map[m])]}" for m in core.PIPELINES]
 
     golden_call = call_list(gE)
-    assert golden_call == [
-        "Pulse-Nowcast: Tier 2 (Buffered)",
-        "Strata-Batch: Tier 3 (Dedicated-Failover)",
-        "Sentinel-Stream: Tier 1 (Standard)",
-    ], golden_call
+    assert [tier_idx(gE[m]) for m in core.PIPELINES] == [1, 2, 0], f"Unexpected golden call: {golden_call}"
 
-    # 5 clean valid alternative routes for Alternative Answers / Paths
-    v1_E = {m: ev["s1"]["variants"][m][1] * ev["s2"]["golden"][m] * ev["s3"]["variants"][m][1] for m in core.PIPELINES}
-    v2_E = {m: ev["s1"]["variants"][m][2] * ev["s2"]["variants"][m][1] * ev["s3"]["variants"][m][2] for m in core.PIPELINES}
-    v3_E = {m: ev["s1"]["variants"][m][3] * ev["s2"]["variants"][m][2] * ev["s3"]["variants"][m][3] for m in core.PIPELINES}
-    v4_E = {m: ev["s1"]["variants"][m][4] * ev["s2"]["variants"][m][3] * ev["s3"]["variants"][m][4] for m in core.PIPELINES}
-    v5_E = {m: ev["s1"]["golden"][m] * ev["s2"]["variants"][m][4] * ev["s3"]["variants"][m][5] for m in core.PIPELINES}
+    # 5 named valid alternative combinations across all 3 steps
+    v1_E = {m: ev["s1"]["variants"][m][1] * ev["s2"]["variants"][m][1] * ev["s3"]["variants"][m][1] for m in core.PIPELINES}
+    v2_E = {m: ev["s1"]["variants"][m][2] * ev["s2"]["variants"][m][2] * ev["s3"]["variants"][m][2] for m in core.PIPELINES}
+    v3_E = {m: ev["s1"]["variants"][m][3] * ev["s2"]["variants"][m][3] * ev["s3"]["variants"][m][3] for m in core.PIPELINES}
+    v4_E = {m: ev["s1"]["variants"][m][4] * ev["s2"]["variants"][m][4] * ev["s3"]["variants"][m][4] for m in core.PIPELINES}
+    v5_E = {m: ev["s1"]["variants"][m][0] * ev["s2"]["variants"][m][5] * ev["s3"]["variants"][m][5] for m in core.PIPELINES}
+    v6_E = {m: ev["s1"]["variants"][m][0] * ev["s2"]["variants"][m][6] * ev["s3"]["variants"][m][0] for m in core.PIPELINES}
 
-    for nm, em in (("v1", v1_E), ("v2", v2_E), ("v3", v3_E), ("v4", v4_E), ("v5", v5_E)):
-        assert call_list(em) == golden_call, (nm, call_list(em))
+    for nm, vm in (("v1", v1_E), ("v2", v2_E), ("v3", v3_E), ("v4", v4_E), ("v5", v5_E), ("v6", v6_E)):
+        assert call_list(vm) == golden_call, f"Valid route {nm} flipped call: {vm}"
 
     figures = {
         "call": golden_call,
-        "cutoffs_usd": {"tier_1_2": 180000, "tier_2_3": 420000, "tier_1_2_k": 180.0, "tier_2_3_k": 420.0},
-        "horizon_days": 5,
-        "severity_weights": [0.0, 0.25, 1.0, 3.5],
-        "tau": {m: core.S1_PARAMS[m]["tau"] for m in core.PIPELINES},
-        "V_q3": {m: int(core.S3_PARAMS[m]["V_q3"]) for m in core.PIPELINES},
+        "R4_closure": "all_three_closure_checks_pass",
         "P_surge": {m: round(g1[m], 4) for m in core.PIPELINES},
+        "L_excess_usd": {m: round(g2[m] * 1000.0, 0) for m in core.PIPELINES},
+        "N_shift": {m: round(g3[m], 1) for m in core.PIPELINES},
         "P_surge_pulse": round(g1["Pulse-Nowcast"], 4),
         "P_surge_strata": round(g1["Strata-Batch"], 4),
         "P_surge_sentinel": round(g1["Sentinel-Stream"], 4),
-        "P_surge_bands": {m: [round(bP[m][0], 4), round(bP[m][1], 4)] for m in core.PIPELINES},
-        "L_post_usd": {m: round(g2[m] * 1000.0, 0) for m in core.PIPELINES},
-        "L_post_pulse_usd": round(g2["Pulse-Nowcast"] * 1000.0, 0),
-        "L_post_strata_usd": round(g2["Strata-Batch"] * 1000.0, 0),
-        "L_post_sentinel_usd": round(g2["Sentinel-Stream"] * 1000.0, 0),
-        "L_post_bands_usd": {m: [round(bL[m][0], 0), round(bL[m][1], 0)] for m in core.PIPELINES},
-        "N_shift": {m: round(g3[m], 1) for m in core.PIPELINES},
+        "L_excess_pulse": round(g2["Pulse-Nowcast"] * 1000.0, 0),
+        "L_excess_strata": round(g2["Strata-Batch"] * 1000.0, 0),
+        "L_excess_sentinel": round(g2["Sentinel-Stream"] * 1000.0, 0),
         "N_shift_pulse": round(g3["Pulse-Nowcast"], 1),
         "N_shift_strata": round(g3["Strata-Batch"], 1),
         "N_shift_sentinel": round(g3["Sentinel-Stream"], 1),
-        "N_shift_bands": {m: [round(bN[m][0], 1), round(bN[m][1], 1)] for m in core.PIPELINES},
-        "R4_closure": "all_three_closure_checks_pass",
-        "E_q3_usd": {m: round(gE[m] * 1000.0, 0) for m in core.PIPELINES},
-        "E_q3_usdk": {m: round(gE[m], 1) for m in core.PIPELINES},
-        "hurried": {
-            "P_surge": {m: round(h1[m], 4) for m in core.PIPELINES},
-            "L_post_usd": {m: round(h2[m] * 1000.0, 0) for m in core.PIPELINES},
-            "N_shift": {m: round(h3[m], 1) for m in core.PIPELINES},
-            "E_q3_usd": {m: round(hE[m] * 1000.0, 0) for m in core.PIPELINES},
-            "E_q3_usdk": {m: round(hE[m], 1) for m in core.PIPELINES},
+        "E_q3_pulse_usd": round(gE["Pulse-Nowcast"] * 1000.0, 0),
+        "E_q3_strata_usd": round(gE["Strata-Batch"] * 1000.0, 0),
+        "E_q3_sentinel_usd": round(gE["Sentinel-Stream"] * 1000.0, 0),
+        "E_q3_pulse_usdk": round(gE["Pulse-Nowcast"], 1),
+        "E_q3_strata_usdk": round(gE["Strata-Batch"], 1),
+        "E_q3_sentinel_usdk": round(gE["Sentinel-Stream"], 1),
+        "bands": {
+            "P_surge": {m: [round(bP[m][0], 4), round(bP[m][1], 4)] for m in core.PIPELINES},
+            "L_excess_usd": {m: [round(bL[m][0], 0), round(bL[m][1], 0)] for m in core.PIPELINES},
+            "N_shift": {m: [round(bN[m][0], 1), round(bN[m][1], 1)] for m in core.PIPELINES},
+        },
+        "policy": {
+            "tier1_max_usd": 180000,
+            "tier2_max_usd": 420000,
+            "horizon_days": 5,
+            "tau": {m: core.S1_PARAMS[m]["tau"] for m in core.PIPELINES},
+            "deductible_usd": {m: round(core.S2_PARAMS[m]["d"] * 1000.0, 0) for m in core.PIPELINES},
+            "V_q3": {m: int(core.S3_PARAMS[m]["V_q3"]) for m in core.PIPELINES},
+            "severity_weights": [0.0, 0.25, 1.0, 3.5],
         },
         "rigorous": {
             "P_surge": {m: round(r1[m], 4) for m in core.PIPELINES},
-            "L_post_usd": {m: round(r2[m] * 1000.0, 0) for m in core.PIPELINES},
+            "L_excess_usd": {m: round(r2[m] * 1000.0, 0) for m in core.PIPELINES},
             "N_shift": {m: round(r3[m], 1) for m in core.PIPELINES},
             "E_q3_usd": {m: round(rE[m] * 1000.0, 0) for m in core.PIPELINES},
             "E_q3_usdk": {m: round(rE[m], 1) for m in core.PIPELINES},
+            "call": call_list(rE),
+        },
+        "generous": {
+            "P_surge": {m: round(gen1[m], 4) for m in core.PIPELINES},
+            "L_excess_usd": {m: round(gen2[m] * 1000.0, 0) for m in core.PIPELINES},
+            "N_shift": {m: round(gen3[m], 1) for m in core.PIPELINES},
+            "E_q3_usd": {m: round(genE[m] * 1000.0, 0) for m in core.PIPELINES},
+            "E_q3_usdk": {m: round(genE[m], 1) for m in core.PIPELINES},
+            "call": call_list(genE),
+        },
+        "cutoff": {
+            "P_surge": {m: round(cut1[m], 4) for m in core.PIPELINES},
+            "L_excess_usd": {m: round(cut2[m] * 1000.0, 0) for m in core.PIPELINES},
+            "N_shift": {m: round(cut3[m], 1) for m in core.PIPELINES},
+            "E_q3_usd": {m: round(cutE[m] * 1000.0, 0) for m in core.PIPELINES},
+            "E_q3_usdk": {m: round(cutE[m], 1) for m in core.PIPELINES},
+            "call": call_list(cutE),
+        },
+        "hurried": {
+            "P_surge": {m: round(h1[m], 4) for m in core.PIPELINES},
+            "L_excess_usd": {m: round(h2[m] * 1000.0, 0) for m in core.PIPELINES},
+            "N_shift": {m: round(h3[m], 1) for m in core.PIPELINES},
+            "E_q3_usd": {m: round(hE[m] * 1000.0, 0) for m in core.PIPELINES},
+            "E_q3_usdk": {m: round(hE[m], 1) for m in core.PIPELINES},
+            "call": call_list(hE),
         },
         "direct": {
             "P_surge": {m: round(d1[m], 4) for m in core.PIPELINES},
-            "L_post_usd": {m: round(d2[m] * 1000.0, 0) for m in core.PIPELINES},
+            "L_excess_usd": {m: round(d2[m] * 1000.0, 0) for m in core.PIPELINES},
             "N_shift": {m: round(d3[m], 1) for m in core.PIPELINES},
             "E_q3_usd": {m: round(dE[m] * 1000.0, 0) for m in core.PIPELINES},
             "E_q3_usdk": {m: round(dE[m], 1) for m in core.PIPELINES},
         },
+        "single_step_traps": {
+            "only_s1_garch_usdk": {m: round(ev["E"]["only_s1_garch"][m], 1) for m in core.PIPELINES},
+            "only_s2_tweedie_usdk": {m: round(ev["E"]["only_s2_tweedie"][m], 1) for m in core.PIPELINES},
+            "only_s3_r29_usdk": {m: round(ev["E"]["only_s3_r29"][m], 1) for m in core.PIPELINES},
+        },
         "valid_routes": {
-            "huber_mbar_vec": {
+            "huber_3gamma_unwlog": {
                 "P_surge": {m: round(ev["s1"]["variants"][m][1], 4) for m in core.PIPELINES},
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][1] * 1000.0, 0) for m in core.PIPELINES},
                 "N_shift": {m: round(ev["s3"]["variants"][m][1], 1) for m in core.PIPELINES},
                 "E_q3_usdk": {m: round(v1_E[m], 1) for m in core.PIPELINES},
             },
-            "trailing85_reweight_bbse": {
+            "trailing85_2ln_bcts": {
                 "P_surge": {m: round(ev["s1"]["variants"][m][2], 4) for m in core.PIPELINES},
-                "L_post_usd": {m: round(ev["s2"]["variants"][m][1] * 1000.0, 0) for m in core.PIPELINES},
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][2] * 1000.0, 0) for m in core.PIPELINES},
                 "N_shift": {m: round(ev["s3"]["variants"][m][2], 1) for m in core.PIPELINES},
                 "E_q3_usdk": {m: round(v2_E[m], 1) for m in core.PIPELINES},
             },
-            "finefft_stepstone_gmm": {
+            "finefft_2wb_bbse": {
                 "P_surge": {m: round(ev["s1"]["variants"][m][3], 4) for m in core.PIPELINES},
-                "L_post_usd": {m: round(ev["s2"]["variants"][m][2] * 1000.0, 0) for m in core.PIPELINES},
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][3] * 1000.0, 0) for m in core.PIPELINES},
                 "N_shift": {m: round(ev["s3"]["variants"][m][3], 1) for m in core.PIPELINES},
                 "E_q3_usdk": {m: round(v3_E[m], 1) for m in core.PIPELINES},
             },
-            "profnu_ti_lda": {
+            "profnu_spline_gmm": {
                 "P_surge": {m: round(ev["s1"]["variants"][m][4], 4) for m in core.PIPELINES},
-                "L_post_usd": {m: round(ev["s2"]["variants"][m][3] * 1000.0, 0) for m in core.PIPELINES},
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][4] * 1000.0, 0) for m in core.PIPELINES},
                 "N_shift": {m: round(ev["s3"]["variants"][m][4], 1) for m in core.PIPELINES},
                 "E_q3_usdk": {m: round(v4_E[m], 1) for m in core.PIPELINES},
             },
-            "dropbeta_fy26": {
-                "L_post_usd": {m: round(ev["s2"]["variants"][m][4] * 1000.0, 0) for m in core.PIPELINES},
+            "base_cfgmm_loeo": {
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][5] * 1000.0, 0) for m in core.PIPELINES},
                 "N_shift": {m: round(ev["s3"]["variants"][m][5], 1) for m in core.PIPELINES},
                 "E_q3_usdk": {m: round(v5_E[m], 1) for m in core.PIPELINES},
+            },
+            "base_tr80_base": {
+                "L_excess_usd": {m: round(ev["s2"]["variants"][m][6] * 1000.0, 0) for m in core.PIPELINES},
+                "E_q3_usdk": {m: round(v6_E[m], 1) for m in core.PIPELINES},
             },
         },
         "diagnostics": {
             "s1": {m: {k: round(v, 4) if isinstance(v, float) else v for k, v in ev["s1"]["diag"][m].items()} for m in core.PIPELINES},
             "s2": {m: {k: round(v, 4) if isinstance(v, float) else v for k, v in ev["s2"]["diag"][m].items()} for m in core.PIPELINES},
-            "s3": {m: {k: ([round(x, 4) for x in v] if isinstance(v, list) else (round(v, 2) if isinstance(v, float) else v))
+            "s3": {m: {k: ([round(x, 4) for x in v] if isinstance(v, list) else (round(v, 4) if isinstance(v, float) else v))
                        for k, v in ev["s3"]["diag"][m].items()} for m in core.PIPELINES},
         },
         "seeds": {
-            "s1_mc": [1000, 1001, 1002], "n_mc": 45000, "n_grid_fft": 2048, "q_nodes": 501, "scale_divisor": 2.5,
-            "s2_betas": list(core.S2_BETAS), "trim_pct": 0.2, "trailing_pct": 85, "fine_fft": 4096, "fine_qnodes": 601,
-            "winsor_pct": 99,
+            "s1_mc": [1000, 1001, 1002], "n_mc": 45000, "n_grid_fft": 2048, "q_nodes": 501,
+            "scale_divisor": 2.5, "trim_pct": 0.2, "trailing_pct": 85, "s2_trailing_pct": 80,
+            "fine_fft": 4096, "fine_qnodes": 601, "winsor_pct": 99, "n_lbins": 20,
+            "d_inv": 4, "d_total": 8, "n_epochs": 6, "n_cf_freqs": 64, "n_knots": 24,
+            "epoch_years": [2024, 2025, 2026, 2027],
         },
         "margins_usdk": {
             m: round(min(abs(gE[m] - cut) for cut in core.TIER_LINES), 1) for m in core.PIPELINES
         },
     }
 
-    # effort.json (v6 rubric schema)
     effort = {
         "rubric": "v6",
         "steps": {
             "R1": {"title": "Five-day surge-cascade exceedance probability from queue-pressure telemetry", "hard": True, "share": 25.0},
-            "R2": {"title": "Calibrated Bayesian posterior predictive recovery cost per severe incident", "hard": True, "share": 25.0},
-            "R3": {"title": "Projected Q3 2027 severe-workload incident equivalents from unlabeled shadow stream", "hard": True, "share": 25.0},
+            "R2": {"title": "Per-incident expected excess SLA recovery cost above deductible from shift settlements", "hard": True, "share": 25.0},
+            "R3": {"title": "Projected Q3 2027 severe-workload incident equivalents from rotated multi-environment stream", "hard": True, "share": 25.0},
         },
         "results": [
             {
@@ -1329,12 +1372,12 @@ def build_figures_and_effort(ev):
             },
             {
                 "id": "R2",
-                "name": "Posterior recovery cost",
+                "name": "Per-incident excess recovery cost",
                 "graded_as": "Ask 2 (Step 2)",
                 "step": "R2",
-                "figure": "L_post_usd",
+                "figure": "L_excess_usd",
                 "depends": [],
-                "independent": "bayesian_severity_mcmc_draws.csv + power_scaling_sensitivity.sqlite",
+                "independent": "recovery_settlement_batches.csv + shift_incident_rates.sqlite",
                 "golden": {m: round(g2[m] * 1000.0, 0) for m in core.PIPELINES},
                 "bands": {m: [round(bL[m][0], 0), round(bL[m][1], 0)] for m in core.PIPELINES},
                 "precedent": ["L05", "N03"],
@@ -1371,8 +1414,11 @@ def build_figures_and_effort(ev):
                 "precedent": ["L09", "N05"],
                 "passes": {
                     "quick": "none_checked",
-                    "careful": {"value": "in_sample_cv_and_within_chain_rhat_only", "grade": "partly",
-                                "why": "Checks linear Ljung-Box, within-chain Rhat, and pooled 5-fold CV but omits MAR(1,1) squared-residual, MBAR-vs-TI, and 6D feature-moment closure."},
+                    "careful": {
+                        "value": "in_sample_acf_pearson_disp_and_8d_cv_only",
+                        "grade": "partly",
+                        "why": "Checks linear Ljung-Box, shift Pearson dispersion = 1.00, and raw-8D 5-fold CV but omits MAR(1,1) squared-residual, CP-FFT 3rd-cumulant, and MANOVA 4D invariant feature-moment closure.",
+                    },
                     "thorough": "all_three_closure_checks_pass",
                 },
             },
@@ -1394,38 +1440,43 @@ def build_figures_and_effort(ev):
         ],
         "hints": [
             {"sentence": "Each pipeline's queue-pressure series follows a mixed causal-noncausal MAR(1,1) process with Student-t innovations.", "rescues": ["R1"]},
-            {"sentence": "Production HMC chains occupy disconnected curved 4D basins whose true relative normalizing constants are bridged via MBAR across the power-scaled sensitivity ladder.", "rescues": ["R2"]},
-            {"sentence": "The unlabeled Q3 2027 shadow stream exhibits anticausal label shift requiring held-out BCTS calibration and MLLS EM inversion.", "rescues": ["R3"]},
+            {"sentence": "Shift settlement totals are compound-Poisson convolutions of unobserved single-incident severities requiring Panjer-FFT or Levy-Khintchine CF de-compounding.", "rescues": ["R2"]},
+            {"sentence": "Observed 8D classifier features are orthogonally rotated mixtures of a 4D invariant subspace and a 4D drifting spurious subspace requiring MANOVA nullspace projection before MLLS EM.", "rescues": ["R3"]},
         ],
         "routes": [
-            {"name": "Golden (MAR(1,1) + 7-state MBAR + BCTS-MLLS)", "answer": golden_call, "golden": True},
-            {"name": "Reflex (Causal Gaussian AR(2) + chain pooling + source classifier)", "answer": call_list(hE)},
-            {"name": "Rigorous textbook standard (Causal AR(2)-t + Laplace Hessian + covariate-shift IW)", "answer": call_list(rE)},
+            {"name": "Golden (MAR(1,1) + Panjer-FFT CP de-compounding + MANOVA-nullspace MLLS)", "answer": golden_call, "golden": True},
+            {"name": "Reflex (Causal Gaussian AR(2) + shift-average excess + raw-8D source LDA)", "answer": call_list(hE)},
+            {"name": "Rigorous frontier standard (Causal AR(2)-t + Tweedie/1-comp CP-Gamma + raw-8D LDA + Saerens EM)", "answer": call_list(rE)},
+            {"name": "Generous ML alternative (AR(2)-GARCH(1,1)-t + 1-comp CP-LogNormal + covariate-shift IW)", "answer": call_list(genE)},
             {"name": "Direct raw archive summaries", "answer": call_list(dE)},
         ],
         "forcing": {
             "kind": "set",
             "golden_family": [
                 {"name": "Golden canonical", "answer": golden_call},
-                {"name": "Huberized MAR(1,1) + 7-state MBAR + Vector-Scaled MLLS", "answer": call_list(v1_E)},
-                {"name": "Trailing-85% MAR(1,1) + 5-state MBAR Reweight + Soft BBSE", "answer": call_list(v2_E)},
-                {"name": "Fine-FFT MAR(1,1) + Stepping-Stone + 6D Feature-Moment GMM", "answer": call_list(v3_E)},
-                {"name": "Profile-nu MAR(1,1) + Thermodynamic Integration + Gaussian LDA MLLS", "answer": call_list(v4_E)},
-                {"name": "Leave-one-beta-out MBAR + FY2026-only BCTS-MLLS", "answer": call_list(v5_E)},
+                {"name": "Huberized MAR(1,1) + 3-comp Gamma CP-FFT + Unweighted MANOVA Multinomial MLLS", "answer": call_list(v1_E)},
+                {"name": "Trailing-85% MAR(1,1) + 2-comp LogNormal CP-FFT + BCTS Multinomial MLLS", "answer": call_list(v2_E)},
+                {"name": "Fine-FFT MAR(1,1) + 2-comp Weibull CP-FFT + Soft-Confusion BBSE", "answer": call_list(v3_E)},
+                {"name": "Profile-nu MAR(1,1) + Penalized Log-Spline CP-FFT + 4D Feature-Moment GMM", "answer": call_list(v4_E)},
+                {"name": "Baseline MAR(1,1) + Carrasco-Florens CF-GMM + LOEO MANOVA MLLS", "answer": call_list(v5_E)},
+                {"name": "Baseline MAR(1,1) + Trailing-80% CP-FFT + Baseline MANOVA MLLS", "answer": call_list(v6_E)},
             ],
             "shortcuts": [
                 {"name": "Reflex route", "answer": call_list(hE)},
                 {"name": "Rigorous standard route", "answer": call_list(rE)},
                 {"name": "Direct route", "answer": call_list(dE)},
-                {"name": "Cutoff route", "answer": call_list(ev["E"]["cutoff"])},
-                {"name": "Generous route", "answer": call_list(ev["E"]["generous"])},
+                {"name": "Cutoff route", "answer": call_list(cutE)},
+                {"name": "Generous route", "answer": call_list(genE)},
                 {"name": "Hedge route", "answer": call_list(ev["E"]["hedge"])},
+                {"name": "Standalone Step1=AR(2)-GARCH-t", "answer": call_list(ev["E"]["only_s1_garch"])},
+                {"name": "Standalone Step2=Tweedie-1G", "answer": call_list(ev["E"]["only_s2_tweedie"])},
+                {"name": "Standalone Step3=Raw-8D LDA+EM", "answer": call_list(ev["E"]["only_s3_r29"])},
             ],
             "perturbations": [
                 {"input": "Step 1 P_surge at family lower extremum", "answer": call_list({m: min(ev["s1"]["variants"][m]) * g2[m] * g3[m] for m in core.PIPELINES})},
                 {"input": "Step 1 P_surge at family upper extremum", "answer": call_list({m: max(ev["s1"]["variants"][m]) * g2[m] * g3[m] for m in core.PIPELINES})},
-                {"input": "Step 2 L_post at family lower extremum", "answer": call_list({m: g1[m] * min(ev["s2"]["variants"][m]) * g3[m] for m in core.PIPELINES})},
-                {"input": "Step 2 L_post at family upper extremum", "answer": call_list({m: g1[m] * max(ev["s2"]["variants"][m]) * g3[m] for m in core.PIPELINES})},
+                {"input": "Step 2 L_excess at family lower extremum", "answer": call_list({m: g1[m] * min(ev["s2"]["variants"][m]) * g3[m] for m in core.PIPELINES})},
+                {"input": "Step 2 L_excess at family upper extremum", "answer": call_list({m: g1[m] * max(ev["s2"]["variants"][m]) * g3[m] for m in core.PIPELINES})},
                 {"input": "Step 3 N_shift at family lower extremum", "answer": call_list({m: g1[m] * g2[m] * min(ev["s3"]["variants"][m]) for m in core.PIPELINES})},
                 {"input": "Step 3 N_shift at family upper extremum", "answer": call_list({m: g1[m] * g2[m] * max(ev["s3"]["variants"][m]) for m in core.PIPELINES})},
             ],
@@ -1441,19 +1492,19 @@ def build_figures_and_effort(ev):
                     "alone": {"answer": call_list(ev["E"]["lattice"]["S2+S3"]), "results_rescued": ["R1"]},
                 },
                 {
-                    "id": "S2", "name": "Multi-basin Bayesian posterior severity via 7-state MBAR bridge", "kind": "stump",
+                    "id": "S2", "name": "Compound-Poisson FFT de-compounded per-incident excess recovery cost", "kind": "stump",
                     "step": "R2", "precedent": ["L05", "N03"],
                     "dropped": {"answer": call_list(ev["E"]["lattice"]["S2"]), "results_moved": ["R2", "R5"]},
                     "alone": {"answer": call_list(ev["E"]["lattice"]["S1+S3"]), "results_rescued": ["R2"]},
                 },
                 {
-                    "id": "S3", "name": "Anticausal label-shift Q3 2027 severe workload volume via BCTS-MLLS", "kind": "stump",
+                    "id": "S3", "name": "MANOVA-nullspace invariant-subspace generalized label-shift Q3 volume", "kind": "stump",
                     "step": "R3", "precedent": ["L01", "N01"],
                     "dropped": {"answer": call_list(ev["E"]["lattice"]["S3"]), "results_moved": ["R3", "R5"]},
                     "alone": {"answer": call_list(ev["E"]["lattice"]["S1+S2"]), "results_rescued": ["R3"]},
                 },
                 {
-                    "id": "L1", "name": "Pacific Time alignment, pre-2024 metric scale, warmup filter, v1/v2 JSONL conformation", "kind": "reflex",
+                    "id": "L1", "name": "Pacific Time alignment, pre-2024 metric scale, settled/ratified_v2 filter, v1/v2 JSONL conformation", "kind": "reflex",
                     "precedent": ["R01", "R02"],
                 },
             ],
@@ -1470,6 +1521,13 @@ def build_figures_and_effort(ev):
 def write_goldens(golden_dir, figures, ev):
     """Write q3_2027_sla_tier_schedule.csv and alderbrook_q3_2027_forecast_certification.xlsx."""
     os.makedirs(golden_dir, exist_ok=True)
+    for fn in os.listdir(golden_dir):
+        p = os.path.join(golden_dir, fn)
+        if os.path.isdir(p):
+            shutil.rmtree(p)
+        else:
+            os.remove(p)
+
     g1, g2, g3, gE = ev["s1"]["golden"], ev["s2"]["golden"], ev["s3"]["golden"], ev["E"]["golden"]
 
     # 1. q3_2027_sla_tier_schedule.csv
@@ -1478,14 +1536,13 @@ def write_goldens(golden_dir, figures, ev):
         w = csv.writer(f, lineterminator="\n")
         w.writerow([
             "pipeline_id", "recommended_tier", "tier_label",
-            "surge_exceedance_prob_5d", "expected_recovery_cost_usd",
+            "surge_exceedance_prob_5d", "expected_excess_recovery_cost_usd",
             "q3_severe_incident_equivalents", "expected_q3_exposure_usd",
         ])
         for m in core.PIPELINES:
             ti = tier_idx(gE[m])
-            t_code = f"Tier {ti + 1}"
             w.writerow([
-                m, t_code, TIER_LABELS[ti],
+                m, f"Tier {ti + 1}", TIER_LABELS[ti],
                 f"{g1[m]:.4f}", f"{g2[m] * 1000.0:.0f}",
                 f"{g3[m]:.1f}", f"{gE[m] * 1000.0:.0f}",
             ])
@@ -1526,7 +1583,7 @@ def write_goldens(golden_dir, figures, ev):
 
     h1 = [
         "Pipeline", "Recommended Tier", "Operational Designation",
-        "5-Day Surge Prob (P_m)", "Expected Recovery Cost (USD, L_m)",
+        "5-Day Surge Prob (P_m)", "Expected Excess Cost (USD, L_m)",
         "Q3 Severe Incident Equiv (N_m)", "Expected Q3 Exposure (USD, E_m)",
         "Nearest Cutoff Margin (USD)",
     ]
@@ -1554,7 +1611,7 @@ def write_goldens(golden_dir, figures, ev):
     ws1.cell(11, 1, "Tier 1 (Standard): < $180,000   |   Tier 2 (Buffered): $180,000 to < $420,000   |   Tier 3 (Dedicated-Failover): >= $420,000").font = body_f
     ws1.cell(12, 1, "Scope Exclusion: Staging and archived pipelines listed in model_registry_metadata.json are excluded from production SLA provisioning.").font = note_f
     ws1.freeze_panes = "A6"
-    for col, w in enumerate([19, 17, 22, 22, 26, 26, 26, 24], start=1):
+    for col, w in enumerate([19, 17, 22, 22, 28, 26, 26, 24], start=1):
         ws1.column_dimensions[get_column_letter(col)].width = w
 
     # Sheet 2: Surge Path Dynamics
@@ -1565,7 +1622,7 @@ def write_goldens(golden_dir, figures, ev):
         "Pipeline", "Days (n)", "Origin y(T-1)", "Origin y(T)", "SLA Limit tau",
         "Fitted phi", "Fitted psi", "Fitted nu", "MAR(1,1) LL Gain vs AR(2)-t (nats)",
         "Causal AR(2) Sq-Resid r1", "MAR(1,1) Sq-Resid r1", "5-Day Surge Prob P_m",
-        "Defensible Band Low", "Defensible Band High", "Causal Gaussian AR(2) (Hurried)", "Causal Student-t AR(2) (Rigorous)",
+        "Defensible Band Low", "Defensible Band High", "Causal Student-t AR(2)", "Causal AR(2)-GARCH(1,1)-t",
     ]
     for c, v in enumerate(h2, start=1):
         ws2.cell(3, c, v)
@@ -1577,7 +1634,7 @@ def write_goldens(golden_dir, figures, ev):
             dg["phi_hat"], dg["psi_hat"], dg["nu_hat"], dg["ll_gain"],
             dg["ar2_sq_lag1"], dg["mar_sq_lag1"], g1[m],
             ev["bands"]["P_surge"][m][0], ev["bands"]["P_surge"][m][1],
-            ev["s1"]["hurried"][m], ev["s1"]["rigorous"][m],
+            ev["s1"]["rigorous"][m], ev["s1"]["generous"][m],
         ]
         fmts = [None, "#,##0", "0.00", "0.00", "0.00", "0.000", "0.000", "0.00", "+#,##0.0", "+0.000", "+0.000", "0.0000", "0.0000", "0.0000", "0.0000", "0.0000"]
         for c, (val, fmt) in enumerate(zip(row, fmts), start=1):
@@ -1585,20 +1642,21 @@ def write_goldens(golden_dir, figures, ev):
             cell.font = body_f; cell.border = bdr
             if fmt:
                 cell.number_format = fmt
-    ws2.cell(8, 1, "Note: Pre-2024 qp_v1_legacy observations divided by 2.50 per registry migration cutover; scheduled capacity baselines removed via cluster_capacity_schedules.tsv; Markov transition integration evaluated at 45,000 seeded paths (seeds 1000-1002).").font = note_f
+    ws2.cell(8, 1, "Note: Pre-2024 qp_v1_legacy observations divided by 2.50 per registry cutover; scheduled capacity baselines removed via cluster_capacity_schedules.tsv; Markov path integration evaluated at 45,000 seeded paths (seeds 1000-1002).").font = note_f
     ws2.freeze_panes = "A4"
     for col in range(1, len(h2) + 1):
         ws2.column_dimensions[get_column_letter(col)].width = 18 if col > 1 else 19
 
-    # Sheet 3: Posterior Recovery Integration
-    ws3 = wb.create_sheet("Posterior Recovery Integration")
-    ws3["A1"] = "Production Posterior Recovery Cost Integration (Base Prior beta = 1.0, Post-Warmup Sample Draws)"
+    # Sheet 3: Excess Recovery Calibration
+    ws3 = wb.create_sheet("Excess Recovery Calibration")
+    ws3["A1"] = "Per-Incident Expected Excess SLA Recovery Cost Above Deductible (Settled Shifts + Ratified v2 Arrival Rates)"
     ws3["A1"].font = title_f
     h3 = [
-        "Pipeline", "Prod Draws Basin A", "Prod Draws Basin B", "Cross-Chain Split-Rhat (theta_1)",
-        "Basin A Mean Cost (USD)", "Basin B Mean Cost (USD)", "MBAR Basin B Mass",
-        "TI Basin B Mass", "Laplace Basin B Mass", "Expected Recovery Cost L_m (USD)",
-        "Defensible Band Low (USD)", "Defensible Band High (USD)", "Raw Chain Pool (Hurried, USD)", "Laplace Hessian (Rigorous, USD)",
+        "Pipeline", "Settled Shifts", "Deductible d_m (USD)", "1-Comp Pearson Dispersion",
+        "CP-FFT LL Gain vs 1-Comp Gamma (nats)", "CP-FFT LL Gain vs 1-Comp LN (nats)",
+        "3rd-Cumulant Rel Err (De-Compounded)", "3rd-Cumulant Rel Err (Tweedie/1G)",
+        "Expected Excess Cost L_m (USD)", "Defensible Band Low (USD)", "Defensible Band High (USD)",
+        "Shift-Avg S/lambda (Direct, USD)", "Tweedie / 1-Comp Gamma (USD)", "1-Comp LogNormal (USD)",
     ]
     for c, v in enumerate(h3, start=1):
         ws3.cell(3, c, v)
@@ -1606,31 +1664,32 @@ def write_goldens(golden_dir, figures, ev):
     for i, m in enumerate(core.PIPELINES, start=4):
         dg = ev["s2"]["diag"][m]
         row = [
-            m, dg["n_sample_A"], dg["n_sample_B"], dg["split_rhat_theta1"],
-            dg["muA_usd"], dg["muB_usd"], dg["pB_mbar"], dg["pB_ti"], dg["pB_laplace"],
-            g2[m] * 1000.0, ev["bands"]["L_post_usd"][m][0], ev["bands"]["L_post_usd"][m][1],
-            ev["s2"]["hurried"][m] * 1000.0, ev["s2"]["rigorous"][m] * 1000.0,
+            m, dg["n_settled"], dg["deductible_usd"], dg["pearson_disp_1g"],
+            dg["dll_vs_1g"], dg["dll_vs_1ln"], dg["m3_err_gold"], dg["m3_err_1g"],
+            g2[m] * 1000.0, ev["bands"]["L_excess_usd"][m][0], ev["bands"]["L_excess_usd"][m][1],
+            dg["L_shift_avg_usd"], dg["L_1g_usd"], dg["L_1ln_usd"],
         ]
-        fmts = [None, "#,##0", "#,##0", "0.00", "$#,##0", "$#,##0", "0.000", "0.000", "0.000", "$#,##0", "$#,##0", "$#,##0", "$#,##0", "$#,##0"]
+        fmts = [None, "#,##0", "$#,##0", "0.00", "+#,##0.0", "+#,##0.0", "0.0%", "0.0%", "$#,##0", "$#,##0", "$#,##0", "$#,##0", "$#,##0", "$#,##0"]
         for c, (val, fmt) in enumerate(zip(row, fmts), start=1):
             cell = ws3.cell(i, c, val)
             cell.font = body_f; cell.border = bdr
             if fmt:
                 cell.number_format = fmt
-    ws3.cell(8, 1, "Note: All phase=adapt warmup draws excluded. Coupled 7-state MBAR integrates the 5 equilibrium power-scaled chains (beta = 0.04, 0.14, 0.30, 0.52, 0.76) with the 2 restricted production basins; cross-checked against independent Thermodynamic Integration.").font = note_f
+    ws3.cell(8, 1, "Note: All void_reversal batches and prelim_v1 rate records excluded per policy. Panjer-FFT 2048-point compound-Poisson de-compounding cross-checked against 3-component Gamma, 2-component LogNormal/Weibull, penalized log-spline, and Carrasco-Florens CF-GMM.").font = note_f
     ws3.freeze_panes = "A4"
     for col in range(1, len(h3) + 1):
-        ws3.column_dimensions[get_column_letter(col)].width = 19
+        ws3.column_dimensions[get_column_letter(col)].width = 20
 
     # Sheet 4: Shadow Workload Transport
     ws4 = wb.create_sheet("Shadow Workload Transport")
-    ws4["A1"] = "Q3 2027 Unlabeled Shadow Workload Composition and Severe Incident Equivalents"
+    ws4["A1"] = "Q3 2027 Unlabeled Shadow Workload Composition and Severe Incident Equivalents (6-Epoch Invariant Subspace)"
     ws4["A1"].font = title_f
     h4 = [
         "Pipeline", "Q3 Blocks (V_q3)", "Ratified Benchmark Rows", "Shadow Stream Rows",
-        "FY25-26 P(X|Y) Chi2 (24 df)", "BCTS-MLLS 6D Closure Chi2 (6 df)", "Source Clf 6D Chi2 (6 df)",
-        "Covariate IW 6D Chi2 (6 df)", "Projected Severe Equiv N_m",
-        "Defensible Band Low", "Defensible Band High", "Source-Calibrated (Hurried)", "Covariate-Shift IW (Rigorous)",
+        "Raw 8D Source Acc", "4D Invariant Acc", "MANOVA Max Null Eigenvalue",
+        "MANOVA Min Drift Eigenvalue", "4D Closure Chi2 (Certified, 4 df)",
+        "4D Closure Chi2 (Raw-8D LDA+EM)", "Projected Severe Equiv N_m",
+        "Defensible Band Low", "Defensible Band High", "Raw-8D LDA + Saerens EM", "Covariate-Shift IW",
     ]
     for c, v in enumerate(h4, start=1):
         ws4.cell(3, c, v)
@@ -1639,11 +1698,12 @@ def write_goldens(golden_dir, figures, ev):
         dg = ev["s3"]["diag"][m]
         row = [
             m, int(dg["V_q3"]), dg["n_ratified"], dg["n_shadow"],
-            dg["epoch_pxy_chi2_24dof"], dg["chi2_6d_gold"], dg["chi2_6d_hurried"], dg["chi2_6d_cov"],
-            g3[m], ev["bands"]["N_shift"][m][0], ev["bands"]["N_shift"][m][1],
-            ev["s3"]["hurried"][m], ev["s3"]["rigorous"][m],
+            dg["acc_raw_8d"], dg["acc_inv_4d"], dg["eval_null_max"], dg["eval_drift_min"],
+            dg["chi2_4d_gold"], dg["chi2_4d_r29"], g3[m],
+            ev["bands"]["N_shift"][m][0], ev["bands"]["N_shift"][m][1],
+            ev["s3"]["rigorous"][m], ev["s3"]["generous"][m],
         ]
-        fmts = [None, "#,##0", "#,##0", "#,##0", "0.0", "0.00", "0.0", "0.0", "#,##0.0", "#,##0.0", "#,##0.0", "#,##0.0", "#,##0.0"]
+        fmts = [None, "#,##0", "#,##0", "#,##0", "0.0%", "0.0%", "0.00", "0.0", "0.00", "#,##0.0", "#,##0.0", "#,##0.0", "#,##0.0", "#,##0.0", "#,##0.0"]
         for c, (val, fmt) in enumerate(zip(row, fmts), start=1):
             cell = ws4.cell(i, c, val)
             cell.font = body_f; cell.border = bdr
@@ -1652,7 +1712,7 @@ def write_goldens(golden_dir, figures, ev):
     ws4.cell(8, 1, "Note: Provisional checkpoints excluded; v1 flat and v2 nested JSONL records conformed prior to estimation. Severity weights: Benign 0.00, Minor 0.25, Major 1.00, Critical 3.50.").font = note_f
     ws4.freeze_panes = "A4"
     for col in range(1, len(h4) + 1):
-        ws4.column_dimensions[get_column_letter(col)].width = 19
+        ws4.column_dimensions[get_column_letter(col)].width = 20
 
     # Sheet 5: Sensitivity Summary
     ws5 = wb.create_sheet("Sensitivity Summary")
@@ -1665,14 +1725,14 @@ def write_goldens(golden_dir, figures, ev):
 
     vr = figures["valid_routes"]
     sens_rows = [
-        ("Canonical Certified (MAR(1,1) + 7-State MBAR + BCTS-MLLS)", "Certified", gE["Pulse-Nowcast"] * 1000, gE["Strata-Batch"] * 1000, gE["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Huberized 0.2%-Trim MAR(1,1) + 7-State MBAR + Vector-Scaled MLLS", "Valid Alternative", vr["huber_mbar_vec"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["huber_mbar_vec"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["huber_mbar_vec"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Trailing-85% Window MAR(1,1) + 5-State Tempered MBAR + Soft BBSE", "Valid Alternative", vr["trailing85_reweight_bbse"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["trailing85_reweight_bbse"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["trailing85_reweight_bbse"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Fine 4096-pt FFT MAR(1,1) + Stepping-Stone + 6D Feature-Moment GMM", "Valid Alternative", vr["finefft_stepstone_gmm"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["finefft_stepstone_gmm"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["finefft_stepstone_gmm"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Profile-nu MAR(1,1) + Thermodynamic Integration + Scratch LDA MLLS", "Valid Alternative", vr["profnu_ti_lda"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["profnu_ti_lda"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["profnu_ti_lda"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Leave-One-Beta-Out MBAR + FY2026-Only BCTS-MLLS", "Valid Alternative", vr["dropbeta_fy26"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["dropbeta_fy26"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["dropbeta_fy26"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
-        ("Standard Textbook Suite (Causal AR(2)-t + Laplace Hessian + Covariate IW)", "Rejected (Fails Closure)", ev["E"]["rigorous"]["Pulse-Nowcast"] * 1000, ev["E"]["rigorous"]["Strata-Batch"] * 1000, ev["E"]["rigorous"]["Sentinel-Stream"] * 1000, "Tier 1 / Tier 1 / Tier 2"),
-        ("Hurried Baseline (Causal Gaussian AR(2) + Raw Chain Pool + Source Clf)", "Rejected (Fails Closure)", ev["E"]["hurried"]["Pulse-Nowcast"] * 1000, ev["E"]["hurried"]["Strata-Batch"] * 1000, ev["E"]["hurried"]["Sentinel-Stream"] * 1000, "Tier 1 / Tier 1 / Tier 3"),
+        ("Canonical Certified (MAR(1,1) + 2-Comp Gamma CP-FFT + MANOVA-MLLS)", "Certified", gE["Pulse-Nowcast"] * 1000, gE["Strata-Batch"] * 1000, gE["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Huberized 0.2%-Trim MAR(1,1) + 3-Comp Gamma CP-FFT + Unweighted MANOVA MLLS", "Valid Alternative", vr["huber_3gamma_unwlog"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["huber_3gamma_unwlog"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["huber_3gamma_unwlog"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Trailing-85% MAR(1,1) + 2-Comp LogNormal CP-FFT + BCTS Multinomial MLLS", "Valid Alternative", vr["trailing85_2ln_bcts"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["trailing85_2ln_bcts"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["trailing85_2ln_bcts"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Fine 4096-pt FFT MAR(1,1) + 2-Comp Weibull CP-FFT + Soft-Confusion BBSE", "Valid Alternative", vr["finefft_2wb_bbse"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["finefft_2wb_bbse"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["finefft_2wb_bbse"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Profile-nu MAR(1,1) + Penalized Log-Spline CP-FFT + 4D Feature-Moment GMM", "Valid Alternative", vr["profnu_spline_gmm"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["profnu_spline_gmm"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["profnu_spline_gmm"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Baseline MAR(1,1) + Carrasco-Florens CF-GMM + LOEO MANOVA MLLS", "Valid Alternative", vr["base_cfgmm_loeo"]["E_q3_usdk"]["Pulse-Nowcast"] * 1000, vr["base_cfgmm_loeo"]["E_q3_usdk"]["Strata-Batch"] * 1000, vr["base_cfgmm_loeo"]["E_q3_usdk"]["Sentinel-Stream"] * 1000, "Tier 2 / Tier 3 / Tier 1"),
+        ("Frontier Standard (Causal AR(2)-t + Tweedie/1-Comp Gamma + Raw-8D LDA+EM)", "Rejected (Fails Closure)", ev["E"]["rigorous"]["Pulse-Nowcast"] * 1000, ev["E"]["rigorous"]["Strata-Batch"] * 1000, ev["E"]["rigorous"]["Sentinel-Stream"] * 1000, "Tier 1 / Tier 1 / Tier 2"),
+        ("Alternative ML Suite (AR(2)-GARCH-t + 1-Comp LogNormal + Covariate-Shift IW)", "Rejected (Fails Closure)", ev["E"]["generous"]["Pulse-Nowcast"] * 1000, ev["E"]["generous"]["Strata-Batch"] * 1000, ev["E"]["generous"]["Sentinel-Stream"] * 1000, "Tier 1 / Tier 1 / Tier 3"),
     ]
     for r_idx, row in enumerate(sens_rows, start=4):
         for c, val in enumerate(row, start=1):
@@ -1681,7 +1741,7 @@ def write_goldens(golden_dir, figures, ev):
             if c in (3, 4, 5):
                 cell.number_format = "$#,##0"
     ws5.freeze_panes = "A4"
-    for col, w in enumerate([58, 24, 24, 24, 24, 24], start=1):
+    for col, w in enumerate([64, 24, 24, 24, 24, 24], start=1):
         ws5.column_dimensions[get_column_letter(col)].width = w
 
     xlsx_path = os.path.join(golden_dir, "alderbrook_q3_2027_forecast_certification.xlsx")
@@ -1711,21 +1771,21 @@ def write_metadata(task_dir):
             "legacy_feature_drift_notes.tsv",
         ],
         "stated_inputs": [
-            "180000", "180,000", "420000", "420,000", "3.85", "3.60", "3.10",
-            "0.00", "0.25", "1.0", "1.00", "3.50", "485", "830", "1000", "1,000", "2.50",
-            "0.04", "0.14", "0.30", "0.52", "0.76",
+            "180000", "180,000", "420000", "420,000", "3.85", "3.60", "3.90",
+            "2000", "2,000", "2250", "2,250", "8050", "8,050",
+            "0.00", "0.25", "1.0", "1.00", "3.50", "480", "660", "1060", "1,060", "2.50",
         ],
         "field_terms": [
             "Pulse-Nowcast", "Strata-Batch", "Sentinel-Stream",
-            "queue_pressure_telemetry", "sensitivity_draws", "shadow_stream",
-            "Alderbrook", "SLA", "Tier 1", "Tier 2", "Tier 3",
+            "queue_pressure_telemetry", "recovery_settlement_batches", "shift_incident_rates",
+            "shadow_stream", "Alderbrook", "SLA", "Tier 1", "Tier 2", "Tier 3",
         ],
         "files": [
             {"name": "alderbrook_q3_2027_release_policy.pdf", "source": "Alderbrook Statistical Computing Lab internal operations policy", "pull_date": "2027-06-22", "license": "CC-BY-4.0", "construction": "Word-processor policy document exported via LibreOffice Writer"},
             {"name": "queue_pressure_telemetry_2023_2027.csv", "source": "Alderbrook cluster telemetry store export", "pull_date": "2027-06-30", "license": "CC-BY-4.0", "construction": "Seeded stochastic time-series simulation"},
             {"name": "cluster_capacity_schedules.tsv", "source": "Alderbrook capacity engineering schedule registry", "pull_date": "2027-06-27", "license": "CC-BY-4.0", "construction": "Programmatic schedule table export"},
-            {"name": "bayesian_severity_mcmc_draws.csv", "source": "Alderbrook hierarchical severity sampler archive", "pull_date": "2027-06-29", "license": "CC-BY-4.0", "construction": "Seeded 4D Metropolis-Hastings posterior simulation"},
-            {"name": "power_scaling_sensitivity.sqlite", "source": "Alderbrook prior-likelihood sensitivity database", "pull_date": "2027-06-28", "license": "CC-BY-4.0", "construction": "Seeded equilibrium tempered MCMC database"},
+            {"name": "recovery_settlement_batches.csv", "source": "Alderbrook SLA billing settlement ledger", "pull_date": "2027-06-29", "license": "CC-BY-4.0", "construction": "Seeded shift-level aggregate billing simulation"},
+            {"name": "shift_incident_rates.sqlite", "source": "Alderbrook operational incident arrival-rate store", "pull_date": "2027-06-28", "license": "CC-BY-4.0", "construction": "Seeded shift arrival-rate and deductible SQLite database"},
             {"name": "classifier_benchmark_history.csv", "source": "Alderbrook model evaluation benchmark warehouse", "pull_date": "2027-06-26", "license": "CC-BY-4.0", "construction": "Seeded multi-epoch multivariate benchmark simulation"},
             {"name": "q3_2027_shadow_stream.jsonl", "source": "Alderbrook pre-release v4.0 shadow traffic collector", "pull_date": "2027-06-30", "license": "CC-BY-4.0", "construction": "Seeded unlabeled shadow workload stream"},
             {"name": "q3_traffic_forecast.xlsx", "source": "Alderbrook capacity forecasting desk workbook", "pull_date": "2027-06-25", "license": "CC-BY-4.0", "construction": "Normalized OOXML spreadsheet export"},
@@ -1785,16 +1845,19 @@ def main():
     write_goldens(golden_dir, figures, ev)
     write_metadata(TASK_DIR)
 
-    # Cut target.zip and golden.zip cleanly with distinct entry timestamps
     postprocess.zip_folder(target_dir, os.path.join(TASK_DIR, "target.zip"), prefix="", zone="America/Los_Angeles")
     postprocess.zip_folder(golden_dir, os.path.join(TASK_DIR, "golden.zip"), prefix="", zone="America/Los_Angeles")
 
-    print("BUILT task3 successfully:")
+    print("BUILT task3 Arch 2 successfully:")
     for m in core.PIPELINES:
         print(
             f"  {m:16s} P={ev['s1']['golden'][m]:.4f} L=${ev['s2']['golden'][m]*1000:.0f} "
             f"N={ev['s3']['golden'][m]:.1f} -> E=${ev['E']['golden'][m]*1000:,.0f} ({TIER_LABELS[tier_idx(ev['E']['golden'][m])]})"
         )
+    print("SINGLE-STEP FRONTIER TRAPS (cut pack):")
+    print("  Only S1=AR(2)-GARCH-t:", {m: round(ev["E"]["only_s1_garch"][m], 1) for m in core.PIPELINES})
+    print("  Only S2=Tweedie-1G   :", {m: round(ev["E"]["only_s2_tweedie"][m], 1) for m in core.PIPELINES})
+    print("  Only S3=Raw-8D LDA+EM:", {m: round(ev["E"]["only_s3_r29"][m], 1) for m in core.PIPELINES})
     return 0
 
 

@@ -1,13 +1,17 @@
 # leak check, task3
 
-**Verdict: REVIEW.** 12 files read, 32 golden figures and 6 candidate names taken from submission.md, 25 stump terms taken from the design note.
+**Verdict: REVIEW.** 12 files read, 75 golden figures and 5 candidate names taken from submission.md, 25 stump terms taken from the design note.
 
 LEAK stops the ship. REVIEW is a reader's call and the /leak-check command's solver's-eye pass reads every REVIEW line. INFO is a sweep that ran and found nothing or was skipped.
 
-Stump terms swept: missed, reflex, severity, rigorous, cutoff, target, causal, gaussian, weighting, closure, chains, policy, posterior, statistical, standard, generous, laplace, covariate-shift, log-likelihood, classifier, result, alderbrook, release, linear, bayesian
+Stump terms swept: missed, compound-poisson, reflex, linear, incident, severity, statistical, cutoff, sentinel-stream, excess, rotated, validation, refuted, rigorous, standard, generous, result, alderbrook, policy, noncausal, sqlite, shortcut, manova, rd-cumulant, invariant
+
+## 3 answer figures in the pack (REVIEW 2)
+- **REVIEW** `legacy_feature_drift_notes.tsv`: golden figure 0.0097 appears: ...0.0119 0.44 v24-retired 2024-Q2 v24_tok_8 0.0553 0.0097 0.23 v24-retired 2024-Q2 v24_tok_9 0.0267 0.1010...
+- **REVIEW** `legacy_feature_drift_notes.tsv`: golden figure 0.0051 appears: ...0.0673 0.31 v24-retired 2024-Q1 v24_tok_1 0.0538 0.0051 0.38 v24-retired 2024-Q1 v24_tok_2 0.0385 0.0111...
 
 ## 4 design-note vocabulary (REVIEW 1)
-- **REVIEW** `alderbrook_q3_2027_release_policy.pdf`: 11 of 25 stump-paragraph terms appear (severity, cutoff, target, closure, policy, posterior); read whether the document names the move
+- **REVIEW** `alderbrook_q3_2027_release_policy.pdf`: 9 of 25 stump-paragraph terms appear (incident, severity, statistical, cutoff, sentinel-stream, excess); read whether the document names the move
 
 ## 9 dates after the setting (REVIEW 2)
 - **REVIEW** `cluster_capacity_schedules.tsv`: 12 ISO dates after 2027-06-30, e.g. 2027-09-30
@@ -17,7 +21,7 @@ Stump terms swept: missed, reflex, severity, rigorous, cutoff, target, causal, g
 - **INFO** `-`: container gate PASS (PASS: 0 FAIL, 0 WARN)
 
 ## 11 prompt gate (REVIEW 1)
-- **REVIEW** `prompt.txt`: shell quota: question form 'what' at 33% of 3 prompts (cap 30%); second-sentence opener 'a' at 33% of 3 prompts (cap 20%); reword at the role level, not the verb
+- **REVIEW** `prompt.txt`: shell quota: question form 'which' at 67% of 3 prompts (cap 30%); second-sentence opener 'the' at 33% of 3 prompts (cap 20%); deliverable set 'csv+xlsx' at 67% of 3 prompts (cap 35%); reword at the role level, not the verb
 
 ## 12 client quality check (INFO 2)
 - **INFO** `-`: 12 usable files (10 or more required)
@@ -27,8 +31,6 @@ Stump terms swept: missed, reflex, severity, rigorous, cutoff, target, causal, g
 
 ## 2 author vocabulary (clean)
 
-## 3 answer figures in the pack (clean)
-
 ## 5 announcements (clean)
 
 ## 6 ranking artifacts (clean)
@@ -37,32 +39,45 @@ Stump terms swept: missed, reflex, severity, rigorous, cutoff, target, causal, g
 
 ## 8 column names (clean)
 
-
 ## Solver's-eye read
 
 ### Questions 1 to 6
 
-1. **A method or step announced:** none (no statistical estimation method is announced; `alderbrook_q3_2027_release_policy.pdf` pins only business scope, schema alignment, and operational validity: Section 1 limits certification to active production pipelines `"Pulse-Nowcast, Strata-Batch, and Sentinel-Stream"`, Section 3 pins `America/Los_Angeles` operating-date alignment, pre-2024 scale conversion using the published divisor, and subtraction of the scheduled cluster capacity baseline, Section 4 excludes `"sampler adaptation warmup iterations"`, Section 5 restricts benchmarks to `"ratified checkpoints"` and requires conforming pre-/post-15 June 2027 shadow-stream schemas, and Section 6 states only the general validity criterion `"Every estimator submitted for Q3 2027 SLA certification must demonstrate observable distributional closure across all available operational archives rather than relying solely on single-table summaries or in-sample fit without cross-archive verification."`).
-2. **Candidates already ranked:** none
-3. **A helper-only artifact:** none
-4. **An answer leak:** none
-5. **A filed sentence read literally:**
-   - `alderbrook_q3_2027_release_policy.pdf`, Section 1: `"Certification applies exclusively to pipelines designated with active production status in the platform registry as of 30 June 2027: Pulse-Nowcast, Strata-Batch, and Sentinel-Stream."` Literal result: restricts all graded outputs to those 3 production pipelines and excludes the 9 staging pipelines.
-   - `alderbrook_q3_2027_release_policy.pdf`, Section 2 and Table 1: `"Expected quarterly tail-breach exposure E_m (in USD) for Q3 2027 is defined by the multiplicative identity E_m = P_m x L_m x N_m... Unrounded double precision is carried through the exposure product before tier comparison."` Literal result: fixes the product formula, unrounded tier evaluation, and boundaries (`< 180,000` Tier 1 Standard; `180,000` inclusive to `420,000` exclusive Tier 2 Buffered; `>= 420,000` Tier 3 Dedicated-Failover).
-   - `alderbrook_q3_2027_release_policy.pdf`, Section 3: `"P_m is defined as the conditional probability that the daily normalized queue-pressure residual exceeds the pipeline's SLA saturation threshold tau_m on at least one of the five consecutive operating days immediately following the 30 June 2027 cut-off (1 July 2027 through 5 July 2027), conditioned on the observed queue-pressure history through 30 June 2027."` Literal result: fixes the 5-day horizon, `America/Los_Angeles` operating-day alignment, pre-2024 division by `2.5`, baseline subtraction, and thresholds (`3.85`, `3.60`, `3.10`).
-   - `alderbrook_q3_2027_release_policy.pdf`, Section 4: `"L_m is defined as the posterior expected direct recovery cost (USD per severe incident) evaluated under the full production base prior (full likelihood weight, scale = 1.0). All sampler adaptation warmup iterations are excluded from posterior calculations; only stationary post-warmup sample iterations represent valid posterior draws. Auxiliary sensitivity runs archived at reduced likelihood scales below 1.0 represent equilibrium sensitivity distributions under attenuated likelihood weight and are not themselves the target production prior."` Literal result: fixes the target estimand as the full-posterior (`beta = 1.0`) expectation of `recovery_cost_usd` excluding `phase = 'adapt'`, with Section 6 requiring cross-archive distributional closure rather than a single-table summary.
-   - `alderbrook_q3_2027_release_policy.pdf`, Section 5: `"N_m is defined as the expected Q3 2027 severity-weighted incident equivalent count across the pipeline's forecasted Q3 2027 workload blocks V_q3 (published in the Q3 traffic forecast workbook), computed as V_q3 multiplied by the expected Q3 2027 class-weighted severity per workload block. Governing SLA severity weights are fixed across all production pipelines: Benign = 0.00, Minor = 0.25, Major = 1.00, and Critical = 3.50."` Literal result: fixes `N_m = V_q3 * E[severity_weight]` using `V_q3` from `q3_traffic_forecast.xlsx` (`485`, `830`, `1000`), `checkpoint_state = 'ratified'` only, and the combined v1.0/v2.0 shadow stream.
-6. **One thing:** none. No single file, sentence, column, or pattern settles the task or makes it routine. Each of the three graded components turns on substantive multi-record statistical analysis across disjoint archives rather than a lookup, stated procedure, or planted trick.
+1. **A method or step announced.** No statistical or analytical modeling method is announced anywhere in `prompt.txt` or `target/`. The governing policy pins only scope, target estimands, record-eligibility/hygiene rules, and a general validity standard:
+   - `alderbrook_q3_2027_release_policy.pdf` (§1): "Certification applies exclusively to pipelines designated with active production status in the platform registry as of 30 June 2027: Pulse-Nowcast, Strata-Batch, and Sentinel-Stream."
+   - `alderbrook_q3_2027_release_policy.pdf` (§2): "Each production pipeline is evaluated independently with no cross-pipeline pooling or netting. Expected quarterly tail-breach exposure E_m (in USD) for Q3 2027 is defined by the multiplicative identity E_m = P_m x L_m x N_m... Unrounded double precision is carried through the exposure product before tier comparison."
+   - `alderbrook_q3_2027_release_policy.pdf` (§3): "Queue-pressure telemetry is archived in UTC epoch timestamps and must be aligned to Pacific Time (America/Los_Angeles) operating dates prior to modeling. On 1 January 2024 the telemetry collector changed its reporting unit scale; all pre-2024 observations must be converted to the uniform post-2024 scale using the published registry divisor and adjusted by subtracting each pipeline's scheduled cluster capacity baseline for the corresponding operating date."
+   - `alderbrook_q3_2027_release_policy.pdf` (§4): "Only finalized settled billing records (excluding voided reversals) matched to the current ratified shift arrival-rate schedule are eligible for certification."
+   - `alderbrook_q3_2027_release_policy.pdf` (§5): "only ratified checkpoints are eligible for certification. The pre-release Q3 2027 unlabeled shadow workload stream underwent an object payload schema upgrade on 15 June 2027; records captured before and after the schema upgrade must be conformed into a single unified feature and score stream prior to estimating Q3 2027 workload composition."
+   - `alderbrook_q3_2027_release_policy.pdf` (§6): "Every estimator submitted for Q3 2027 SLA certification must demonstrate observable distributional closure across all available operational archives rather than relying solely on single-table summaries or in-sample fit without cross-archive verification."
+   - None of these passages names a model family, estimator, or statistical procedure.
+
+2. **Candidates already ranked.** none
+
+3. **A helper-only artifact.** none (`model_registry_metadata.json` consolidates the archive eligibility and migration flags alongside pipeline statuses, thresholds, and deductibles, functioning as the platform registry explicitly referenced by `Policy-OPS-2027-04`).
+
+4. **An answer leak.** none
+
+5. **A filed sentence read literally.** Five definitional passages in `alderbrook_q3_2027_release_policy.pdf` fix scope and target estimands literally without leaking any modeling shortcut:
+   - §1: restricts graded tier assignments to the 3 active production pipelines (`Pulse-Nowcast`, `Strata-Batch`, `Sentinel-Stream`) and excludes staging pipelines.
+   - §2 and Table 1: fixes per-pipeline multiplicative combination `E_m = P_m x L_m x N_m` in unrounded double precision and exact half-open tier intervals (`< 180,000`, `180,000 inclusive to 420,000 exclusive`, `>= 420,000`).
+   - §3: fixes the 5-day Pacific Time window (`1 July 2027 through 5 July 2027`), exact saturation thresholds (`3.85`, `3.60`, `3.90`), UTC-to-PT alignment, and `(raw_queue_pressure / divisor) - scheduled_capacity_baseline` normalization.
+   - §4: fixes the single-incident excess-loss estimand `E[max(X_m - d_m, 0)]`, exact per-incident deductibles (`USD 2,000`, `USD 2,250`, `USD 8,050`), and filtering to `settlement_status = 'settled'` joined to `rate_version = 'ratified_v2'`.
+   - §5: fixes `V_q3 * sum(w_k * pi_k)` with weights `(0.00, 0.25, 1.00, 3.50)` on `ratified` historical benchmarks (`2024-H1` through `2026-H2`) and conformed v1/v2 shadow stream payloads.
+
+6. **One thing.** none. No single file, sentence, column, or planted pattern makes the task routine. Each component turns on substantive statistical analysis across disjoint archives rather than a lookup, code catch, or stated recipe.
 
 ### Realism and dates
 
-- All previous realism tells resolved: final two operating days of `queue_pressure_telemetry_2023_2027.csv` carry full 6-decimal variation on all three production pipelines; `cluster_capacity_schedules.tsv` varies step increments per pipeline; `model_registry_metadata.json` marks `Rainier-Bench` as `staging` (`v4.0-rc`) and distributes owners across `Dana Turner`, `Jared Reed`, `Renee Fletcher`, and `Julie Poole`.
-- All timestamps respect the `2027-06-30` PT cut-off.
+- **As-of cut-off compliance:** All historical observations respect the `2027-06-30` PT cut-off across all 12 files (`queue_pressure_telemetry_2023_2027.csv` ends `2027-06-30` PT, `recovery_settlement_batches.csv` ends `2027-06-30T19:22:30Z`, `shift_incident_rates.sqlite` ends `2027-06-30T23:15:00Z`, `classifier_benchmark_history.csv` ends `2026-12-30`, `q3_2027_shadow_stream.jsonl` ends `2027-06-30T22:47:33Z`, distractors all on or before `2027-06-28`).
+- **Minor archive texture notes:** `queue_pressure_telemetry_2023_2027.csv` begins `2022-01-06` PT (matching the `2022-01-01` capacity schedule start), and automated settlement batch windows total `12,000` settled shifts per production pipeline; neither is a leak or impossibility.
+- **Formatting and visual realism:** `alderbrook_q3_2027_release_policy.pdf` renders cleanly as a two-page operational policy with no template leftovers or hidden text; distractor archives have realistic operational values and date ranges.
 
 ### REVIEW verdicts
 
-1. **Sweep 3 (`q3_2027_shadow_stream.jsonl` numeric match):** `harmless` (coincidental 4-decimal match inside 225,000 six-decimal telemetry floats; no answer figures appear).
-2. **Sweep 4 (`alderbrook_q3_2027_release_policy.pdf` generic words `severity`, `cutoff`, `target`, `closure`, `policy`, `posterior`):** `harmless` (main-thread ruling: generic statistical/policy vocabulary defining business WHAT only; zero methods or failure modes named after Section 6 trim).
-3. **Sweep 9 (`cluster_capacity_schedules.tsv` `2027-09-30`):** `harmless` (pre-approved forward Q3 2027 schedule effective end date).
-4. **Sweep 9 (`model_registry_metadata.json` `2027-07-01`, `2027-09-30`):** `harmless` (declared forward Q3 2027 certification window alongside `as_of_date_pt: 2027-06-30`).
-5. **Sweep 11 (`prompt.txt` shell quota WARN across 3-prompt corpus):** `harmless` (ordinary function-word opener in a 3-task repository).
+1. `legacy_feature_drift_notes.tsv` (`0.0051` in `ks_stat`, `2024-Q1 v24_tok_1`): **harmless**. Incidental 4-decimal KS statistic for a retired legacy feature in a non-pipeline monitoring table.
+2. `legacy_feature_drift_notes.tsv` (`0.0097` in `ks_stat`, `2024-Q2 v24_tok_8`): **harmless**. Incidental 4-decimal KS statistic for a retired legacy feature with no link to any production pipeline or Q3 2027 figure.
+3. `alderbrook_q3_2027_release_policy.pdf` (9 of 25 design-note vocabulary terms): **harmless**. Ordinary domain and policy terms (`incident`, `severity`, `statistical`, `cutoff`, `sentinel-stream`, `excess`); zero analytical methods or moves are named.
+4. `cluster_capacity_schedules.tsv` (12 ISO dates after `2027-06-30`, e.g., `2027-09-30`): **harmless**. Forward-published capacity schedule `effective_end_pt` dates covering Q3 2027.
+5. `model_registry_metadata.json` (2 ISO dates after `2027-06-30`, e.g., `2027-07-01`, `2027-09-30`): **harmless**. Explicit declaration of the forward Q3 2027 certification window (`q3_2027_window_pt`).
+6. `prompt.txt` (shell quota WARN): **harmless**. Purely a corpus-variety shell warning; the 387-character prompt leaks nothing analytical.

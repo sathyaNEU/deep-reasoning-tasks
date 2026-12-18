@@ -19,29 +19,31 @@
     "420,000",
     "3.85",
     "3.60",
-    "3.10",
+    "3.90",
+    "2000",
+    "2,000",
+    "2250",
+    "2,250",
+    "8050",
+    "8,050",
     "0.00",
     "0.25",
     "1.0",
     "1.00",
     "3.50",
-    "485",
-    "830",
-    "1000",
-    "1,000",
-    "2.50",
-    "0.04",
-    "0.14",
-    "0.30",
-    "0.52",
-    "0.76"
+    "480",
+    "660",
+    "1060",
+    "1,060",
+    "2.50"
   ],
   "field_terms": [
     "Pulse-Nowcast",
     "Strata-Batch",
     "Sentinel-Stream",
     "queue_pressure_telemetry",
-    "sensitivity_draws",
+    "recovery_settlement_batches",
+    "shift_incident_rates",
     "shadow_stream",
     "Alderbrook",
     "SLA",
@@ -72,18 +74,18 @@
       "construction": "Programmatic schedule table export"
     },
     {
-      "name": "bayesian_severity_mcmc_draws.csv",
-      "source": "Alderbrook hierarchical severity sampler archive",
+      "name": "recovery_settlement_batches.csv",
+      "source": "Alderbrook SLA billing settlement ledger",
       "pull_date": "2027-06-29",
       "license": "CC-BY-4.0",
-      "construction": "Seeded 4D Metropolis-Hastings posterior simulation"
+      "construction": "Seeded shift-level aggregate billing simulation"
     },
     {
-      "name": "power_scaling_sensitivity.sqlite",
-      "source": "Alderbrook prior-likelihood sensitivity database",
+      "name": "shift_incident_rates.sqlite",
+      "source": "Alderbrook operational incident arrival-rate store",
       "pull_date": "2027-06-28",
       "license": "CC-BY-4.0",
-      "construction": "Seeded equilibrium tempered MCMC database"
+      "construction": "Seeded shift arrival-rate and deductible SQLite database"
     },
     {
       "name": "classifier_benchmark_history.csv",
