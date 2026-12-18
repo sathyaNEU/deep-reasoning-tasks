@@ -1,6 +1,0 @@
-efficiency_rank,sleeve_id,sleeve_name,notional_gbp_m,net_expected_excess_return_bps_yr,solvency_capital_ratio_pct,standalone_solvency_capital_gbp_m,capital_efficiency_bps_per_pct_cap,efficiency_hurdle_bps_per_pct_cap,passes_hurdle,cumulative_approved_capital_gbp_m,budget_cap_gbp_m,approval_status,approved_flag,approved_slate_count,program_verdict
-1,Macro_Funding_Premia,Macro-Funding Premia Sleeve,920.00,494.72,6.1912,56.96,79.91,58.00,true,56.96,195.00,APPROVED,true,3,Authorize Full Core Expansion
-2,Sterling_Corporate_Carry,Sterling Corporate Carry Sleeve,860.00,519.00,7.0943,61.01,73.16,58.00,true,117.97,195.00,APPROVED,true,3,Authorize Full Core Expansion
-3,Real_Asset_Overlay,Real-Asset Liability Overlay,820.00,501.00,6.8908,56.50,72.71,58.00,true,174.47,195.00,APPROVED,true,3,Authorize Full Core Expansion
-4,Core_Gilt_Plus,Core Gilt-Plus Anchor Sleeve,860.00,387.00,6.1175,52.61,63.26,58.00,true,174.47,195.00,CAPPED_OUT,false,3,Authorize Full Core Expansion
-5,Tactical_Credit_Overlay,Tactical Credit-Macro Sleeve,780.00,653.84,13.9529,108.83,46.86,58.00,false,174.47,195.00,REJECTED_HURDLE,false,3,Authorize Full Core Expansion
