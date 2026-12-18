@@ -1,4 +1,4 @@
 pipeline_id,recommended_tier,tier_label,surge_exceedance_prob_5d,expected_excess_recovery_cost_usd,q3_severe_incident_equivalents,expected_q3_exposure_usd
-Pulse-Nowcast,Tier 2,Tier 2 (Buffered),0.4468,1315,474.6,278893
-Strata-Batch,Tier 3,Tier 3 (Dedicated-Failover),0.4603,1572,693.6,501922
-Sentinel-Stream,Tier 1,Tier 1 (Standard),0.3890,582,602.3,136442
+Pulse-Nowcast,Tier 2,Tier 2 (Buffered),0.4453,1456,452.6,293453
+Strata-Batch,Tier 3,Tier 3 (Dedicated-Failover),0.4607,1749,704.1,567405
+Sentinel-Stream,Tier 1,Tier 1 (Standard),0.3891,594,608.4,140731

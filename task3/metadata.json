@@ -1,16 +1,16 @@
 {
   "task": "task3",
   "organization": "Alderbrook Statistical Computing Lab",
-  "decision": "Assign Q3 2027 SLA provisioning tiers for active production inference pipelines under USD 180,000 and USD 420,000 quarterly exposure cutoffs.",
+  "decision": "Forecast Q3 2027 tail-breach exposure and assign SLA provisioning tiers for active production inference pipelines under USD 180,000 and USD 420,000 quarterly exposure cutoffs.",
   "as_of": "2027-06-30",
   "deliverables": [
     "q3_2027_sla_tier_schedule.csv",
     "alderbrook_q3_2027_forecast_certification.xlsx"
   ],
   "distractor_files": [
-    "v2_hyperparam_sweep_archive.xlsx",
-    "cluster_gpu_thermal_events.log",
-    "legacy_feature_drift_notes.tsv"
+    "gpu_thermal_throttle_events.log",
+    "inference_node_firmware_inventory.json",
+    "legacy_slo_quarterly_summaries_2023_2025.xlsx"
   ],
   "stated_inputs": [
     "180000",
@@ -20,30 +20,31 @@
     "3.85",
     "3.60",
     "3.90",
-    "2000",
-    "2,000",
-    "2250",
-    "2,250",
-    "8050",
-    "8,050",
+    "16650",
+    "16,650",
+    "17350",
+    "17,350",
+    "17650",
+    "17,650",
     "0.00",
     "0.25",
     "1.0",
     "1.00",
     "3.50",
-    "480",
-    "660",
-    "1060",
-    "1,060",
-    "2.50"
+    "425",
+    "615",
+    "1150",
+    "1,150",
+    "2.50",
+    "250"
   ],
   "field_terms": [
     "Pulse-Nowcast",
     "Strata-Batch",
     "Sentinel-Stream",
     "queue_pressure_telemetry",
-    "recovery_settlement_batches",
-    "shift_incident_rates",
+    "incident_recovery_telemetry",
+    "recovery_profiles_q3",
     "shadow_stream",
     "Alderbrook",
     "SLA",
@@ -74,18 +75,18 @@
       "construction": "Programmatic schedule table export"
     },
     {
-      "name": "recovery_settlement_batches.csv",
-      "source": "Alderbrook SLA billing settlement ledger",
+      "name": "incident_recovery_telemetry.csv",
+      "source": "Alderbrook SLA incident recovery telemetry warehouse",
       "pull_date": "2027-06-29",
       "license": "CC-BY-4.0",
-      "construction": "Seeded shift-level aggregate billing simulation"
+      "construction": "Seeded incident-level telemetry and cost simulation"
     },
     {
-      "name": "shift_incident_rates.sqlite",
-      "source": "Alderbrook operational incident arrival-rate store",
+      "name": "recovery_profiles_q3.sqlite",
+      "source": "Alderbrook Q3 operating telemetry profile and retention store",
       "pull_date": "2027-06-28",
       "license": "CC-BY-4.0",
-      "construction": "Seeded shift arrival-rate and deductible SQLite database"
+      "construction": "Seeded SQLite snapshot and retention-schedule database"
     },
     {
       "name": "classifier_benchmark_history.csv",
@@ -116,25 +117,25 @@
       "construction": "JSON configuration export"
     },
     {
-      "name": "v2_hyperparam_sweep_archive.xlsx",
-      "source": "Alderbrook retired v2.8 tuning archive",
-      "pull_date": "2025-11-14",
-      "license": "CC-BY-4.0",
-      "construction": "Normalized OOXML historical benchmark archive"
-    },
-    {
-      "name": "cluster_gpu_thermal_events.log",
+      "name": "gpu_thermal_throttle_events.log",
       "source": "Alderbrook Seattle facility hardware telemetry daemon",
       "pull_date": "2027-06-30",
       "license": "CC-BY-4.0",
       "construction": "Seeded operational rack thermal log"
     },
     {
-      "name": "legacy_feature_drift_notes.tsv",
-      "source": "Alderbrook v2.4 retired feature monitoring archive",
+      "name": "inference_node_firmware_inventory.json",
+      "source": "Alderbrook Seattle cluster node firmware audit",
+      "pull_date": "2027-06-19",
+      "license": "CC-BY-4.0",
+      "construction": "JSON hardware inventory export"
+    },
+    {
+      "name": "legacy_slo_quarterly_summaries_2023_2025.xlsx",
+      "source": "Alderbrook retired v2.x quarterly uptime archive",
       "pull_date": "2026-01-19",
       "license": "CC-BY-4.0",
-      "construction": "Tab-delimited historical monitoring table"
+      "construction": "Normalized OOXML historical uptime archive"
     }
   ]
 }

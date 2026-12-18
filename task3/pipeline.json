@@ -1,12 +1,31 @@
 {
   "task": "task3",
   "architecture": "v3",
-  "status": "DESIGN",
+  "status": "READY",
+  "stage": 5,
   "domain": "general-statistics-data-science",
   "subdomain": "regression-classification-model-diagnostics",
   "objective": "forecasting",
   "created": "2026-12-17",
   "updated": "2026-12-18",
   "driver": "Multiplicative Q3 2027 SLA tail-breach exposure E_m = P_m^surge * L_m^excess * N_m^shift feeding discrete tier cutoffs (USD 180k, USD 420k): S1 noncausal Student-t MAR(1,1) multi-step surge probability (held 0/25 2-for-2), S2 high-dimensional Central Variance Subspace traceless indefinite conditional heteroskedasticity on incident recovery costs (pHd/SAVE/DR + rank-2 GLS MLE), and S3 armored multi-environment MANOVA invariant-subspace generalized label shift with heteroscedastic epoch-drifting V_spu (Box's M p < 1e-100) and decoupled non-Gaussian Q3 2027 spurious cloud destroying R32 and R37a/R37b 8D GMM EM.",
-  "notes": "Arch 3 (v3) Level 5 redesign after Arch 2 Platform Run 1 scored 0.60 (S1 MAR(1,1) undefeated 2-for-2; S2 R36 CP-FFT and S3 R37 8D GMM cracked). Keeps approved Domain-Fit prompt.txt unchanged. Core proved at CORE PASS level 5 (34/34 PASS, all 9 truths inside band, full 294-combination Cartesian margins 3.70x to 7.78x spread, all standalone frontier traps flip call)."
+  "call": [
+    "Pulse-Nowcast: Tier 2 (Buffered)",
+    "Strata-Batch: Tier 3 (Dedicated-Failover)",
+    "Sentinel-Stream: Tier 1 (Standard)"
+  ],
+  "gates": {
+    "core": "CORE PASS level 5 (34/34 PASS, 0 FAIL)",
+    "gates_full": "16/16 PASS (0 FAIL, 3 WARN)",
+    "containers": "PASS (0 FAIL, 0 WARN)",
+    "leak_reader": "PASS (0 LEAK; Section 6 and distractor polishes applied)",
+    "determinism_judge": "DETERMINISTIC / APPROVE (Pass 2 confirmed zero mismatches, zero unpinned forks, zero giveaways)"
+  },
+  "artifacts_md5": {
+    "prompt.txt": "bea185354996c87be64847576dc01740",
+    "target.zip": "287ab738b078d517747a8035e2e293af",
+    "golden.zip": "09af86f0f70068de6d65cf0bc764b7a3",
+    "submission.md": "0557fdae72c5d2f534649579b6a5fe91"
+  },
+  "notes": "Arch 3 (v3) READY for platform upload after Arch 2 Platform Run 1 scored 0.60 (S1 MAR(1,1) held 0/25 2-for-2; S2 R36 CP-FFT and S3 R37 8D GMM cracked). Keeps approved Domain-Fit prompt.txt verbatim. All 16 gates PASS, 2x byte-identical rebuild PASS, audit_containers 0 FAIL 0 WARN, leak-reader 0 LEAK, determinism-judge Pass 2 DETERMINISTIC / APPROVE."
 }

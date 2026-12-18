@@ -368,20 +368,20 @@ S2_NQ3 = 250
 S2_PARAMS = {
     # Pulse-Nowcast: Q3 cohort sits in high-tension (+v_+) quadrant -> homosked/Student-t/Poly2/MLP UNDERESTIMATE
     "Pulse-Nowcast": {
-        "mu0": 4.40, "b_scale": 2.45, "s0": 1.62, "gam": 0.94, "kap": 0.44,
-        "d": 4.65, "zl_mean": 0.05, "zp_tgt": 1.92, "zm_tgt": 0.22,
+        "mu0": 16.40, "b_scale": 2.45, "s0": 1.62, "gam": 0.94, "kap": 0.44,
+        "d": 16.65, "zl_mean": 0.05, "zp_tgt": 1.92, "zm_tgt": 0.22,
         "dir_seed": 4101, "q3_seed": 4201,
     },
     # Strata-Batch: Q3 cohort sits in high-tension (+v_+) quadrant -> homosked/Student-t/Poly2/MLP UNDERESTIMATE
     "Strata-Batch": {
-        "mu0": 5.10, "b_scale": 2.80, "s0": 1.92, "gam": 0.94, "kap": 0.44,
-        "d": 5.35, "zl_mean": 0.06, "zp_tgt": 1.94, "zm_tgt": 0.20,
+        "mu0": 17.10, "b_scale": 2.80, "s0": 1.92, "gam": 0.94, "kap": 0.44,
+        "d": 17.35, "zl_mean": 0.06, "zp_tgt": 1.94, "zm_tgt": 0.20,
         "dir_seed": 4102, "q3_seed": 4202,
     },
     # Sentinel-Stream: Q3 cohort sits in damped-tension (v_-) quadrant -> homosked/Student-t/Poly2/MLP OVERESTIMATE
     "Sentinel-Stream": {
-        "mu0": 5.60, "b_scale": 3.05, "s0": 2.08, "gam": 0.94, "kap": 0.44,
-        "d": 5.65, "zl_mean": 0.08, "zp_tgt": 0.20, "zm_tgt": 1.94,
+        "mu0": 17.60, "b_scale": 3.05, "s0": 2.08, "gam": 0.94, "kap": 0.44,
+        "d": 17.65, "zl_mean": 0.08, "zp_tgt": 0.20, "zm_tgt": 1.94,
         "dir_seed": 4113, "q3_seed": 4213,
     },
 }
@@ -651,17 +651,38 @@ def s2_poly2_ridge_gcv(X, y, Xq, alphas=np.logspace(1.5, 6.5, 16)):
     xm, xs = Xp.mean(axis=0), np.maximum(Xp.std(axis=0), 1e-8)
     A = (Xp - xm) / xs
     At = (np.column_stack([Xq, Xq[:, idx_i] * Xq[:, idx_j]]) - xm) / xs
-    yc = y - y.mean()
-    U, s, Vt = np.linalg.svd(A, full_matrices=False)
-    uty = U.T @ yc
-    best_a, best_g = None, 1e30
+    G = A.T @ A
+    n, p = A.shape
+    I = np.eye(p)
+    d_idx = np.arange(p)
+
+    batched = (y.ndim == 2)
+    Y = y if batched else y[:, None]
+    y_means = Y.mean(axis=0)
+    Yc = Y - y_means[None, :]
+    AtY = A.T @ Yc
+    yy = np.sum(Yc * Yc, axis=0)
+
+    k_t = Y.shape[1]
+    best_g = np.full(k_t, 1e30)
+    best_w = np.zeros((p, k_t))
     for a in alphas:
-        f = (s * s) / (s * s + a)
-        g = float(np.sum((yc - U @ (f * uty)) ** 2)) / ((1.0 - float(np.sum(f)) / len(y)) ** 2)
-        if g < best_g:
-            best_g, best_a = g, a
-    w = Vt.T @ ((s / (s * s + best_a)) * uty)
-    return y.mean() + At @ w
+        Ga = G.copy()
+        Ga[d_idx, d_idx] += a
+        L = linalg.cholesky(Ga, lower=True, overwrite_a=True, check_finite=False)
+        Z = linalg.solve_triangular(L, AtY, lower=True, check_finite=False)
+        W = linalg.solve_triangular(L.T, Z, lower=False, check_finite=False)
+        Linv = linalg.solve_triangular(L, I, lower=True, check_finite=False)
+        df = p - a * float(np.sum(Linv * Linv))
+        denom = (1.0 - df / float(n)) ** 2
+        res2 = yy - np.sum(W * AtY, axis=0) - a * np.sum(W * W, axis=0)
+        gcv = res2 / denom
+        for t_i in range(k_t):
+            if gcv[t_i] < best_g[t_i]:
+                best_g[t_i] = gcv[t_i]
+                best_w[:, t_i] = W[:, t_i]
+    preds = y_means[None, :] + At @ best_w
+    return preds if batched else preds[:, 0]
 
 
 def s2_het_mlp_adversary(X, r2, beta_ols, Xq, d, h=48, wd=1e-2, epochs=75, seed=19):
@@ -1257,10 +1278,11 @@ def build_spec():
         fit_mix2 = s2_fit_hom_2comp_scale_mix(res, beta_ols, Xq, d)
         s2_mix2[m] = fit_mix2["L"]
 
-        pl_q = s2_poly2_ridge_gcv(X, lr2, Xq)
+        p2_both = s2_poly2_ridge_gcv(X, np.column_stack([lr2, np.maximum(C - d, 0.0)]), Xq)
+        pl_q, pz_q = p2_both[:, 0], p2_both[:, 1]
         sig_p2 = np.exp(0.5 * np.clip(pl_q + 1.27036, -6.0, 6.0))
         s2_generous[m] = s2_gauss_excess(Xq, sig_p2, beta_ols, d)
-        s2_poly_z[m] = float(np.mean(s2_poly2_ridge_gcv(X, np.maximum(C - d, 0.0), Xq)))
+        s2_poly_z[m] = float(np.mean(pz_q))
         s2_cutoff[m] = s2_white_gam_cutoff(X, res, beta_ols, Xq, d)
         s2_het_mlp[m] = s2_het_mlp_adversary(X, r2, beta_ols, Xq, d, seed=25 + idx_m)
         s2_onefact[m] = s2_onefact_top4_white_shortcut(X, res, beta_ols, Xq, d)
