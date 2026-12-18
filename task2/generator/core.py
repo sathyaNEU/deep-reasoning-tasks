@@ -87,22 +87,22 @@ FAC_TAGS = {
 # Single per-facility statutory net-discharge compliance ceiling L_cap_i (t/yr)
 # ZERO per-step magnitude-revealing reference scales anywhere in the task!
 L_CAP_T_YR = {
-    "Burrinjuck Reach": 12.78,  # target c_req ~ 25.0% -> 30% Cap
-    "Wagga Alluvium":   11.92,  # target c_req ~ 15.0% -> 20% Cap
-    "Lachlan Bend":     10.60,  # target c_req ~ 35.0% -> 40% Cap
-    "Ovens Terrace":    10.88,  # target c_req ~ 15.0% -> 20% Cap
-    "Goulburn Weir":    10.68,  # target c_req ~ 25.0% -> 30% Cap
+    "Burrinjuck Reach": 12.60,  # target c_req ~ 25.5% -> 30% Cap
+    "Wagga Alluvium":   11.32,  # target c_req ~ 15.4% -> 20% Cap
+    "Lachlan Bend":     11.12,  # target c_req ~ 35.5% -> 40% Cap
+    "Ovens Terrace":    11.59,  # target c_req ~ 13.6% -> 20% Cap
+    "Goulburn Weir":    10.62,  # target c_req ~ 25.1% -> 30% Cap
 }
 NOTCH_LINES = [0.0, 10.0, 20.0, 30.0, 40.0, 50.0]
 
-# Step 1: 12 healthy reference catchments (2021-2026) + 5 audited corridor reaches (2026)
+# Step 1: 12 healthy reference catchments (2021-01-01..2026-12-31 incl. 2024 leap day = 2,191 days) + 5 corridor reaches (2026 = 365 days)
 N_REF_STATIONS = 12
-N_DAYS_REF = 2190     # 6 years (2021-2026) -> 26,280 valid reference daily rows
+N_DAYS_REF = 2191     # 6 calendar years incl. 2024-02-29 -> 26,292 valid reference daily rows
 N_DAYS_AUDIT = 365    # 2026 audited corridor year -> 1,825 valid corridor daily rows
 
 # Invariant natural concentration law across all 12 reference catchments:
 # Y_nat(t) = b0 + b1*log(flow) + b2*runoff + b3*wtemp + b4*(ph - 7.4) + b5*bfi + eps_Y
-S1_NAT_BETA = dict(b0=18.0, b_flow=-4.4, b_run=1.90, b_temp=0.70, b_ph=-5.6, b_bfi=8.2, sd_y=3.0)
+S1_NAT_BETA = dict(b0=18.0, b_flow=-4.4, b_run=1.90, b_temp=0.70, b_ph=-5.6, b_bfi=8.2, sd_y=2.8)
 # Kinetic downstream sonde responses (Z1 = specific_conductance_us_cm, Z2 = optical_a254_abs)
 S1_EFF_Z1 = dict(a0=210.0, g0=7.0, g1=1.8, g_temp=4.0, sd_eta=21.0, sd_alpha=19.0)
 S1_EFF_Z2 = dict(a0=12.0,  g0=0.46, g1=0.13, g_run=0.40, sd_eta=1.55, sd_alpha=1.25)
@@ -112,33 +112,35 @@ S1_EFF_Z2 = dict(a0=12.0,  g0=0.46, g1=0.13, g_run=0.40, sd_eta=1.55, sd_alpha=1
 S1_AUDIT_TRUE = {
     "Burrinjuck Reach": dict(delta_ugl=11.0, q_gl_yr=960.0,  z1_off=7.0,  z2_off=0.45, d_lflow=-0.24, d_run=0.72, d_temp=1.4),
     "Wagga Alluvium":   dict(delta_ugl=8.6,  q_gl_yr=1020.0, z1_off=-8.0, z2_off=-0.48, d_lflow=-0.22, d_run=0.68, d_temp=1.3),
-    "Lachlan Bend":     dict(delta_ugl=9.8,  q_gl_yr=890.0,  z1_off=9.0,  z2_off=0.58, d_lflow=-0.23, d_run=0.70, d_temp=1.4),
+    "Lachlan Bend":     dict(delta_ugl=9.8,  q_gl_yr=890.0,  z1_off=9.0,  z2_off=0.58, d_lflow=-0.18, d_run=0.55, d_temp=1.1),
     "Ovens Terrace":    dict(delta_ugl=8.2,  q_gl_yr=910.0,  z1_off=-6.0, z2_off=-0.35, d_lflow=-0.26, d_run=0.82, d_temp=1.5),
     "Goulburn Weir":    dict(delta_ugl=9.5,  q_gl_yr=860.0,  z1_off=5.0,  z2_off=0.30, d_lflow=-0.22, d_run=0.68, d_temp=1.3),
 }
 
-# Step 2: Disjoint operational & perimeter seepage archive (5 facilities x 5,840 12h shifts = 29,200 rows, 2019-2026)
-N_SHIFTS_S2 = 5840   # 8 years x 730 shifts/yr
+# Step 2: Disjoint operational & perimeter seepage archive (5 facilities x 5,844 12h shifts = 29,220 rows, 2019-01-01..2026-12-31 incl. 2020 & 2024 leap days)
+N_SHIFTS_S2 = 5844   # 8 calendar years incl. 2020-02-29 & 2024-02-29
 SHIFTS_PER_YR = 730.0
-# F_0_i (t/yr) = beta_i (kg/t) * A_bar_i (t/shift) * 730 / 1000  (per facility ~ 16.5-18.8 t/yr)
+# F_0_i (t/yr) = beta_i (kg/t) * A_bar_i (t/shift) * 730 / 1000  (per facility ~ 16.8-20.5 t/yr)
 S2_TRUE = {
-    "Burrinjuck Reach": dict(a_bar=114.0, beta=0.225, kappa_u=16.5, lam_y=9.6, lam_w=4.8, sd_w=3.5, lam_z=12.5, sd_z=18.0, g_za=0.82, sd_a=21.0, sd_y=2.4),
-    "Wagga Alluvium":   dict(a_bar=110.0, beta=0.214, kappa_u=15.8, lam_y=9.4, lam_w=4.7, sd_w=3.5, lam_z=12.2, sd_z=17.5, g_za=0.80, sd_a=20.5, sd_y=2.4),
-    "Lachlan Bend":     dict(a_bar=108.0, beta=0.220, kappa_u=16.2, lam_y=9.5, lam_w=4.7, sd_w=3.5, lam_z=12.5, sd_z=18.0, g_za=0.82, sd_a=20.8, sd_y=2.4),
-    "Ovens Terrace":    dict(a_bar=112.0, beta=0.206, kappa_u=15.4, lam_y=9.2, lam_w=4.6, sd_w=3.4, lam_z=12.0, sd_z=17.0, g_za=0.79, sd_a=20.0, sd_y=2.3),
-    "Goulburn Weir":    dict(a_bar=111.0, beta=0.212, kappa_u=15.6, lam_y=9.3, lam_w=4.7, sd_w=3.5, lam_z=12.2, sd_z=17.5, g_za=0.80, sd_a=20.4, sd_y=2.4),
+    "Burrinjuck Reach": dict(a_bar=114.0, beta=0.225, kappa_u=16.5, lam_y=9.6, lam_w=4.8, sd_w=3.5, lam_z=12.5, sd_z=18.0, g_za=0.82, sd_a=20.5, sd_y=2.4),
+    "Wagga Alluvium":   dict(a_bar=110.0, beta=0.214, kappa_u=15.8, lam_y=9.4, lam_w=4.7, sd_w=3.5, lam_z=12.2, sd_z=17.5, g_za=0.80, sd_a=20.0, sd_y=2.4),
+    "Lachlan Bend":     dict(a_bar=124.0, beta=0.222, kappa_u=16.5, lam_y=9.6, lam_w=4.8, sd_w=3.5, lam_z=12.5, sd_z=18.0, g_za=0.82, sd_a=20.5, sd_y=2.4),
+    "Ovens Terrace":    dict(a_bar=118.0, beta=0.215, kappa_u=15.8, lam_y=9.4, lam_w=4.7, sd_w=3.4, lam_z=12.2, sd_z=17.5, g_za=0.80, sd_a=20.0, sd_y=2.3),
+    "Goulburn Weir":    dict(a_bar=111.0, beta=0.212, kappa_u=15.6, lam_y=9.3, lam_w=4.7, sd_w=3.5, lam_z=12.2, sd_z=17.5, g_za=0.80, sd_a=20.0, sd_y=2.4),
 }
 
-# Step 3: Disjoint multi-stage 4-week episodic surge mitigation archive (1,600 episodes/facility = 8,000 episodes, 32,000 stage-weeks)
+# Step 3: Disjoint multi-stage 4-week episodic surge mitigation archive (30 sub-cells x 70 non-overlapping episodes = 2,100 episodes/facility = 10,500 episodes, 42,000 stage-weeks)
 # Pure Robins collider-confounder feedback: A_{t-1} -> L_t <- U -> Y, L_t -> A_t, with delta = 0 (ZERO causal L_t -> Y!)
-N_EPISODES_S3 = 1600
-# True r_res_i = E[Y^(1,1,1,1)] = mu0 - 4 * psi  (~ 49-53%)
+N_SUBCELLS_S3 = 30
+N_EP_PER_CELL_S3 = 70
+N_EPISODES_S3 = N_SUBCELLS_S3 * N_EP_PER_CELL_S3  # 2,100 valid episodes per facility
+# True r_res_i = E[Y^(1,1,1,1)] = mu0 - 4 * psi  (~ 49-51%)
 S3_TRUE = {
-    "Burrinjuck Reach": dict(mu0=84.5, psi=8.0, gamma_u_l=14.8, alpha_a_l=-22.5, phi_u_y=18.0, sd_l=3.5, sd_y=2.5),
-    "Wagga Alluvium":   dict(mu0=81.5, psi=7.8, gamma_u_l=14.4, alpha_a_l=-21.8, phi_u_y=17.6, sd_l=3.5, sd_y=2.5),
-    "Lachlan Bend":     dict(mu0=83.0, psi=7.9, gamma_u_l=14.6, alpha_a_l=-22.2, phi_u_y=17.8, sd_l=3.5, sd_y=2.5),
-    "Ovens Terrace":    dict(mu0=80.0, psi=7.6, gamma_u_l=14.2, alpha_a_l=-21.2, phi_u_y=17.2, sd_l=3.4, sd_y=2.4),
-    "Goulburn Weir":    dict(mu0=82.5, psi=7.8, gamma_u_l=14.5, alpha_a_l=-22.0, phi_u_y=17.6, sd_l=3.5, sd_y=2.5),
+    "Burrinjuck Reach": dict(mu0=79.5, psi=7.2, gamma_u_l=14.2, alpha_a_l=-22.0, phi_u_y=16.2, sd_l=3.4, sd_y=2.4),
+    "Wagga Alluvium":   dict(mu0=77.5, psi=7.0, gamma_u_l=13.8, alpha_a_l=-21.5, phi_u_y=15.8, sd_l=3.4, sd_y=2.4),
+    "Lachlan Bend":     dict(mu0=79.0, psi=7.1, gamma_u_l=14.0, alpha_a_l=-21.8, phi_u_y=16.0, sd_l=3.4, sd_y=2.4),
+    "Ovens Terrace":    dict(mu0=76.5, psi=6.9, gamma_u_l=13.6, alpha_a_l=-21.0, phi_u_y=15.5, sd_l=3.3, sd_y=2.3),
+    "Goulburn Weir":    dict(mu0=78.5, psi=7.0, gamma_u_l=13.9, alpha_a_l=-21.6, phi_u_y=15.8, sd_l=3.4, sd_y=2.4),
 }
 
 
@@ -185,12 +187,13 @@ def s1_simulate(rng: np.random.Generator) -> dict:
 
     def sim_station(n_days: int, delta_ugl: float, a1: float, a2: float, d_lflow: float = 0.0, d_run: float = 0.0, d_temp: float = 0.0) -> dict:
         t = np.arange(n_days, dtype=float)
-        seas = np.sin(2.0 * math.pi * (t - 30.0) / 365.0)
+        # Southern Hemisphere Murray-Murrumbidgee seasonality: summer peak mid-Jan (day ~15), winter trough mid-Jul
+        seas = np.cos(2.0 * math.pi * (t - 15.0) / 365.25)
         flow = np.exp(_ar1(rng, n_days, 0.72, 2.8 + d_lflow, 0.42) - 0.35 * seas)
-        runoff = np.maximum(0.2, _ar1(rng, n_days, 0.55, 3.4 + d_run, 1.35) - 0.9 * seas)
-        wtemp = np.clip(_ar1(rng, n_days, 0.78, 16.5 + d_temp, 2.2) + 6.5 * seas, 3.0, 33.0)
-        ph = np.clip(_ar1(rng, n_days, 0.65, 7.45, 0.32), 6.4, 8.5)
-        bfi = np.clip(_ar1(rng, n_days, 0.80, 0.48, 0.14), 0.12, 0.88)
+        runoff = 0.35 + np.log1p(np.exp(_ar1(rng, n_days, 0.55, 3.1 + d_run, 1.25) - 0.85 * seas))
+        wtemp = _ar1(rng, n_days, 0.78, 16.5 + d_temp, 1.8) + 6.2 * seas
+        ph = 6.55 + 1.80 / (1.0 + np.exp(-_ar1(rng, n_days, 0.65, 0.05, 0.72)))
+        bfi = 0.14 + 0.72 / (1.0 + np.exp(-_ar1(rng, n_days, 0.80, -0.05, 0.85)))
 
         eps_y = rng.normal(0.0, p["sd_y"], size=n_days)
         y_nat = (
@@ -337,7 +340,7 @@ def s1_fit_and_eval(data: dict) -> dict:
     m_hgb = HistGradientBoostingRegressor(max_iter=120, max_depth=4, learning_rate=0.06, random_state=42).fit(X_ref_c, y_ref)
     v_hgb = eval_excess_loads(m_hgb.predict, "causal")
 
-    recent_mask = np.concatenate([np.arange(N_DAYS_REF) >= (N_DAYS_REF - 1095) for _ in sids])
+    recent_mask = np.concatenate([np.arange(N_DAYS_REF) >= (N_DAYS_REF - 1096) for _ in sids])
     A_rec = np.column_stack([np.ones(int(np.sum(recent_mask))), X_ref_c[recent_mask]])
     b_rec, *_ = linalg.lstsq(A_rec, y_ref[recent_mask])
     v_rec = eval_excess_loads(lambda X: np.column_stack([np.ones(len(X)), X]) @ b_rec, "causal")
@@ -388,28 +391,30 @@ def s1_fit_and_eval(data: dict) -> dict:
 # STEP 2: GENERATE & SOLVE (PROXIMAL DOUBLE NEGATIVE-CONTROL BRIDGE)
 # =============================================================================
 def s2_simulate(rng: np.random.Generator) -> dict:
-    """Simulate 5 facilities' disjoint 6-year shift operations + perimeter seepage + W + Z."""
+    """Simulate 5 facilities' disjoint 8-year shift operations + perimeter seepage + W + Z."""
     out = {}
     for fac in FACILITIES:
         p = S2_TRUE[fac]
         n = N_SHIFTS_S2
         t = np.arange(n, dtype=float)
-        seas = np.sin(2.0 * math.pi * t / SHIFTS_PER_YR)
-        x1 = np.clip(_ar1(rng, n, 0.45, 4.5, 1.6), 0.5, 14.0)      # wind_speed_ms
-        x2 = _ar1(rng, n, 0.70, 18.0, 3.0) + 7.0 * seas             # ambient_temp_c
-        x3 = _ar1(rng, n, 0.60, 1013.0, 6.5)                        # barometric_hpa
-        u = rng.normal(0.0, 1.0, size=n)                            # unmeasured regional stagnation U
+        # Southern Hemisphere seasonality: summer peak mid-Jan (~shift 30), winter trough mid-Jul
+        seas = np.cos(2.0 * math.pi * (t - 30.0) / 730.5)
+        x1 = 0.65 + np.log1p(np.exp(_ar1(rng, n, 0.45, 3.85, 1.55)))  # wind_speed_ms (smoothly > 0.65)
+        x2 = _ar1(rng, n, 0.70, 17.5, 2.8) + 6.8 * seas               # ambient_temp_c (summer Jan peak)
+        x3 = _ar1(rng, n, 0.60, 1013.0, 6.5)                          # barometric_hpa
+        u = rng.normal(0.0, 1.0, size=n)                              # unmeasured regional stagnation U
 
         # Exposure negative control Z: day-ahead regional market dispatch (MW) - confounded with U!
-        z = 120.0 + p["lam_z"] * u + 1.8 * (x2 - 18.0) + rng.normal(0.0, p["sd_z"], size=n)
+        z = 135.0 + p["lam_z"] * u + 1.8 * (x2 - 17.5) + rng.normal(0.0, p["sd_z"], size=n)
         # Actual facility throughput A (tonnes/shift): driven by Z (+g_za) and throttled by stagnation (-kappa_u * U)
-        a = np.maximum(15.0, p["a_bar"] - p["kappa_u"] * u + p["g_za"] * (z - 120.0) + 0.5 * (x2 - 18.0) + rng.normal(0.0, p["sd_a"], size=n))
-        # Outcome negative control W: upgradient inert silica (mg/L) - noisy proxy of U, unaffected by A or Z!
-        w = 14.0 + p["lam_w"] * u + 0.40 * (x1 - 4.5) + rng.normal(0.0, p["sd_w"], size=n)
-        # Perimeter compliance seepage load Y (kg/shift)
+        a_raw = p["a_bar"] - p["kappa_u"] * u + p["g_za"] * (z - 135.0) + 0.5 * (x2 - 17.5) + rng.normal(0.0, p["sd_a"], size=n)
+        a = 18.0 + 3.0 * np.log1p(np.exp(np.clip((a_raw - 18.0) / 3.0, -30.0, 60.0)))
+        # Outcome negative control W: dissolved silica (mg/L) - strictly positive (> 6 mg/L everywhere)
+        w = 34.0 + p["lam_w"] * u + 0.40 * (x1 - 4.5) + rng.normal(0.0, p["sd_w"], size=n)
+        # Perimeter compliance seepage load Y (kg/shift) - strictly positive (> 6 kg/shift everywhere)
         y = (
-            18.0 + p["beta"] * a + p["lam_y"] * u
-            + 1.65 * (x1 - 4.5) + 0.55 * (x2 - 18.0) - 0.65 * (x3 - 1013.0)
+            32.0 + p["beta"] * a + p["lam_y"] * u
+            + 1.65 * (x1 - 4.5) + 0.55 * (x2 - 17.5) - 0.65 * (x3 - 1013.0)
             + rng.normal(0.0, p["sd_y"], size=n)
         )
         out[fac] = dict(x1=x1, x2=x2, x3=x3, a=a, w=w, z=z, y=y)
@@ -576,22 +581,22 @@ def s3_simulate(rng: np.random.Generator) -> dict:
         A = np.zeros((n, 4), dtype=int)
         for t in range(4):
             if t == 0:
-                L[:, t] = 40.0 + 6.0 * c0 + p["gamma_u_l"] * u + rng.normal(0.0, p["sd_l"], size=n)
-                prob = _sigmoid(-0.20 + 0.020 * (L[:, t] - 40.0) + 0.15 * c0)
+                L[:, t] = 40.0 + 5.0 * c0 + p["gamma_u_l"] * u + rng.normal(0.0, p["sd_l"], size=n)
+                prob = _sigmoid(-0.18 + 0.024 * (L[:, t] - 40.0) + 0.14 * c0)
             else:
                 L[:, t] = (
-                    40.0 + 4.0 * c0 + p["gamma_u_l"] * u
+                    40.0 + 3.5 * c0 + p["gamma_u_l"] * u
                     + p["alpha_a_l"] * A[:, t - 1]
                     + 0.12 * (L[:, t - 1] - 40.0)
                     + rng.normal(0.0, p["sd_l"], size=n)
                 )
-                prob = _sigmoid(0.02 + 0.020 * (L[:, t] - 40.0) + 0.15 * A[:, t - 1])
+                prob = _sigmoid(0.04 + 0.026 * (L[:, t] - 40.0) + 0.16 * A[:, t - 1])
             A[:, t] = (rng.uniform(0.0, 1.0, size=n) < prob).astype(int)
 
         # Final breakthrough escape fraction Y (%) with delta = 0 (ZERO direct causal effect of L_t on Y!)
         y = np.clip(
-            p["mu0"] - p["psi"] * np.sum(A, axis=1) + p["phi_u_y"] * u + 4.0 * c0 + rng.normal(0.0, p["sd_y"], size=n),
-            3.0, 97.0,
+            p["mu0"] - p["psi"] * np.sum(A, axis=1) + p["phi_u_y"] * u + 2.5 * c0 + rng.normal(0.0, p["sd_y"], size=n),
+            1.0, 99.5,
         )
         out[fac] = dict(c0=c0, L=L, A=A, y=y)
     return out

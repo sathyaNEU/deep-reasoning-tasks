@@ -12,7 +12,7 @@
   "shape": "06",
   "decision_type": "schedule_or_sequence",
   "answer_unit": "rate_or_share",
-  "answer": "Set 2027 statutory facility throughput curtailment caps under Compliance Order MMB-2027-11 at Burrinjuck Reach 30% Cap (break-even 24.00%), Wagga Alluvium 20% Cap (16.40%), Lachlan Bend 40% Cap (36.99%), Ovens Terrace 20% Cap (14.89%), and Goulburn Weir 30% Cap (23.52%).",
+  "answer": "Set 2027 statutory facility throughput curtailment caps under Compliance Order MMB-2027-11 at Burrinjuck Reach 30% Cap (break-even 25.66%), Wagga Alluvium 20% Cap (15.37%), Lachlan Bend 40% Cap (35.50%), Ovens Terrace 20% Cap (13.64%), and Goulburn Weir 30% Cap (25.13%).",
   "answer_source": "generator/core.py (CORE PASS level 5, 5/5 seeds invariant; minimum discrete notch c*_i in {0%, 10%, 20%, 30%, 40%, 50%, Full Suspension} satisfying L_net_i(c_i) = (r_res_i / 100) * (D_amb_i + (1 - c_i / 100) * F_0_i) <= L_cap_i)",
   "gap": [
     "time",
@@ -34,14 +34,14 @@
   "validated_decoy": false,
   "context_artifact": "operations_log",
   "stump_class": "analytical",
-  "analyst_test": "A careful data scientist who harmonizes units, timestamps, and QA flags across all eleven basin files still includes downstream conductivity and optical absorbance sondes that win both 5-fold CV and Leave-One-Station-Out GroupKFold CV on healthy reference catchments (erasing 58% of diffuse excess load), fits high-R-squared direct OLS/HistGBT regressions controlling for upgradient silica and day-ahead dispatch (or naive 2SLS using dispatch as an instrument, violating exclusion and overstating load by +200%), and conditions on intermediate weekly surge telemetry in R-squared 0.95 regressions or HistGBT models (inflating residual escape from 51% to 66% via collider bias), assigning 0% Cap across all five facilities and scoring 10/100.",
+  "analyst_test": "A careful data scientist who harmonizes units, timestamps, and QA flags across all twelve basin files still includes downstream conductivity and optical absorbance sondes that win both 5-fold CV and Leave-One-Station-Out GroupKFold CV on healthy reference catchments (erasing 60% of diffuse excess load), fits high-R-squared direct OLS/HistGBT regressions controlling for dissolved silica and regional NEM dispatch (or naive 2SLS using dispatch as an instrument, violating exclusion and overstating load by +295%), and conditions on intermediate weekly surge telemetry in R-squared 0.96 regressions or HistGBT models (inflating residual escape from 50% to 62% via collider bias), assigning 0% Cap across all five facilities and scoring 10/100.",
   "domain_test": "Only invariant causal baseline feature pruning verified by cross-station residual invariance ANOVA and daily lead-lag Granger asymmetry, proximal double negative-control outcome/treatment bridging verified by dispatch-residual orthogonality, and Robins sequential g-formula / stabilized IPTW MSM / SNMM g-estimation under dynamic surge-mitigation feedback break the three CV-winning statistical illusions; replacing river-basin solute telemetry, stagnation-confounded facility seepage, and episodic multi-week mitigation archives with generic business series breaks the domain-specific causal structure.",
   "layer2_family": "estimand_identification",
   "layer2_pattern": "own:icp_anticausal_proximal_bridge_robins_gformula",
   "layer1": [
-    "mg/L-to-ug/L trace solute conversion, AEST/AEDT-to-UTC timestamp alignment, and SENSOR_DRIFT QA flag removal on daily catchment telemetry",
-    "lbs-to-kg perimeter load conversion and MAINT_BYPASS shift exclusion on 12-hour operational and perimeter seepage archives",
-    "decimal-fraction-to-percent escape normalization and SENSOR_FAULT episode exclusion in the multi-stage surge mitigation SQLite database",
+    "mg/L-to-ug/L trace solute conversion, exact first-Sunday NSW/VIC AEST/AEDT-to-UTC timestamp alignment, and SENSOR_DRIFT QA flag removal on daily catchment telemetry",
+    "lbs-to-kg perimeter load conversion, natural (facility_code, utc_timestamp) multi-archive joins, and MAINT_BYPASS shift exclusion on 12-hour operational and perimeter seepage archives",
+    "decimal-fraction-to-percent escape normalization and SENSOR_FAULT episode exclusion in the multi-stage non-overlapping sub-cell surge mitigation SQLite database",
     "domain-native unlabelled non-CSV distractors (basin_irrigation_allocations_2026.xlsx and river_lock_maintenance_log_2026.txt)"
   ],
   "stakeholder_role": "Chief Basin Compliance Commissioner",
@@ -49,7 +49,7 @@
   "scoring_unit": "take-rate on flow",
   "spine": {
     "file": "reference_catchment_daily_telemetry_2021_2026.csv",
-    "rows": 26680,
+    "rows": 26692,
     "entity": "one row is one daily hydrological, water-quality, and downstream sonde monitoring observation across twelve unimpacted Murray-Murrumbidgee reference catchments",
     "grain": "station_id x obs_date_utc",
     "source": "synthetic"

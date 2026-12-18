@@ -3,53 +3,53 @@
   "results": [
     {
       "id": "R1",
-      "name": "Conformed primary archives",
+      "name": "Conformed primary basin archives",
       "graded_as": "Reflex (ungraded)",
-      "figure": "conformed_wash_dropped",
+      "figure": "conformed_drift_dropped",
       "depends": [],
-      "golden": 245,
+      "golden": 430,
       "passes": {
         "quick": 0,
-        "careful": 245,
-        "thorough": 245
+        "careful": 430,
+        "thorough": 430
       }
     },
     {
       "id": "R2",
-      "name": "Cahn-Fullman 3D macro-cavity volume fractions",
+      "name": "ICP-pruned diffuse ambient excess loads D_amb_i",
       "graded_as": "Step 1 result",
       "step": "Step1",
-      "figure": "step1_vc_pct",
+      "figure": "step1_d_amb_t_yr",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Kluane Crossing": 4.95,
-        "Liard Bench": 4.31,
-        "Nahanni Ridge": 4.91,
-        "Cassiar Shelf": 4.29,
-        "Atlin Basin": 4.33
+        "Burrinjuck Reach": 10.6379,
+        "Wagga Alluvium": 8.6004,
+        "Lachlan Bend": 8.6605,
+        "Ovens Terrace": 7.4166,
+        "Goulburn Weir": 8.2153
       },
       "bands": {
-        "Kluane Crossing": [
-          4.75,
-          5.24
+        "Burrinjuck Reach": [
+          10.31,
+          10.98
         ],
-        "Liard Bench": [
-          4.14,
-          4.48
+        "Wagga Alluvium": [
+          8.34,
+          8.88
         ],
-        "Nahanni Ridge": [
-          4.71,
-          5.18
+        "Lachlan Bend": [
+          8.4,
+          8.94
         ],
-        "Cassiar Shelf": [
-          4.07,
-          4.46
+        "Ovens Terrace": [
+          7.19,
+          7.83
         ],
-        "Atlin Basin": [
-          4.14,
-          4.51
+        "Goulburn Weir": [
+          7.96,
+          8.58
         ]
       },
       "precedent": [
@@ -59,228 +59,226 @@
       ],
       "passes": {
         "quick": {
-          "Kluane Crossing": 1.77,
-          "Liard Bench": 2.33,
-          "Nahanni Ridge": 2.8,
-          "Cassiar Shelf": 2.33,
-          "Atlin Basin": 2.42
+          "Burrinjuck Reach": 14.3446,
+          "Wagga Alluvium": 11.6187,
+          "Lachlan Bend": 10.9542,
+          "Ovens Terrace": 10.6486,
+          "Goulburn Weir": 11.4886
         },
         "careful": {
-          "Kluane Crossing": 2.65,
-          "Liard Bench": 3.49,
-          "Nahanni Ridge": 4.2,
-          "Cassiar Shelf": 3.5,
-          "Atlin Basin": 3.62
+          "Burrinjuck Reach": 3.8578,
+          "Wagga Alluvium": 3.9277,
+          "Lachlan Bend": 3.0212,
+          "Ovens Terrace": 3.3698,
+          "Goulburn Weir": 3.033
         },
         "thorough": {
-          "Kluane Crossing": 4.95,
-          "Liard Bench": 4.31,
-          "Nahanni Ridge": 4.91,
-          "Cassiar Shelf": 4.29,
-          "Atlin Basin": 4.33
+          "Burrinjuck Reach": 10.6379,
+          "Wagga Alluvium": 8.6004,
+          "Lachlan Bend": 8.6605,
+          "Ovens Terrace": 7.4166,
+          "Goulburn Weir": 8.2153
         }
       }
     },
     {
       "id": "R3",
-      "name": "Continuous-time OU 90-day uplift blowout probabilities",
+      "name": "Proximal-bridge operational fugitive loads F_0_i",
       "graded_as": "Step 2 result",
       "step": "Step2",
-      "figure": "step2_pu_pct",
+      "figure": "step2_f0_t_yr",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Kluane Crossing": 60.97,
-        "Liard Bench": 43.88,
-        "Nahanni Ridge": 37.59,
-        "Cassiar Shelf": 47.08,
-        "Atlin Basin": 48.71
+        "Burrinjuck Reach": 18.9821,
+        "Wagga Alluvium": 16.8239,
+        "Lachlan Bend": 20.4149,
+        "Ovens Terrace": 18.8092,
+        "Goulburn Weir": 17.3029
       },
       "bands": {
-        "Kluane Crossing": [
-          58.53,
-          63.41
+        "Burrinjuck Reach": [
+          18.41,
+          19.56
         ],
-        "Liard Bench": [
-          42.12,
-          45.63
+        "Wagga Alluvium": [
+          16.31,
+          17.33
         ],
-        "Nahanni Ridge": [
-          36.08,
-          39.09
+        "Lachlan Bend": [
+          19.8,
+          21.03
         ],
-        "Cassiar Shelf": [
-          45.19,
-          48.96
+        "Ovens Terrace": [
+          18.24,
+          19.38
         ],
-        "Atlin Basin": [
-          46.76,
-          51.19
+        "Goulburn Weir": [
+          16.78,
+          17.83
         ]
       },
       "precedent": [
-        "L07",
-        "L08",
-        "N04"
+        "L05",
+        "N03"
       ],
       "passes": {
         "quick": {
-          "Kluane Crossing": 0.0,
-          "Liard Bench": 8.33,
-          "Nahanni Ridge": 12.5,
-          "Cassiar Shelf": 41.67,
-          "Atlin Basin": 25.0
+          "Burrinjuck Reach": 11.5247,
+          "Wagga Alluvium": 9.7885,
+          "Lachlan Bend": 12.2597,
+          "Ovens Terrace": 10.8124,
+          "Goulburn Weir": 10.0127
         },
         "careful": {
-          "Kluane Crossing": 6.4,
-          "Liard Bench": 7.15,
-          "Nahanni Ridge": 9.11,
-          "Cassiar Shelf": 33.38,
-          "Atlin Basin": 22.28
+          "Burrinjuck Reach": 11.1548,
+          "Wagga Alluvium": 9.3031,
+          "Lachlan Bend": 11.9136,
+          "Ovens Terrace": 10.4311,
+          "Goulburn Weir": 9.3677
         },
         "thorough": {
-          "Kluane Crossing": 60.97,
-          "Liard Bench": 43.88,
-          "Nahanni Ridge": 37.59,
-          "Cassiar Shelf": 47.08,
-          "Atlin Basin": 48.71
+          "Burrinjuck Reach": 18.9821,
+          "Wagga Alluvium": 16.8239,
+          "Lachlan Bend": 20.4149,
+          "Ovens Terrace": 18.8092,
+          "Goulburn Weir": 17.3029
         }
       }
     },
     {
       "id": "R4",
-      "name": "BBP-debiased coherent microseismic swarm energies",
+      "name": "Robins g-identified surge residual escape r_res_i",
       "graded_as": "Step 3 result",
       "step": "Step3",
-      "figure": "step3_ecoh_mm2_s2",
+      "figure": "step3_r_res_pct",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Kluane Crossing": 3.03,
-        "Liard Bench": 3.2,
-        "Nahanni Ridge": 3.09,
-        "Cassiar Shelf": 3.02,
-        "Atlin Basin": 3.37
+        "Burrinjuck Reach": 50.9125,
+        "Wagga Alluvium": 49.5671,
+        "Lachlan Bend": 50.9411,
+        "Ovens Terrace": 48.9857,
+        "Goulburn Weir": 50.1655
       },
       "bands": {
-        "Kluane Crossing": [
-          2.91,
-          3.15
+        "Burrinjuck Reach": [
+          49.38,
+          52.44
         ],
-        "Liard Bench": [
-          3.07,
-          3.32
+        "Wagga Alluvium": [
+          47.99,
+          51.06
         ],
-        "Nahanni Ridge": [
-          2.97,
-          3.21
+        "Lachlan Bend": [
+          49.41,
+          52.47
         ],
-        "Cassiar Shelf": [
-          2.9,
-          3.14
+        "Ovens Terrace": [
+          47.51,
+          50.46
         ],
-        "Atlin Basin": [
-          3.0,
-          3.76
+        "Goulburn Weir": [
+          48.66,
+          51.68
         ]
       },
       "precedent": [
-        "L09",
-        "L10",
-        "N05"
+        "L07",
+        "N04"
       ],
       "passes": {
         "quick": {
-          "Kluane Crossing": 0.44,
-          "Liard Bench": 0.25,
-          "Nahanni Ridge": 0.27,
-          "Cassiar Shelf": 0.35,
-          "Atlin Basin": 0.86
+          "Burrinjuck Reach": 63.3951,
+          "Wagga Alluvium": 63.1411,
+          "Lachlan Bend": 64.2403,
+          "Ovens Terrace": 60.4123,
+          "Goulburn Weir": 65.346
         },
         "careful": {
-          "Kluane Crossing": 4.27,
-          "Liard Bench": 3.46,
-          "Nahanni Ridge": 3.51,
-          "Cassiar Shelf": 3.84,
-          "Atlin Basin": 7.41
+          "Burrinjuck Reach": 61.2069,
+          "Wagga Alluvium": 59.4485,
+          "Lachlan Bend": 60.4223,
+          "Ovens Terrace": 58.4955,
+          "Goulburn Weir": 59.8259
         },
         "thorough": {
-          "Kluane Crossing": 3.03,
-          "Liard Bench": 3.2,
-          "Nahanni Ridge": 3.09,
-          "Cassiar Shelf": 3.02,
-          "Atlin Basin": 3.37
+          "Burrinjuck Reach": 50.9125,
+          "Wagga Alluvium": 49.5671,
+          "Lachlan Bend": 50.9411,
+          "Ovens Terrace": 48.9857,
+          "Goulburn Weir": 50.1655
         }
       }
     },
     {
       "id": "R5",
-      "name": "Single-rig 2027 stabilization assignment call",
+      "name": "Statutory 2027 five-facility curtailment schedule",
       "graded_as": "Recommendation",
-      "figure": "winner",
+      "figure": "schedule_compact",
       "depends": [
         "R2",
         "R3",
         "R4"
       ],
-      "golden": "Kluane Crossing",
+      "golden": "30%/20%/40%/20%/30%",
       "precedent": [
         "L11",
         "L12",
         "N06"
       ],
       "passes": {
-        "quick": "Atlin Basin",
-        "careful": "Atlin Basin",
-        "thorough": "Kluane Crossing"
+        "quick": "Full Suspension/40%/50%/30%/Full Suspension",
+        "careful": "0%/0%/0%/0%/0%",
+        "thorough": "30%/20%/40%/20%/30%"
       }
     }
   ],
   "hints": [
     {
-      "sentence": "Borehole linear cavity intercepts are 1D random chords through 3D spherical voids, so truncating intercept lengths at 4.0 m omits off-center glancing chords from larger cavities.",
+      "sentence": "Downstream specific conductance and optical absorbance react causally to dissolved solute concentration, so full-feature predictive models absorb diffuse corridor excess.",
       "rescues": []
     },
     {
-      "sentence": "Foundation uplift pore pressure fluctuates continuously as a rough Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls, causing discrete-poll GEV and AR(1) models to miss inter-tick threshold breaches.",
+      "sentence": "Unmeasured regional stagnation confounds throughput and perimeter seepage while dissolved silica and regional NEM dispatch act as noisy dual proxies rather than a direct control or valid instrument.",
       "rescues": []
     },
     {
-      "sentence": "In high-dimensional 120-channel microseismic swarm frames with aspect ratio p/n near 1 to 2, sample PCA top eigenvalues suffer Marchenko-Pastur BBP inflation while out-of-sample CV suffers eigenvector de-alignment.",
+      "sentence": "Weekly surge telemetry is jointly driven by prior mitigation and unobserved episode severity, so conditioning on intermediate telemetry induces collider bias.",
       "rescues": []
     }
   ],
   "routes": [
     {
-      "name": "Golden (Cahn-Fullman + Continuous OU PDE + BBP Debiasing)",
-      "answer": "Kluane Crossing",
+      "name": "Golden (Hydrological Baseline + Proximal 2SLS + Bang-Robins ICE)",
+      "answer": "30%/20%/40%/20%/30%",
       "golden": true
     },
     {
-      "name": "Direct (Truncated Delesse + Empirical 90d Blocks + Naive PCA)",
-      "answer": "Atlin Basin"
+      "name": "Direct Unadjusted (Raw Diff + OLS no W + Unadj A=1)",
+      "answer": "Full Suspension/40%/50%/30%/Full Suspension"
     },
     {
-      "name": "Reflex (Truncated Delesse + Discrete 12h AR(1) MC + Naive PCA)",
-      "answer": "Atlin Basin"
+      "name": "Reflex Standard OLS (OLS_all + OLS_WZ + Reg_cond_L)",
+      "answer": "0%/0%/0%/0%/0%"
     },
     {
-      "name": "GEV Maxima + Truncated Delesse + Naive PCA",
-      "answer": "Atlin Basin"
+      "name": "Rigorous Frontier ML (HistGBT on all cleaned columns)",
+      "answer": "0%/0%/0%/0%/0%"
     },
     {
-      "name": "Out-of-Sample CV-PCA + Discrete 12h AR(1) + Truncated Delesse",
-      "answer": "Cassiar Shelf"
+      "name": "Step 1 One-Fact Shortcut (drop Z1 only)",
+      "answer": "10%/0%/20%/0%/10%"
     },
     {
-      "name": "Ledoit-Wolf Shrinkage + Discrete 12h AR(1) + Truncated Delesse",
-      "answer": "Cassiar Shelf"
+      "name": "Step 2 One-Fact Shortcut (Naive 2SLS Z->A)",
+      "answer": "Full Suspension/Full Suspension/Full Suspension/Full Suspension/Full Suspension"
     },
     {
-      "name": "Pooled PCA + 6h Substep + Truncated Delesse",
-      "answer": "Atlin Basin"
+      "name": "Step 3 One-Fact Shortcut (Baseline-only IPW)",
+      "answer": "40%/30%/50%/30%/40%"
     }
   ],
   "weights": {
@@ -304,146 +302,146 @@
   },
   "forcing": {
     "kind": "categorical",
-    "golden_answer": "Kluane Crossing",
+    "golden_answer": "30%/20%/40%/20%/30%",
     "golden_family": [
       {
         "name": "V01_golden_base",
-        "answer": "Kluane Crossing"
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V02_s1_scott_kde",
-        "answer": "Kluane Crossing"
+        "name": "V02_s1_ridge",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V03_s1_tight_kde",
-        "answer": "Kluane Crossing"
+        "name": "V03_s1_huber",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V04_s1_wide_kde",
-        "answer": "Kluane Crossing"
+        "name": "V04_s1_gam_spline",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V05_s1_local_poly",
-        "answer": "Kluane Crossing"
+        "name": "V05_s1_hgb_causal",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V06_s1_hist_cf",
-        "answer": "Kluane Crossing"
+        "name": "V06_s1_recent_3yr",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V07_s1_lognorm_mle",
-        "answer": "Kluane Crossing"
+        "name": "V07_s2_prox_gmm",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V08_s1_weibull_mle",
-        "answer": "Kluane Crossing"
+        "name": "V08_s2_treat_bridge",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V09_s2_fine_pde",
-        "answer": "Kluane Crossing"
+        "name": "V09_s2_dr_aipw",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V10_s2_ols_ar1",
-        "answer": "Kluane Crossing"
+        "name": "V10_s2_spline_p2sls",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V11_s2_yw_ar1",
-        "answer": "Kluane Crossing"
+        "name": "V11_s3_ice_quad",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V12_s2_joint_burst",
-        "answer": "Kluane Crossing"
+        "name": "V12_s3_iptw_msm",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V13_s2_expm_gen",
-        "answer": "Kluane Crossing"
+        "name": "V13_s3_dr_aipw",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V14_s2_bb_mc",
-        "answer": "Kluane Crossing"
+        "name": "V14_s3_snmm_g",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V15_s3_stieltjes",
-        "answer": "Kluane Crossing"
+        "name": "V15_combo_alt_a",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "name": "V16_s3_frobenius_u",
-        "answer": "Kluane Crossing"
-      },
-      {
-        "name": "V17_s3_split_cross",
-        "answer": "Kluane Crossing"
-      },
-      {
-        "name": "V18_s3_bbp_trim",
-        "answer": "Kluane Crossing"
-      },
-      {
-        "name": "V19_all_alt_combo",
-        "answer": "Kluane Crossing"
+        "name": "V16_combo_alt_b",
+        "answer": "30%/20%/40%/20%/30%"
       }
     ],
     "shortcuts": [
       {
         "name": "Direct",
-        "answer": "Atlin Basin"
+        "answer": "Full Suspension/40%/50%/30%/Full Suspension"
       },
       {
-        "name": "Reflex",
-        "answer": "Atlin Basin"
+        "name": "Reflex_OLS",
+        "answer": "0%/0%/0%/0%/0%"
       },
       {
-        "name": "CV-PCA",
-        "answer": "Cassiar Shelf"
+        "name": "Rigorous_HistGBT",
+        "answer": "0%/0%/0%/0%/0%"
       },
       {
-        "name": "Ledoit-Wolf",
-        "answer": "Cassiar Shelf"
+        "name": "Naive_2SLS",
+        "answer": "Full Suspension/Full Suspension/Full Suspension/Full Suspension/Full Suspension"
+      },
+      {
+        "name": "Base_IPW",
+        "answer": "40%/30%/50%/30%/40%"
       }
     ],
     "perturbations": [
       {
-        "input": "Step 1 Kluane -5%",
-        "answer": "Kluane Crossing"
+        "input": "Step 1 D_amb -2%",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "input": "Step 2 Kluane -5%",
-        "answer": "Kluane Crossing"
+        "input": "Step 1 D_amb +2%",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "input": "Step 3 Atlin +5%",
-        "answer": "Kluane Crossing"
+        "input": "Step 2 F_0 -2%",
+        "answer": "30%/20%/40%/20%/30%"
       },
       {
-        "input": "Step 2 Atlin +5%",
-        "answer": "Kluane Crossing"
+        "input": "Step 2 F_0 +2%",
+        "answer": "30%/20%/40%/20%/30%"
+      },
+      {
+        "input": "Step 3 r_res -1.5%",
+        "answer": "30%/20%/40%/20%/30%"
+      },
+      {
+        "input": "Step 3 r_res +1.5%",
+        "answer": "30%/20%/40%/20%/30%"
       }
     ]
   },
   "factorial": {
-    "golden_answer": "Kluane Crossing",
+    "golden_answer": "30%/20%/40%/20%/30%",
     "reflex_route": {
-      "answer": "Atlin Basin"
+      "answer": "0%/0%/0%/0%/0%"
     },
     "judgments": [
       {
         "id": "S1",
         "kind": "stump",
         "step": "Step1",
-        "name": "Cahn-Fullman 1D-chord-to-3D-cavity stereological volume inversion",
+        "name": "Invariant causal baseline feature pruning against reactive downstream sondes",
         "precedent": [
           "L03",
           "L04",
           "N02"
         ],
         "dropped": {
-          "answer": "Atlin Basin",
+          "answer": "0%/0%/10%/0%/0%",
           "results_moved": [
             "R2"
           ]
         },
         "alone": {
-          "answer": "Atlin Basin",
+          "answer": "20%/0%/20%/0%/0%",
           "results_rescued": [
             "R2"
           ]
@@ -453,20 +451,19 @@
         "id": "S2",
         "kind": "stump",
         "step": "Step2",
-        "name": "Continuous-time OU first-passage inter-tick exceedance PDE",
+        "name": "Proximal double negative-control outcome bridge under unmeasured stagnation",
         "precedent": [
-          "L07",
-          "L08",
-          "N04"
+          "L05",
+          "N03"
         ],
         "dropped": {
-          "answer": "Cassiar Shelf",
+          "answer": "0%/0%/0%/0%/0%",
           "results_moved": [
             "R3"
           ]
         },
         "alone": {
-          "answer": "Atlin Basin",
+          "answer": "20%/20%/30%/20%/20%",
           "results_rescued": [
             "R3"
           ]
@@ -476,20 +473,19 @@
         "id": "S3",
         "kind": "stump",
         "step": "Step3",
-        "name": "Random-matrix BBP spiked-covariance spectral debiasing",
+        "name": "Robins sequential g-identification under collider-mediated episodic surge feedback",
         "precedent": [
-          "L09",
-          "L10",
-          "N05"
+          "L07",
+          "N04"
         ],
         "dropped": {
-          "answer": "Atlin Basin",
+          "answer": "50%/40%/Full Suspension/40%/50%",
           "results_moved": [
             "R4"
           ]
         },
         "alone": {
-          "answer": "Cassiar Shelf",
+          "answer": "0%/0%/0%/0%/0%",
           "results_rescued": [
             "R4"
           ]

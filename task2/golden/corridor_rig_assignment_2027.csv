@@ -1,6 +1,0 @@
-priority_rank,facility_code,facility_name,rig_assignment,v_c_macro_void_pct,p_u_blowout_90d_pct,e_coh_swarm_mm2_s2,collapse_risk_index,governing_recommendation
-1,NCG-YK-01,Kluane Crossing,ASSIGN_RIG,4.95,60.97,3.03,1.525,"Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance."
-2,NCG-BC-05,Atlin Basin,SURVEILLANCE,4.33,48.71,3.37,1.186,"Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance."
-3,NCG-BC-04,Cassiar Shelf,SURVEILLANCE,4.29,47.08,3.02,1.015,"Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance."
-4,NCG-BC-02,Liard Bench,SURVEILLANCE,4.31,43.88,3.20,1.007,"Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance."
-5,NCG-NT-03,Nahanni Ridge,SURVEILLANCE,4.91,37.59,3.09,0.949,"Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance."

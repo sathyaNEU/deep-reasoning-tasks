@@ -1,72 +1,88 @@
-## Tags
-Domain: Physical & Environmental Sciences (Environmental Monitoring & Exceedance)
-Analysis type: Anomaly Detection & Diagnostics
-Standard: NCG-2027-08 (Northern Cordillera Geohazard Directorate)
+# Task 2 Submission Blocks (Architecture 6, Order MMB-2027-11)
 
 ## Final Recommendation
-Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance. Kluane Crossing records a 3D critical macro-cavity volume fraction of 4.95%, a 90-day spring melt-season uplift blowout probability of 60.97%, and a coherent microseismic swarm energy of 3.03 (mm/s)^2. By comparison, the four surveillance facilities post lower 3D macro-cavity fractions (4.29% to 4.91%) and lower 90-day continuous uplift blowout probabilities (37.59% to 48.71%).
+
+Adopt statutory 2027 throughput curtailment caps: Burrinjuck Reach 30% Cap, Wagga Alluvium 20% Cap, Lachlan Bend 40% Cap, Ovens Terrace 20% Cap, Goulburn Weir 30% Cap. Reject the 0% Cap (no-curtailment) determination produced by standard predictive regression and gradient-boosted tree workflows, as well as the over-curtailed 50% Cap / Full Suspension schedule produced by unadjusted raw averages or naive instrumental-variable regressions.
+
+The governing schedule is supported by three independent facility-level compliance diagnostics across all five audited Murray-Murrumbidgee facilities:
+
+- **Diffuse ambient excess load (`D_amb_i`, t/yr):** Burrinjuck Reach 10.6379, Wagga Alluvium 8.6004, Lachlan Bend 8.6605, Ovens Terrace 7.4166, and Goulburn Weir 8.2153 t/yr.
+- **Unmitigated operational fugitive load (`F_0_i`, t/yr):** Burrinjuck Reach 18.9821, Wagga Alluvium 16.8239, Lachlan Bend 20.4149, Ovens Terrace 18.8092, and Goulburn Weir 17.3029 t/yr.
+- **Continuous surge-mitigation residual escape (`r_res_i`, %):** Burrinjuck Reach 50.9125%, Wagga Alluvium 49.5671%, Lachlan Bend 50.9411%, Ovens Terrace 48.9857%, and Goulburn Weir 50.1655%.
+
+Under the primary causal estimates, every facility sits between 3.64 and 4.87 percentage points inside its assigned 10-point statutory curtailment notch, and the identical five-facility curtailment schedule holds across regularized, spline, gradient-boosted, GMM, treatment-bridge, doubly-robust, stabilized IPTW, and g-estimation alternatives (minimum single-step alternative notch margin 1.85 percentage points).
+
+## How is each model stumped?
+
+(Pending Platform Run 1 triage; to be completed from verbatim Response 1 text at Stage 6.)
 
 ## Supplementary Questions
 
-### corridor_rig_assignment_2027.csv
-Five-row machine-readable rig-dispatch schedule sorted by 2027 priority rank with facility code, rig assignment (ASSIGN_RIG or SURVEILLANCE), all three physical hazard diagnostics, and the governing rig-assignment call on every row.
+1. **What is each audited corridor facility's 2026 diffuse ambient excess load (`D_amb_i`, t/yr) above the natural hydrological background, and why do downstream conductivity and optical absorbance readings distort standard predictive models?**
+   - Burrinjuck Reach: **10.6379 t/yr** (honest band [10.31, 10.98])
+   - Wagga Alluvium: **8.6004 t/yr** (honest band [8.34, 8.88])
+   - Lachlan Bend: **8.6605 t/yr** (honest band [8.40, 8.94])
+   - Ovens Terrace: **7.4166 t/yr** (honest band [7.19, 7.83])
+   - Goulburn Weir: **8.2153 t/yr** (honest band [7.96, 8.58])
+   - Although including downstream specific conductance and optical A254 absorbance reduces 5-fold shuffled CV RMSE (`random_state=42`) from 2.799 to 2.069 ug/L and Leave-One-Station-Out GroupKFold RMSE from 2.798 to 2.111 ug/L, cross-station residual invariance fails catastrophically (`F = 395.8, p < 1e-300` vs. `F = 0.78, p = 0.658` for the natural hydrological subset) and daily lead-lag regressions show solute concentration driving next-day sonde readings (`t = +39.1` and `+44.5`) with zero reverse lag (`t = +0.22` and `-0.15`).
 
-1. Critical 3D macro-cavity volume fraction V_c (cavities with spherical-equivalent diameter exceeding 4.0 m, % of rockmass) across all five northern corridor facilities:
-a. Kluane Crossing: 4.95% (band 4.75% to 5.24%).
-b. Nahanni Ridge: 4.91% (band 4.71% to 5.18%).
-c. Atlin Basin: 4.33% (band 4.14% to 4.51%).
-d. Liard Bench: 4.31% (band 4.14% to 4.48%).
-e. Cassiar Shelf: 4.29% (band 4.07% to 4.46%).
+2. **What is each facility's annual unmitigated operational fugitive load (`F_0_i`, t/yr) isolated from concurrent regional meteorological and ambient environmental conditions?**
+   - Burrinjuck Reach: **18.9821 t/yr** (honest band [18.41, 19.56])
+   - Wagga Alluvium: **16.8239 t/yr** (honest band [16.31, 17.33])
+   - Lachlan Bend: **20.4149 t/yr** (honest band [19.80, 21.03])
+   - Ovens Terrace: **18.8092 t/yr** (honest band [18.24, 19.38])
+   - Goulburn Weir: **17.3029 t/yr** (honest band [16.78, 17.83])
+   - Dissolved silica (`W`) is a noisy outcome proxy for regional stagnation `U`, while regional NEM dispatch (`Z`) is correlated with `U` (`t(Z -> W | A, X) = +50.4`, first-stage `F = 2542` at Burrinjuck Reach), ruling out both direct proxy regression and naive IV on `A`. Proximal outcome bridging restores dispatch-residual orthogonality (`|t| < 0.05` vs. conditional `|t(Z | A, X, W)| > 40` and residual-projection `|t| > 26` direct).
 
-2. 90-day spring melt-season foundation uplift blowout probability P_u (%) across all five facilities:
-a. Kluane Crossing: 60.97% (band 58.53% to 63.41%).
-b. Atlin Basin: 48.71% (band 46.76% to 51.19%).
-c. Cassiar Shelf: 47.08% (band 45.19% to 48.96%).
-d. Liard Bench: 43.88% (band 42.12% to 45.63%).
-e. Nahanni Ridge: 37.59% (band 36.08% to 39.09%).
-
-3. Mean per-episode coherent 120-channel microseismic swarm energy E_coh ((mm/s)^2) across all five facilities:
-a. Atlin Basin: 3.37 (mm/s)^2 (band 3.00 to 3.76).
-b. Liard Bench: 3.20 (mm/s)^2 (band 3.07 to 3.32).
-c. Nahanni Ridge: 3.09 (mm/s)^2 (band 2.97 to 3.21).
-d. Kluane Crossing: 3.03 (mm/s)^2 (band 2.91 to 3.15).
-e. Cassiar Shelf: 3.02 (mm/s)^2 (band 2.90 to 3.14).
-
-### corridor_geohazard_audit_2027.xlsx
-Six-sheet engineering audit workbook opening on Rig Assignment with the governing call, priority bar chart, three physical diagnostic tabs, statutory index reconciliation, and data QA notes matching the CSV exactly.
+3. **What is each facility's expected post-episode residual breakthrough escape fraction (`r_res_i`, %) under continuous four-week surge mitigation?**
+   - Burrinjuck Reach: **50.9125%** (honest band [49.38, 52.44])
+   - Wagga Alluvium: **49.5671%** (honest band [47.99, 51.06])
+   - Lachlan Bend: **50.9411%** (honest band [49.41, 52.47])
+   - Ovens Terrace: **48.9857%** (honest band [47.51, 50.46])
+   - Goulburn Weir: **50.1655%** (honest band [48.66, 51.68])
+   - Prior mitigation strongly depresses subsequent weekly surge indices (`t(A_1 -> L_2) = -104.4` at Burrinjuck Reach) while unobserved episode severity drives both weekly surge indices and final escape, causing `L_t`-conditioned regressions (`R^2 = 0.959`) to suffer severe collider attenuation on early-week mitigation (`b_A1 = -0.19` vs. week-4 `b_A4 = -6.98`).
 
 ## Step-by-Step
 
-### Independent step 1: 3D critical macro-cavity volume fraction by facility (%)
-1. Harmonized `borehole_karst_intercepts_2021_2026.csv` (14578 total rows) by converting imperial ft intervals at Liard Bench and Cassiar Shelf at 0.3048 m per ft, excluding 245 DRILL_WASH rows per Standard NCG-2027-08 Section 2, and summing exact unique borehole lengths from `Borehole_Collar_Register` in `microgravity_porosity_surveys.xlsx`.
-2. Checked 3D cavity geometry and bulk porosity: comparing 0 deg vertical against 40 deg inclined borehole intercept distributions gives two-sample KS p-values of at least 0.31 across all five facilities (confirming isotropic 3D spherical cavities rather than flat horizontal seams), and total linear borehole void fraction matches `Porosity_Surveys` microgravity bulk porosity at every site (e.g., Kluane Crossing 6.500% vs 6.514%).
-3. Evaluated standard truncated Delesse summation `sum(ell > 4.0 m) / L_total`: this files Kluane Crossing at 2.65% vs Nahanni Ridge at 4.20%, omitting all off-center glancing chords with length <= 4.0 m that pierce 3D cavities with true diameter exceeding 4.0 m.
-4. Applied the exact nonparametric Cahn-Fullman stereological volume identity V_V(D > D_c) = int_{D_c}^inf ell n_L(ell) d_ell + (1/3) D_c^2 n_L(D_c) with D_c = 4.0 m and Silverman Gaussian KDE (1.06 * s * n^(-1/5) / scipy silverman rule) for the linear chord density n_L(4.0), cross-checked against local quadratic density estimation, symmetric 0.20 m histogram density, and 2-component LogNormal and Weibull chord-kernel MLE.
-5. Result: Critical 3D macro-cavity volume fractions V_c are Kluane Crossing 4.95% (band 4.75% to 5.24%), Atlin Basin 4.33% (band 4.14% to 4.51%), Cassiar Shelf 4.29% (band 4.07% to 4.46%), Liard Bench 4.31% (band 4.14% to 4.48%), Nahanni Ridge 4.91% (band 4.71% to 5.18%).
+### Data Conformation (Prerequisite)
+1. Read `mmbeic_compliance_order_2027.pdf`, `basin_facility_register.tsv`, `monitoring_logger_config_2026.json`, and `basin_monitoring_station_metadata.xml`; exclude the two non-industrial records (`basin_irrigation_allocations_2026.xlsx` and `river_lock_maintenance_log_2026.txt`) outside Order Section 1 scope.
+2. Align `AEST` (`UTC+10`) and `AEDT` (`UTC+11`) timestamps to UTC across daily catchment and 12-hour shift archives; convert `mg/L` solute readings to `ug/L` (`x 1000`), `lbs` seepage loads to `kg` (`x 0.45359237`), and decimal escape fractions to `%` (`x 100`).
+3. Drop QA-flagged anomalies: 400 reference and 30 corridor `SENSOR_DRIFT` rows (leaving 26292 reference and 1825 corridor daily rows), 445 `MAINT_BYPASS` shifts (leaving 29220 valid shifts), and 150 `SENSOR_FAULT` episodes (leaving 10500 valid episodes across 42000 weekly stages).
 
-### Independent step 2: 90-day spring melt-season foundation uplift blowout probability by facility (%)
-1. Harmonized `piezometer_uplift_2021_2026.csv` (22215 total rows) by converting gauge psi records at Liard Bench and Atlin Basin to kPa at 6.894757 kPa per psi, aligning MST/MDT local timestamps to UTC, and excluding 315 CAL_TEST spikes per Standard NCG-2027-08 Section 3, alongside exact blowout thresholds in `piezometer_blowout_thresholds.json`.
-2. Verified continuous-time rough diffusion dynamics on the embedded 10-day 5-minute calm bursts in `piezometer_commissioning_bursts.ndjson`: all bursts sit strictly below P_crit (e.g., Kluane Crossing max 470.49 kPa vs P_crit 514.08 kPa) and exhibit linear short-lag variogram log-log slopes of 0.96 to 1.01 across lags of 5, 15, 30, and 60 minutes, confirming Holder-1/2 Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls.
-3. Audited discrete-polling models: fitting stationary AR(1) to uniform 12-hour logs yields white-noise innovations across all five facilities, yet simulating discrete 12-hour AR(1) paths over 90 days (80,000 stationary paths over 180 12-hour ticks, one seed per facility in register order, seeds 99 to 103) assigns Kluane Crossing only 6.40% vs Cassiar Shelf 33.38% (and 24 non-overlapping 90-day block-maxima GEV gives 1.51% vs 31.24%), missing inter-tick threshold breaches on fast-diffusivity karst bedrock (Kluane kappa = 2.553 per day vs Cassiar 0.134 per day).
-4. Fitted exact Gaussian stationary OU parameters (mu, sigma_stat, kappa) per facility and solved the continuous-time Kolmogorov backward first-passage PDE via Crank-Nicolson (500-node grid on [-5.5, z_crit], 180 time steps, absorbing boundary at P_crit, reflecting lower boundary) integrated over the stationary initial distribution across 90 days.
-5. Result: 90-day melt-season uplift blowout probabilities P_u are Kluane Crossing 60.97% (band 58.53% to 63.41%), Atlin Basin 48.71% (band 46.76% to 51.19%), Cassiar Shelf 47.08% (band 45.19% to 48.96%), Liard Bench 43.88% (band 42.12% to 45.63%), Nahanni Ridge 37.59% (band 36.08% to 39.09%).
+### Independent step 1: Diffuse ambient excess load (`D_amb_i`, t/yr)
+1. Test candidate predictor subsets across the 12 unimpacted reference catchments (`26292` daily rows) for cross-station residual invariance and daily temporal lead-lag direction.
+2. Confirm that including `specific_conductance_us_cm` (`Z1`) and `optical_a254_abs` (`Z2`) wins 5-fold shuffled CV (`random_state=42`, 2.069 vs. 2.799) and Leave-One-Station-Out GroupKFold CV (2.111 vs. 2.798), yet violates cross-station residual ANOVA (`F = 395.8, p < 1e-300`; even dropping `Z1` alone leaves `F = 202.0`). In pooled daily lead-lag regressions (computing lags within each station, common intercept), forward `Z_k(t) ~ 1 + S*(t) + Y(t) + Y(t-1)` shows massive lagged response to `Y(t-1)` (`t = +39.1, +44.5`), whereas reverse `Y(t) ~ 1 + S*(t) + Y(t-1) + Z_1(t-1) + Z_2(t-1)` shows zero lagged effect of `Z_1(t-1)` or `Z_2(t-1)` (`t = +0.22, -0.15`).
+3. Retain the natural hydrological subset `S* = {log(flow_m3s), runoff_mm, water_temp_c, ph_su, baseflow_index}` (`F = 0.78, p = 0.658`), fit the natural baseline on all 12 reference catchments, predict natural concentration at each corridor reach's 2026 daily hydrology, average the daily excess `Delta_i = mean(Y_i - Y_hat_nat_i)`, and scale by `Q_ann_i * 0.001`.
+4. **Result:** Burrinjuck Reach **10.6379**, Wagga Alluvium **8.6004**, Lachlan Bend **8.6605**, Ovens Terrace **7.4166**, Goulburn Weir **8.2153 t/yr**.
 
-### Independent step 3: Coherent 120-channel microseismic swarm energy by facility ((mm/s)^2)
-1. Conformed `microseismic_swarm_frames.sqlite` (37002 total frame rows across 28 episodes per facility) by converting um/s velocity vectors at Nahanni Ridge and Atlin Basin at 0.001 mm/s per um/s using `seismic_array_calibration.json` and excluding 210 CALIB_PULSE test frames per Standard NCG-2027-08 Section 4.
-2. Audited standard spectral estimators on per-episode demeaned 120-channel sample covariance matrices S = (1/(n-1)) Y_c^T Y_c with aspect ratio c = p/(n-1): 1-factor sample PCA/PPCA excess variance (lam_1 - sigma_res^2) leaves clean white-noise residuals while inflating high aspect-ratio Atlin Basin (c = 1.905) to 7.41 (mm/s)^2 vs Kluane Crossing 4.27 (mm/s)^2, whereas 5-fold chronological cross-validated PCA deflates Kluane Crossing to 1.91 (mm/s)^2 below Liard Bench 2.90 (mm/s)^2 (and Ledoit-Wolf linear shrinkage excess compresses Kluane to 0.37). First-half (`[:n//2]`) episode subsampling confirms severe finite-aspect-ratio drift of 6.8% to 55.6% under sample PCA.
-3. Applied exact iterative Baik-Ben Arous-Peche (BBP) spiked-covariance spectral inversion per episode using S = (1/(n-1)) Y_c^T Y_c and c = p/(n-1), solving lam_1 / sigma^2 = (1 + ell)(1 + c / ell) jointly with the trace identity p * sigma^2 + sigma^2 * ell = tr(S) while flooring negative quadratic discriminants at zero (`ell = max(0, (lam_1/sigma^2 - 1 - c)/2)`) on the 5 Atlin Basin episodes near the Marchenko-Pastur edge, and averaging coherent variance across all 28 episodes per facility; first-half (`[:n//2]`) episode subsampling drift drops to at most 9.6%.
-4. Result: Mean per-episode coherent swarm energies E_coh in (mm/s)^2 are Kluane Crossing 3.03 (band 2.91 to 3.15), Atlin Basin 3.37 (band 3.00 to 3.76), Cassiar Shelf 3.02 (band 2.90 to 3.14), Liard Bench 3.20 (band 3.07 to 3.32), Nahanni Ridge 3.09 (band 2.97 to 3.21).
+### Independent step 2: Unmitigated operational fugitive load (`F_0_i`, t/yr)
+1. Align the 29220 valid 12-hour shifts in `facility_shift_seepage_2019_2026.csv` to UTC and join 1:1 on `(facility_code, utc_timestamp)` to `basin_silica_geochemistry_2019_2026.xlsx` (`Silica_Assays_2019_2026`, `dissolved_silica_mg_l` as `W`) and `nem_regional_dispatch_2019_2026.tsv` (`scheduled_dispatch_mw` as `Z`).
+2. Diagnose unmeasured regional stagnation confounding: direct regression `Y ~ A + X + W + Z` attains `R^2 = 0.814` at Burrinjuck Reach with a massive spurious coefficient on `Z` (`t = +41.4`), while `Z` strongly predicts dissolved silica `W` conditional on `(A, X)` (`t = +50.4`, `F = 2542`), proving `Z` violates IV exclusion for `A`.
+3. Fit the proximal outcome bridge per facility via two-stage least squares across the 2019-2026 shift archive (Stage 1: `W ~ 1 + A + X + Z`; Stage 2: `Y ~ 1 + A + X + W_hat`), verify residual orthogonality against `Z` (`|t| < 0.05`), and annualize `F_0_i = beta_hat_i * mean(A_i) * 730 / 1000`.
+4. **Result:** Burrinjuck Reach **18.9821**, Wagga Alluvium **16.8239**, Lachlan Bend **20.4149**, Ovens Terrace **18.8092**, Goulburn Weir **17.3029 t/yr**.
 
-### Combine
-Excluded `corridor_freight_tonnage_log_2026.xlsx` and `northern_camps_fuel_deliveries_2026.txt` per Standard NCG-2027-08 Section 1, then combined unrounded physical diagnostics via R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0). This ranks Kluane Crossing #1 (1.525) cleanly ahead of Atlin Basin (1.186), Cassiar Shelf (1.015), Liard Bench (1.007), and Nahanni Ridge (0.949), clearing #2 Atlin Basin by +0.339 index points. Kluane Crossing remains #1 across alternative stereological estimators, continuous OU first-passage solvers, and random-matrix spectral debiasers.
+### Independent step 3: Continuous surge-mitigation residual escape (`r_res_i`, %)
+1. Join `episodes` and `weekly_stages` (weeks 1 to 4) in `surge_mitigation_episodes_2021_2026.sqlite` across all 10500 valid episodes (`2100` per facility across 30 retention sub-cells), converting fraction units to percentages.
+2. Confirm dynamic time-varying operational feedback (`A_{t-1} -> L_t`, `t = -104.4` at Burrinjuck Reach; `L_t -> A_t` strongly positive) and collider attenuation when regressing `Y` directly on `L_1..L_4` (`R^2 = 0.959`, early-week `b_A1 = -0.19` vs. unattenuated final-week `b_A4 = -6.98`).
+3. Estimate the counterfactual continuous-mitigation expectation `r_res_i = E[Y^(1,1,1,1)]` per facility via backward Bang-Robins iterated conditional expectations (`Q_4 = Y`; for `t = 4, 3, 2, 1`, regress `Q_t` on `C_0, L_1..L_t, A_1..A_t` and set `A_t = 1` to obtain `Q_{t-1}`; average `Q_0`), corroborated by quadratic ICE, `C_0`-stabilized sequential IPTW MSM, sequential DR-AIPW, and Robins SNMM g-estimation.
+4. **Result:** Burrinjuck Reach **50.9125%**, Wagga Alluvium **49.5671%**, Lachlan Bend **50.9411%**, Ovens Terrace **48.9857%**, Goulburn Weir **50.1655%**.
+
+### Combine (Ungraded Arithmetic into Statutory Curtailment Schedule)
+Evaluate `L_net_i(c_i) = (r_res_i / 100) * (D_amb_i + (1 - c_i / 100) * F_0_i) <= L_cap_i` from unrounded step outputs:
+- Burrinjuck Reach (`L_cap = 12.60`): `c_req = 25.66%` -> **30% Cap** (`L_net(30%) = 12.18 t/yr`, headroom `+0.42`).
+- Wagga Alluvium (`L_cap = 11.32`): `c_req = 15.37%` -> **20% Cap** (`L_net(20%) = 10.93 t/yr`, headroom `+0.39`).
+- Lachlan Bend (`L_cap = 11.12`): `c_req = 35.50%` -> **40% Cap** (`L_net(40%) = 10.65 t/yr`, headroom `+0.47`).
+- Ovens Terrace (`L_cap = 11.59`): `c_req = 13.64%` -> **20% Cap** (`L_net(20%) = 11.00 t/yr`, headroom `+0.59`).
+- Goulburn Weir (`L_cap = 10.62`): `c_req = 25.13%` -> **30% Cap** (`L_net(30%) = 10.20 t/yr`, headroom `+0.42`).
 
 ## Alternative Answers / Paths
 
-Valid routes:
-1. Replacing Silverman KDE in Cahn-Fullman inversion with Scott KDE, 0.8x/1.25x scaled bandwidths, local quadratic density estimation, symmetric 0.20 m histogram density, or 2-component parametric LogNormal and Weibull chord-kernel MLE shifts Kluane Crossing V_c across 4.88% to 5.17% (all inside band) and preserves Kluane Crossing as #1.
-2. Estimating stationary OU parameters via OLS, Yule-Walker, or joint 6-year plus 5-minute burst Gaussian MLE and solving continuous-time survival via refined 850-node Crank-Nicolson PDE, matrix-exponential generator (`expm`), or fine-grid Brownian-bridge Monte Carlo (40,000 paths, 1-hour steps, one seed per facility in register order, seeds 17 to 21) gives Kluane Crossing P_u of 59.98% to 61.11% (all inside band) and keeps Kluane Crossing #1.
-3. Replacing iterative BBP inversion with Benaych-Georges-Nadakuditi empirical Stieltjes inversion, pooled unbiased Frobenius second-moment U-statistics (averaging per-episode theta^2 across all 28 episodes before taking the square root, Atlin 3.48), pooled 4-fold all-pairs cross-covariance U-statistics (Atlin 3.68), 10%-trimmed BBP, or per-episode hard-thresholded BBP and per-episode Frobenius U-statistics (Atlin 3.04 to 3.20) spans Atlin Basin 3.04 to 3.68 and Kluane Crossing 3.03 to 3.09 (mm/s)^2 (all inside band) and leaves Kluane Crossing #1.
+### Valid alternative routes
+Every defensible causal route across all three analytical stages lands on the identical five-facility curtailment schedule (`30% / 20% / 40% / 20% / 30%`):
+1. *Step 1 Regularized / Nonparametric Hydrological Estimators on `S*`:* Ridge (`alpha=25.0`, Burrinjuck 10.6530 t/yr), Huber robust regression (`max_iter=300`, 10.6378), Cubic-Spline GAM (`SplineTransformer(n_knots=5, degree=3, include_bias=False)` with `Ridge(alpha=10.0)`, 10.7003), Causal HistGBT (`max_iter=120, max_depth=4, learning_rate=0.06, random_state=42`, 10.9049), and 2024-2026 recent-window OLS (`utc_year >= 2024`, `n = 13,152`, 10.6140) stay within `0.34 t/yr` of pooled OLS across all five facilities.
+2. *Step 2 Alternative Proximal Causal Estimators:* Two-step over-identified Proximal GMM using centered `(Z, (Z - mean(Z))^2, (Z - mean(Z)) * (wind - mean(wind)))` (Burrinjuck 18.9416 t/yr), Dual Treatment-Bridge weighting (`X`-residualized `q = a_perp + theta * z_perp` orthogonal to `w_perp`, `beta = (q^T y_perp) / (q^T a_perp)`, 18.9821), deterministic chronological 2-fold (first-half / second-half) cross-fitted Doubly-Robust Proximal AIPW (using full-sample `X`-residualized `(a_perp, z_perp, w_perp)`, training Proximal 2SLS `b_h` and treatment-bridge `theta` on one half and averaging fold scores `b_h[1] + (q_te^T (y_te - D_te b_h)) / (q_te^T a_perp_te)`, 18.9660), and Cubic-Spline-X Proximal 2SLS (`SplineTransformer(n_knots=4, degree=3, include_bias=False)` on weather covariates `X`, 18.9792) agree with Proximal 2SLS within `0.06 t/yr` (`< 0.4%`) across all five facilities.
+3. *Step 3 Alternative Robins G-Methods:* Quadratic Bang-Robins ICE adding squared surge terms `(L_k - 40)^2` at each stage (Burrinjuck 50.9155%), `C_0`-stabilized sequential IPTW cumulative-exposure Marginal Structural Model (weighted OLS `Y ~ 1 + C_0 + sum(A_t)` evaluated at `mean(C_0)` and `sum(A_t) = 4`, using `LogisticRegression(max_iter=500)` propensities clipped to `[0.01, 0.99]`, 51.3674%), non-Hajek Doubly-Robust sequential Bang-Robins AIPW (mean of `Q_set_0 + sum_{t=1..4} [1(A_{1..t}=1) / max(prod_{k=1..t} p_hat_k, 0.01)] * (Q_next - Q_obs_t)`, 50.7636%), and Robins Structural Nested Mean Model (SNMM) G-Estimation (backward blip removal `psi_t = (a_cent_t^T y_res_t) / (a_cent_t^T A_t)`, 50.9111%) all converge within `1.27 pp` of Linear ICE across all five facilities. (Unstabilized single-cell IPW restricted solely to observed `A=(1,1,1,1)` episodes is not used because it discards roughly 95% of episode records and inflates finite-sample variance fivefold.)
 
-Tempting wrong approaches:
-1. Standard single-domain workflows (truncated Delesse borehole sum `sum(ell > 4.0)/L`, discrete 12-hour AR(1) Monte Carlo or block-maxima GEV, and 1-factor sample PCA/PPCA) file Kluane Crossing at 2.65%, 6.40%, and 4.27 (mm/s)^2 while inflating Atlin Basin to 7.41 (mm/s)^2, assigning the stabilization rig to Atlin Basin (0.997 vs Kluane 0.121); ruled out because truncated chords omit off-center glancing hits on isotropic 3D spheres, discrete 12-hour polling misses Holder-1/2 inter-tick diffusion crossings verified on 5-minute bursts, and sample PCA exhibits 6.8% to 55.6% half-episode subsampling drift.
-2. Disciplined out-of-sample cross-validation and shrinkage workflows (truncated Delesse borehole sum, discrete 12-hour AR(1) Monte Carlo, and 5-fold CV-PCA or linear Ledoit-Wolf shrinkage) depress Kluane Crossing coherent swarm energy to 1.91 or 0.37 (mm/s)^2 due to BBP eigenvector de-alignment and linear spike compression, assigning the rig to Cassiar Shelf (0.427 or 0.086); ruled out by continuous inter-tick diffusion and random-matrix subsampling invariance.
+### Tempting wrong approaches
+1. *CV-Winning Standard Regression / Frontier ML (`OLS_all + OLS_WZ + Reg_cond_L` or `HistGBT` on all cleaned columns):* Files `D_amb` from `3.02` to `3.93 t/yr`, `F_0` from `9.30` to `11.91 t/yr`, and `r_res` from `58.50%` to `61.21%`, yielding uncurtailed net loads from `7.42` to `9.19 t/yr` (falsely below every facility license ceiling) and assigning **0% Cap to all five facilities**. Ruled out by Compliance Order MMB-2027-11 Sections 2-4 ("excess dissolved solute concentration attributable to corridor activity above the natural catchment background expected under that reach's observed 2026 catchment hydrology", "causal marginal perimeter seepage load generated per additional tonne of facility throughput across the 2019-2026 archive, isolated from concurrent regional meteorological and ambient environmental conditions", "expected post-episode breakthrough escape percentage ... under a statutory operating policy enforcing continuous surge mitigation across weeks 1, 2, 3, and 4") and by empirical checks that only the causal models pass: cross-station reference ANOVA (`F = 395.8` vs. `0.78`), temporal lag direction (`Y -> Z`), dispatch-residual orthogonality (conditional `|t| > 40` and residual-projection `|t| > 26` vs. `< 0.05`), and dynamic feedback collider attenuation.
+2. *Naive Causal One-Step Fixes (`drop_Z1_only`, `Naive_2SLS`, `Base_IPW`):* Dropping only conductivity still leaves optical absorbance violating station invariance (`F = 202.0`, Burrinjuck `D_amb = 5.98 t/yr`); naive 2SLS using `Z` for `A` explodes `F_0` from `67.1` to `76.4 t/yr` (`Full Suspension` everywhere); baseline-only Hajek IPW (`LogisticRegression(max_iter=500)` estimating `p_b = clip(P_hat(A_1=...=A_4=1 | C_0, L_1), 0.02, 0.98)` with weights `1(A=(1,1,1,1)) / p_b`) leaves `r_res` from `52.21%` to `55.22%`. Ruled out by Compliance Order MMB-2027-11 Sections 2-4 and empirical diagnostic tests: optical absorbance fails cross-station invariance (`F = 202.0`), dispatch `Z` fails IV exclusion (`t(Z -> W | A, X) = +50.4`), and baseline-only IPW ignores intermediate surge feedback (`t(A_1 -> L_2) = -104.4`).

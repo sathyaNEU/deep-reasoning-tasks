@@ -1,7 +1,7 @@
 {
   "task": "task2",
-  "status": "DRAWN",
-  "stage": 2,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "physical-environmental-sciences",
@@ -11,13 +11,21 @@
   "loops": 0,
   "call": "Burrinjuck Reach 30% Cap, Wagga Alluvium 20% Cap, Lachlan Bend 40% Cap, Ovens Terrace 20% Cap, Goulburn Weir 30% Cap",
   "chain": "R1 -> (R2, R3, R4) -> R5",
-  "precut": "PASS (105 checks, 0 FAIL, 1 WARN pre-effort)",
+  "precut": "PASS (0 FAIL)",
   "template_check": "PASS (0 BLOCK, 0 WARN)",
-  "effort": null,
-  "leak": null,
-  "duplicate_check": null,
-  "judge": null,
+  "effort": "PASS (v6: golden 100, 1-step-lost 60, 2-steps-lost 35, reflex/rigorous/4-run-routes 10, 1-fact-catch 0%)",
+  "leak": "CLEAN (Pass 3 isolated leak-reader: Overall CLEAN; all 7 mechanical REVIEW lines ruled harmless; 0 method/answer/ranking/helper leaks)",
+  "duplicate_check": "PASS (surface PASS, skeleton PASS severity none, guard validate 0 invalid)",
+  "judge": "DETERMINISTIC (Pass 3 Holistic Audit v6 determinism mode: 0 unpinned forks, 0/150 box / 0/840 prompt-listed / 0/1020 expanded Cartesian flips across all 5 facilities and 3 seeds, Gates A-E PASS, Rule 8 PASS; 4 tiny submission.md wording FIX_NOW edits applied cleanly with byte-identical target.zip and prompt.txt)",
   "holistic": null,
+  "containers": "PASS (0 FAIL, 0 WARN)",
+  "gates": "PASS (16/16 gates in 54s wall, 0 FAIL, 2 byte-identical rebuilds)",
+  "md5": {
+    "prompt.txt": "930ceef7d04784aeffa48a4fdfbe15ec",
+    "target.zip": "66427371987eec85e1219963503410fb",
+    "mmbeic_curtailment_golden.zip": "45d6914ba99248f9e72df9acdab5693e",
+    "submission.md": "eba52f66df59d9e4d9f7bb176ac4c3a6"
+  },
   "runs": {
     "single_response": true,
     "files": [],
@@ -73,5 +81,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "Stage 2 DRAWN (arch 6): CORE PASS level 5 (5/5 cross-seed), precut 0 FAIL, template_check PASS, skeleton PASS. Ready for Stage 3 build.py, checks.py, verify.py."
+  "resume": "Stage 5 READY (arch 6): 16/16 gates PASS, audit_containers 0 FAIL 0 WARN, Pass 3 leak-reader Overall CLEAN, Pass 3 determinism-judge DETERMINISTIC (0/1020 expanded Cartesian flips, 4 tiny submission.md wording edits applied with byte-identical target.zip/prompt.txt). Ready for author voice check and Platform Run 1 upload."
 }

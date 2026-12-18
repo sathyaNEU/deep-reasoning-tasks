@@ -1,24 +1,61 @@
 {
   "task": "task2",
-  "architecture": "v5",
-  "title": "2027 Northern Karst-Corridor Stabilization Rig Assignment",
+  "architecture": "v6",
+  "title": "Murray-Murrumbidgee Basin 2027 Industrial Corridor Statutory Curtailment Schedule",
   "domain": "physical-environmental-sciences",
   "subdomain": "environmental-monitoring-exceedance",
   "analysis_type": "anomaly-detection",
-  "source": "Synthetic physical-environmental simulation (Cahn-Fullman 3D spherical chord geometry, stationary Ornstein-Uhlenbeck foundation uplift diffusion, and multi-channel spiked-covariance microseismic swarms)",
-  "pull_date": "2027-01-18",
-  "license": "CC-BY-4.0 (synthetic research and benchmark dataset)",
+  "source": "Synthetic multi-archive river-basin compliance simulation generated deterministically by task2/generator/build.py (SEED=20270618)",
+  "pull_date": "2027-01-22",
+  "license": "CC-BY-4.0 (synthetic benchmark data)",
   "files": [
-    "borehole_karst_intercepts_2021_2026.csv",
-    "corridor_facility_register.tsv",
-    "corridor_freight_tonnage_log_2026.xlsx",
-    "microgravity_porosity_surveys.xlsx",
-    "microseismic_swarm_frames.sqlite",
-    "ncgisd_karst_corridor_standard_2027.pdf",
-    "northern_camps_fuel_deliveries_2026.txt",
-    "piezometer_blowout_thresholds.json",
-    "piezometer_commissioning_bursts.ndjson",
-    "piezometer_uplift_2021_2026.csv",
-    "seismic_array_calibration.json"
+    {
+      "name": "mmbeic_compliance_order_2027.pdf",
+      "role": "governing_standard"
+    },
+    {
+      "name": "basin_facility_register.tsv",
+      "role": "reference_register"
+    },
+    {
+      "name": "reference_catchment_daily_telemetry_2021_2026.csv",
+      "role": "primary_record"
+    },
+    {
+      "name": "corridor_reach_telemetry_2026.ndjson",
+      "role": "primary_record"
+    },
+    {
+      "name": "facility_shift_seepage_2019_2026.csv",
+      "role": "primary_record"
+    },
+    {
+      "name": "basin_silica_geochemistry_2019_2026.xlsx",
+      "role": "primary_record"
+    },
+    {
+      "name": "nem_regional_dispatch_2019_2026.tsv",
+      "role": "primary_record"
+    },
+    {
+      "name": "surge_mitigation_episodes_2021_2026.sqlite",
+      "role": "event_timeline"
+    },
+    {
+      "name": "monitoring_logger_config_2026.json",
+      "role": "reference_register"
+    },
+    {
+      "name": "basin_monitoring_station_metadata.xml",
+      "role": "reference_register"
+    },
+    {
+      "name": "basin_irrigation_allocations_2026.xlsx",
+      "role": "unused_distractor"
+    },
+    {
+      "name": "river_lock_maintenance_log_2026.txt",
+      "role": "unused_distractor"
+    }
   ]
 }

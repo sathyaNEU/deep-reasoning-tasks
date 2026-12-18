@@ -1,1240 +1,1938 @@
 #!/usr/bin/env python3
 """
-task2 (Architecture 5, v5) - Full Deterministic Pack, Golden & Submission Generator
-Northern Cordillera Geohazard & Infrastructure Safety Directorate (NCGISD, Canada)
-Statutory Standard NCG-2027-08 | Five Karst-Underlain Northern Corridor Facilities
+task2 (Architecture 6, v6) - Generator for Murray-Murrumbidgee Basin Statutory Curtailment Schedule
+Murray-Murrumbidgee Basin Environmental Integrity Commission (MMBEIC, Australia)
+Statutory Compliance Order MMB-2027-11 | Archive Close: 2026-12-31 UTC | Filing Date: 2027-01-22
 
-Generates 11 physical-environmental input files across 8 formats in target/,
-solves all golden estimates, 19 defensible variants, and 7 wrong/ML routes
-directly off disk from target/, writes figures.json, effort.json, metadata.json,
-submission.md, golden CSV and XLSX, scrubs containers, and cuts deterministic ZIPs.
+Generates:
+  - 12 authentic multi-format input files under target/ (pdf, tsv, csv, ndjson, xlsx, sqlite, json, xml, txt)
+  - Re-reads ALL records strictly off disk, applies Layer-1 hygiene, runs golden + alternative causal routes + wrong routes
+  - 3 scrubbed golden deliverables under golden/ (CSV schedule, 6-sheet XLSX audit workbook, 8-slide PPTX deck)
+  - Deterministic target.zip and mmbeic_curtailment_golden.zip via postprocess.own_mtimes + zip_folder
+  - generator/figures.json, generator/effort.json, metadata.json, and submission.md
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import datetime as dt
+import io
 import json
 import math
+import os
 import shutil
 import sqlite3
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import openpyxl
 from openpyxl.chart import BarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
+from pptx.util import Inches, Pt
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
-from scipy import linalg, optimize, stats
+from reportlab.platypus import PageBreak, Paragraph, Spacer, Table, TableStyle
+from scipy import linalg, stats
 from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import HuberRegressor, LogisticRegression, Ridge
+from sklearn.model_selection import GroupKFold, KFold
+from sklearn.preprocessing import SplineTransformer
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-GEN_DIR = Path(__file__).resolve().parent
-TASK_DIR = GEN_DIR.parent
+HERE = Path(__file__).resolve().parent
+TASK_DIR = HERE.parent
+REPO_ROOT = TASK_DIR.parent
 TARGET_DIR = TASK_DIR / "target"
 GOLDEN_DIR = TASK_DIR / "golden"
-GEN_OUT_DIR = GEN_DIR
+GEN_OUT_DIR = HERE
 
-sys.path.insert(0, str(GEN_DIR))
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO_ROOT / ".agents" / "skills" / "reduce-house-fixes" / "scripts"))
 import core  # noqa: E402
 from writers import officepdf, postprocess  # noqa: E402
 
-SEED = core.SEED
-ORG = "Northern Cordillera Geohazard Directorate"
-STANDARD_ID = "NCG-2027-08"
-AS_OF = "2027-01-18"
+plt.rcParams["svg.hashsalt"] = "mmbeic2027"
+plt.rcParams["font.family"] = "DejaVu Sans"
 
-FT_TO_M = 0.3048
-PSI_TO_KPA = 6.894757
-UM_TO_MM = 0.001
+ORG = "Murray-Murrumbidgee Basin Environmental Integrity Commission"
+ORG_SHORT = "MMBEIC"
+ORDER_ID = "MMB-2027-11"
+FILING_DATE = "2027-01-22"
+ARCHIVE_CLOSE = "2026-12-31"
+LB_TO_KG = 0.45359237
 
-FACILITY_META = {
-    "Kluane Crossing": {
-        "code": "NCG-YK-01", "province": "Yukon", "lat": 61.0124, "lon": -138.4912,
-        "elev_m": 842.0, "chainage_km": 114.6, "formation": "Kluane Dolomitic Karst",
-        "built_year": 2004, "bh_unit": "m", "pz_unit": "kPa", "pz_tz": "UTC",
-        "seis_unit": "mm/s", "n_holes": 72, "piez_depth_m": 44.5,
-        "lithology": "Fractured Karstified Dolostone", "highway_corridor": "Alaska Hwy North",
-        "km_span": "km 108-124",
-    },
-    "Liard Bench": {
-        "code": "NCG-BC-02", "province": "British Columbia", "lat": 59.4281, "lon": -126.1045,
-        "elev_m": 518.0, "chainage_km": 248.2, "formation": "Liard Evaporite-Limestone",
-        "built_year": 1998, "bh_unit": "ft", "pz_unit": "psi", "pz_tz": "MST_MDT",
-        "seis_unit": "mm/s", "n_holes": 68, "piez_depth_m": 52.0,
-        "lithology": "Bedded Carbonate Breccia", "highway_corridor": "Liard River Access",
-        "km_span": "km 241-256",
-    },
-    "Nahanni Ridge": {
-        "code": "NCG-NT-03", "province": "Northwest Territories", "lat": 61.2640, "lon": -124.2180,
-        "elev_m": 695.0, "chainage_km": 371.4, "formation": "Nahanni Reefal Limestone",
-        "built_year": 2001, "bh_unit": "m", "pz_unit": "kPa", "pz_tz": "UTC",
-        "seis_unit": "um/s", "n_holes": 70, "piez_depth_m": 48.0,
-        "lithology": "Cavernous Reefal Limestone", "highway_corridor": "Nahanni Range Road",
-        "km_span": "km 364-379",
-    },
-    "Cassiar Shelf": {
-        "code": "NCG-BC-04", "province": "British Columbia", "lat": 59.2865, "lon": -129.8390,
-        "elev_m": 1036.0, "chainage_km": 489.0, "formation": "Cassiar Glacio-Karst Till",
-        "built_year": 1996, "bh_unit": "ft", "pz_unit": "kPa", "pz_tz": "UTC",
-        "seis_unit": "mm/s", "n_holes": 66, "piez_depth_m": 56.5,
-        "lithology": "Silty Glacial Till Over Karst", "highway_corridor": "Stewart-Cassiar Spur",
-        "km_span": "km 482-496",
-    },
-    "Atlin Basin": {
-        "code": "NCG-BC-05", "province": "British Columbia", "lat": 59.5772, "lon": -133.6948,
-        "elev_m": 738.0, "chainage_km": 604.5, "formation": "Atlin Marble-Carbonate",
-        "built_year": 2006, "bh_unit": "m", "pz_unit": "psi", "pz_tz": "MST_MDT",
-        "seis_unit": "um/s", "n_holes": 68, "piez_depth_m": 46.0,
-        "lithology": "Jointed Metasedimentary Marble", "highway_corridor": "Atlin Lake Corridor",
-        "km_span": "km 598-612",
-    },
+FAC_META = {
+    "Burrinjuck Reach": dict(
+        code="MMB-NS-01", state="NSW", sub="Upper Murrumbidgee",
+        solute_unit="mg/L", seepage_unit="kg", escape_unit="percent", tz="AEST_AEDT",
+        lat=-35.0042, lon=148.5844, nem="NSW1", logger="MMB-SG-01", install_yr=2019,
+    ),
+    "Wagga Alluvium": dict(
+        code="MMB-NS-02", state="NSW", sub="Mid-Murrumbidgee",
+        solute_unit="ug/L", seepage_unit="kg", escape_unit="fraction", tz="AEST_AEDT",
+        lat=-35.1082, lon=147.3598, nem="NSW1", logger="MMB-SG-02", install_yr=2019,
+    ),
+    "Lachlan Bend": dict(
+        code="MMB-NS-03", state="NSW", sub="Lower Lachlan",
+        solute_unit="mg/L", seepage_unit="kg", escape_unit="percent", tz="UTC",
+        lat=-33.4945, lon=145.5312, nem="NSW1", logger="MMB-SG-03", install_yr=2020,
+    ),
+    "Ovens Terrace": dict(
+        code="MMB-VI-04", state="VIC", sub="Ovens Valley",
+        solute_unit="ug/L", seepage_unit="lbs", escape_unit="percent", tz="AEST_AEDT",
+        lat=-36.3586, lon=146.3228, nem="VIC1", logger="MMB-SG-04", install_yr=2018,
+    ),
+    "Goulburn Weir": dict(
+        code="MMB-VI-05", state="VIC", sub="Mid-Goulburn",
+        solute_unit="ug/L", seepage_unit="lbs", escape_unit="fraction", tz="UTC",
+        lat=-36.7180, lon=145.1695, nem="VIC1", logger="MMB-SG-05", install_yr=2020,
+    ),
 }
 
+CODE_TO_FAC = {v["code"]: k for k, v in FAC_META.items()}
 
-def _clean_float(x: float, ndigits: int = 4) -> float:
-    v = round(float(x), ndigits)
-    return 0.0 if v == 0.0 else v
+REF_META = [
+    dict(code="REF-01", name="Tumut Headwaters",     state="NSW", sub="Upper Murrumbidgee", solute_unit="ug/L", tz="AEST_AEDT", lat=-35.3021, lon=148.2215),
+    dict(code="REF-02", name="Goodradigbee Gorge",   state="NSW", sub="Upper Murrumbidgee", solute_unit="mg/L", tz="AEST_AEDT", lat=-35.1580, lon=148.6930),
+    dict(code="REF-03", name="Adelong Creek",        state="NSW", sub="Mid-Murrumbidgee",   solute_unit="ug/L", tz="UTC",       lat=-35.3095, lon=148.0630),
+    dict(code="REF-04", name="Boorowa Flats",        state="NSW", sub="Upper Lachlan",      solute_unit="ug/L", tz="AEST_AEDT", lat=-34.4388, lon=148.7165),
+    dict(code="REF-05", name="Abercrombie Weir",     state="NSW", sub="Upper Lachlan",      solute_unit="mg/L", tz="UTC",       lat=-33.9490, lon=149.3540),
+    dict(code="REF-06", name="Kiewa Meadow",         state="VIC", sub="Upper Murray",       solute_unit="ug/L", tz="AEST_AEDT", lat=-36.2650, lon=147.0012),
+    dict(code="REF-07", name="Mitta Mitta Reach",    state="VIC", sub="Upper Murray",       solute_unit="ug/L", tz="AEST_AEDT", lat=-36.5290, lon=147.3720),
+    dict(code="REF-08", name="King River Crossing",  state="VIC", sub="Ovens Valley",       solute_unit="mg/L", tz="UTC",       lat=-36.6540, lon=146.4180),
+    dict(code="REF-09", name="Buffalo Creek",        state="VIC", sub="Ovens Valley",       solute_unit="ug/L", tz="AEST_AEDT", lat=-36.6010, lon=146.6780),
+    dict(code="REF-10", name="Howqua Upland",        state="VIC", sub="Upper Goulburn",     solute_unit="ug/L", tz="UTC",       lat=-37.2110, lon=146.1530),
+    dict(code="REF-11", name="Rubicon Forebay",      state="VIC", sub="Upper Goulburn",     solute_unit="mg/L", tz="AEST_AEDT", lat=-37.2840, lon=145.8420),
+    dict(code="REF-12", name="Seven Creeks Basin",   state="VIC", sub="Mid-Goulburn",       solute_unit="ug/L", tz="AEST_AEDT", lat=-36.7530, lon=145.5710),
+]
 
 
-def _is_na_mdt(utc_dt: dt.datetime) -> bool:
-    """Exact North American Mountain Daylight Time (2nd Sunday Mar 09:00Z to 1st Sunday Nov 08:00Z)."""
+def _first_sunday(year: int, month: int) -> dt.date:
+    d = dt.date(year, month, 1)
+    offset = (6 - d.weekday()) % 7
+    return d + dt.timedelta(days=offset)
+
+
+def _is_aedt(utc_dt: dt.datetime) -> bool:
+    """Exact NSW/VIC Australian Eastern Daylight Time (UTC+11):
+    starts first Sunday in October at 02:00 AEST (16:00 UTC previous day),
+    ends first Sunday in April at 03:00 AEDT (16:00 UTC previous day).
+    """
     yr = utc_dt.year
-    # 2nd Sunday in March
-    mar1 = dt.datetime(yr, 3, 1, tzinfo=dt.timezone.utc)
-    days_to_sun = (6 - mar1.weekday()) % 7
-    dst_start = mar1 + dt.timedelta(days=days_to_sun + 7, hours=9)  # 02:00 MST = 09:00 UTC
-    # 1st Sunday in November
-    nov1 = dt.datetime(yr, 11, 1, tzinfo=dt.timezone.utc)
-    days_to_sun_n = (6 - nov1.weekday()) % 7
-    dst_end = nov1 + dt.timedelta(days=days_to_sun_n, hours=8)      # 02:00 MDT = 08:00 UTC
-    return dst_start <= utc_dt < dst_end
+    apr_sun = _first_sunday(yr, 4)
+    oct_sun = _first_sunday(yr, 10)
+    dst_end_utc = dt.datetime(yr, 4, apr_sun.day, 0, 0, 0, tzinfo=dt.timezone.utc) - dt.timedelta(hours=8)
+    dst_start_utc = dt.datetime(yr, 10, oct_sun.day, 0, 0, 0, tzinfo=dt.timezone.utc) - dt.timedelta(hours=8)
+    return utc_dt < dst_end_utc or utc_dt >= dst_start_utc
 
 
-def _utc_to_mst_mdt_str(utc_dt: dt.datetime) -> Tuple[str, str]:
-    if _is_na_mdt(utc_dt):
-        loc = utc_dt - dt.timedelta(hours=6)
-        return loc.strftime("%Y-%m-%d %H:%M:%S"), "MDT"
-    loc = utc_dt - dt.timedelta(hours=7)
-    return loc.strftime("%Y-%m-%d %H:%M:%S"), "MST"
+def _format_local_ts(utc_dt: dt.datetime, tz_mode: str) -> Tuple[str, str]:
+    if tz_mode == "UTC":
+        return utc_dt.strftime("%Y-%m-%d %H:%M:%S"), "UTC"
+    if _is_aedt(utc_dt):
+        loc = utc_dt + dt.timedelta(hours=11)
+        return loc.strftime("%Y-%m-%d %H:%M:%S"), "AEDT"
+    loc = utc_dt + dt.timedelta(hours=10)
+    return loc.strftime("%Y-%m-%d %H:%M:%S"), "AEST"
 
 
-def _local_to_utc(ts_str: str, tz_tag: str) -> dt.datetime:
-    if tz_tag == "UTC":
-        return dt.datetime.strptime(ts_str.replace("Z", ""), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+def _parse_to_utc(ts_str: str, tz_label: str) -> dt.datetime:
     base = dt.datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc)
-    if tz_tag == "MDT":
-        return base + dt.timedelta(hours=6)
-    elif tz_tag == "MST":
-        return base + dt.timedelta(hours=7)
-    raise ValueError(f"Unknown tz_tag {tz_tag}")
+    if tz_label == "AEDT":
+        return base - dt.timedelta(hours=11)
+    if tz_label == "AEST":
+        return base - dt.timedelta(hours=10)
+    return base
 
 
 # =============================================================================
-# 1. GENERATE ALL 11 INPUT FILES UNDER task2/target/
+# 1. GOVERNING COMPLIANCE ORDER PDF (WHAT PINNED, HOW 100% SILENT)
 # =============================================================================
-def build_standard_pdf(out_path: Path):
-    """Build 2-page governing standard NCG-2027-08 via officepdf.py (WHAT pinned, HOW 100% silent)."""
+def build_compliance_order_pdf(out_path: Path) -> None:
+    """Build balanced 2-page Compliance Order MMB-2027-11 via officepdf.py (pure business WHATs, zero method hints)."""
     styles = getSampleStyleSheet()
-    s_title = ParagraphStyle("t", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=14, leading=17, spaceAfter=4, textColor=colors.HexColor("#102A43"))
-    s_sub = ParagraphStyle("sub", parent=styles["Normal"], fontName="Helvetica", fontSize=9, leading=12, spaceAfter=8, textColor=colors.HexColor("#486581"))
-    s_h = ParagraphStyle("h", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10.5, leading=13, spaceBefore=8, spaceAfter=3, textColor=colors.HexColor("#102A43"))
-    s_b = ParagraphStyle("b", parent=styles["Normal"], fontName="Helvetica", fontSize=9.2, leading=12.6, spaceAfter=4, textColor=colors.HexColor("#1F2933"))
-    s_f = ParagraphStyle("f", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.3, leading=13, spaceBefore=3, spaceAfter=5, leftIndent=12, textColor=colors.HexColor("#102A43"))
+    s_title = ParagraphStyle("t", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=13.5, leading=17.0, spaceAfter=4, textColor=colors.HexColor("#102A43"))
+    s_sub = ParagraphStyle("sub", parent=styles["Normal"], fontName="Helvetica", fontSize=8.8, leading=12.0, spaceAfter=8, textColor=colors.HexColor("#486581"))
+    s_h = ParagraphStyle("h", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10.5, leading=13.8, spaceBefore=8, spaceAfter=4, textColor=colors.HexColor("#102A43"))
+    s_b = ParagraphStyle("b", parent=styles["Normal"], fontName="Helvetica", fontSize=9.3, leading=13.2, spaceAfter=5, textColor=colors.HexColor("#1F2933"))
+    s_f = ParagraphStyle("f", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=9.5, leading=13.5, spaceBefore=4, spaceAfter=5, leftIndent=12, textColor=colors.HexColor("#102A43"))
+    s_sig = ParagraphStyle("sig", parent=styles["Normal"], fontName="Helvetica", fontSize=8.8, leading=12.2, spaceBefore=10, textColor=colors.HexColor("#334E68"))
 
     flow = [
-        Paragraph(f"{ORG} (NCGISD)", s_title),
-        Paragraph(f"Statutory Standard {STANDARD_ID} | Issued: 12 January 2027 | Monitoring Archive Close: 31 December 2026 UTC | Director: Edward Richard", s_sub),
-        Paragraph("Subject: 2027 Emergency Deep-Grout Stabilization Rig Assignment and Subsurface Hazard Filing Standard", s_h),
-
-        Paragraph("Section 1. Decision Scope, Single-Rig Cap, and Administrative Exclusions", s_h),
+        Paragraph(f"{ORG} ({ORG_SHORT})", s_title),
         Paragraph(
-            "This standard governs the 2027 subsurface karst-corridor structural integrity audit across five northern "
-            "facilities: Kluane Crossing (NCG-YK-01), Liard Bench (NCG-BC-02), Nahanni Ridge (NCG-NT-03), Cassiar Shelf "
-            "(NCG-BC-04), and Atlin Basin (NCG-BC-05). Mobilization capacity restricts immediate full-season deep-grout "
-            "stabilization to strictly one facility. The lone 2027 stabilization rig shall be assigned to the single "
-            "facility ranked #1 on the statutory Collapse Risk Index defined in Section 5; the other four facilities "
-            "remain on routine surveillance. Commercial highway freight tonnage logs and winter camp fuel delivery "
-            "logs are non-geotechnical administrative records and are excluded from all hazard calculations.",
+            f"Statutory Compliance Order {ORDER_ID} | Issued: 22 January 2027 | Monitoring Archive Close: 31 December 2026 UTC | Commissioner: Elizabeth Keller",
+            s_sub,
+        ),
+        Paragraph("Subject: 2027 Industrial Catchment Throughput Curtailment Schedule and Net Discharge Compliance Standard", s_h),
+
+        Paragraph("Section 1. Statutory Scope and Telemetry Standardization", s_h),
+        Paragraph(
+            "This order establishes mandatory 2027 throughput curtailment caps for the five audited Murray-Murrumbidgee "
+            "industrial corridor facilities: Burrinjuck Reach (MMB-NS-01), Wagga Alluvium (MMB-NS-02), Lachlan Bend "
+            "(MMB-NS-03), Ovens Terrace (MMB-VI-04), and Goulburn Weir (MMB-VI-05). All basin monitoring archives close "
+            "at 2026-12-31 23:59:59 UTC. Prior to compliance estimation, monitoring records must be aligned to UTC "
+            "(converting AEST as UTC+10 and AEDT as UTC+11), trace dissolved solute concentrations reported in mg/L "
+            "must be converted to ug/L (1 mg/L = 1,000 ug/L), perimeter seepage loads reported in pounds (lbs) must "
+            "be converted to kilograms (1 lb = 0.45359237 kg), and breakthrough escape values reported as decimal "
+            "fractions must be expressed as percentages (fraction x 100). Quality-assurance flagged records marked "
+            "SENSOR_DRIFT, MAINT_BYPASS, or SENSOR_FAULT must be excluded prior to calculation. Only industrial "
+            "corridor and basin water-quality, operational seepage, energy-dispatch, and surge-mitigation monitoring "
+            "records enter compliance calculations; unrelated administrative and non-industrial basin records are "
+            "outside the scope of this Order.",
             s_b,
         ),
 
-        Paragraph("Section 2. Critical Macro-Cavity Volume Fraction (V_c, %)", s_h),
+        Paragraph("Section 2. Diffuse Ambient Excess Load (D_amb_i, tonnes/year)", s_h),
         Paragraph(
-            "For each facility, V_c is defined as the percentage of total subsurface rockmass volume occupied by "
-            "discrete subsurface dissolution cavities exceeding 4.0 m in diameter (on a three-dimensional spherical-equivalent "
-            "cavity basis), evaluated from the 2021-2026 geotechnical borehole exploration archive. Borehole interval "
-            "lengths logged in imperial feet (ft) must be converted to meters at 1 ft = 0.3048 m, and rows flagged as "
-            "drilling washouts (DRILL_WASH) must be excluded prior to analysis while retaining full drilled exploration "
-            "lengths recorded in the Borehole Collar Register.",
+            "For each audited corridor reach i, diffuse ambient excess load is defined as "
+            "D_amb_i = Delta_i * Q_ann_i * 0.001 (tonnes/year), where Q_ann_i (GL/year) is the facility's statutory "
+            "annual corridor discharge recorded in the basin facility register (1 ug/L over 1 GL equals 0.001 tonnes), "
+            "and Delta_i (ug/L) is the 2026 calendar-year mean excess dissolved solute concentration attributable to "
+            "corridor activity above the natural catchment background expected under that reach's observed 2026 "
+            "catchment hydrology and ambient stream conditions, referenced to the twelve unimpacted basin monitoring "
+            "catchments (2021-2026).",
             s_b,
         ),
 
-        Paragraph("Section 3. 90-Day Spring Melt-Season Uplift Blowout Probability (P_u, %)", s_h),
+        Paragraph("Section 3. Unmitigated Operational Fugitive Load (F_0_i, tonnes/year)", s_h),
         Paragraph(
-            "For each facility, P_u is defined as the percentage probability that foundation basal pore-water uplift "
-            "pressure exceeds the facility's statutory critical blowout pressure P_crit (kPa) at any instant during a "
-            "90-day spring melt season under stationary 2021-2026 hydraulic pressure dynamics. Piezometer records "
-            "logged in gauge pounds per square inch (psi) must be converted to kilopascals at 1 psi = 6.894757 kPa, "
-            "local Mountain Standard/Daylight timestamps (MST/MDT) must be aligned to UTC, and flagged instrument "
-            "calibration checks (CAL_TEST) must be excluded prior to estimation.",
+            "For each audited facility i, annual unmitigated operational fugitive load is defined as "
+            "F_0_i = beta_i * A_bar_i * 730 / 1000 (tonnes/year), where A_bar_i (tonnes/shift) is the facility's "
+            "mean industrial throughput across all valid 2019-2026 twelve-hour shifts standardized to 730 shifts "
+            "per 365-day year, and beta_i (kg/tonne) is the causal marginal perimeter seepage load generated per "
+            "additional tonne of facility throughput across the 2019-2026 archive, isolated from concurrent regional "
+            "meteorological and ambient environmental conditions.",
             s_b,
         ),
 
-        Paragraph("Section 4. Coherent Microseismic Swarm Array Energy (E_coh, (mm/s)^2)", s_h),
+        Paragraph("Section 4. Continuous Surge-Mitigation Residual Escape Fraction (r_res_i, %)", s_h),
         Paragraph(
-            "For each facility, E_coh is defined as the mean per-episode total coherent common-mode ground-velocity "
-            "variance summed across all 120 array channels (in (mm/s)^2) above uncorrelated local sensor noise, "
-            "averaged across all 2021-2026 logged microseismic swarm episodes. Array velocity frames stored in "
-            "micrometers per second (um/s) must be converted to millimeters per second at 1 um/s = 0.001 mm/s, and "
-            "flagged calibration test pulses (CALIB_PULSE) must be excluded prior to estimation.",
+            "For each audited facility i, r_res_i (%) is defined as the expected post-episode breakthrough escape "
+            "percentage across the facility's 2021-2026 four-week surge-episode population under a statutory "
+            "operating policy enforcing continuous surge mitigation across weeks 1, 2, 3, and 4 of each episode.",
             s_b,
         ),
 
-        Paragraph("Section 5. Statutory Collapse Risk Index and Required Filing Deliverables", s_h),
+        PageBreak(),
+
+        Paragraph("Section 5. Statutory Net Discharge Ceilings, Discrete Curtailment Schedule, and Filing Package", s_h),
         Paragraph(
-            "Each facility's dimensionless 2027 Collapse Risk Index R_i combines the three physical hazard diagnostics "
-            "multiplicatively against statutory reference baselines (V_c0 = 4.0%, P_u0 = 50.0%, E_coh0 = 3.0 (mm/s)^2):",
+            "Under continuous four-week surge mitigation and a facility throughput curtailment cap of c_i percent, "
+            "expected post-mitigation net annual corridor discharge L_net_i(c_i) (tonnes/year) is evaluated from "
+            "unrounded facility diagnostics as:",
             s_b,
         ),
-        Paragraph("R_i = (V_c_i / 4.0) * (P_u_i / 50.0) * (E_coh_i / 3.0)", s_f),
+        Paragraph("L_net_i(c_i) = (r_res_i / 100) * (D_amb_i + (1 - c_i / 100) * F_0_i) <= L_cap_i", s_f),
+        Paragraph(
+            "The continuous unclipped break-even curtailment percentage is defined as "
+            "c_req_i = 100 * (1 - ((L_cap_i / (r_res_i / 100)) - D_amb_i) / F_0_i). Each facility shall be assigned "
+            "the minimum discrete statutory curtailment notch from the ordered schedule "
+            "{0% Cap, 10% Cap, 20% Cap, 30% Cap, 40% Cap, 50% Cap, Full Suspension} satisfying "
+            "L_net_i(c*_i) <= L_cap_i (assigning Full Suspension only if L_net_i(50%) strictly exceeds L_cap_i). "
+            "Post-curtailment compliance headroom is defined as headroom_i = L_cap_i - L_net_i(c*_i) (tonnes/year).",
+            s_b,
+        ),
     ]
 
     tbl_data = [
-        ["Diagnostic Component", "Physical Quantity", "Filing Unit", "Reference Scale"],
-        ["Macro-Cavity Volume", "V_c (3D cavities D > 4.0 m)", "% rockmass", "4.0%"],
-        ["Uplift Blowout Risk", "P_u (90-day melt-season exceedance)", "% probability", "50.0%"],
-        ["Coherent Swarm Energy", "E_coh (mean per-episode array-summed variance)", "(mm/s)^2", "3.0 (mm/s)^2"],
+        ["Facility Code", "Corridor Facility", "Jurisdiction", "Statutory Q_ann (GL/yr)", "License Ceiling L_cap (t/yr)"],
+        ["MMB-NS-01", "Burrinjuck Reach", "NSW", "960.0", f"{core.L_CAP_T_YR['Burrinjuck Reach']:.2f}"],
+        ["MMB-NS-02", "Wagga Alluvium",   "NSW", "1,020.0", f"{core.L_CAP_T_YR['Wagga Alluvium']:.2f}"],
+        ["MMB-NS-03", "Lachlan Bend",     "NSW", "890.0", f"{core.L_CAP_T_YR['Lachlan Bend']:.2f}"],
+        ["MMB-VI-04", "Ovens Terrace",    "VIC", "910.0", f"{core.L_CAP_T_YR['Ovens Terrace']:.2f}"],
+        ["MMB-VI-05", "Goulburn Weir",    "VIC", "860.0", f"{core.L_CAP_T_YR['Goulburn Weir']:.2f}"],
     ]
-    tbl = Table(tbl_data, colWidths=[42 * mm, 64 * mm, 32 * mm, 32 * mm])
+    tbl = Table(tbl_data, colWidths=[26 * mm, 38 * mm, 24 * mm, 41 * mm, 43 * mm])
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#102A43")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.6),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.8),
+        ("ALIGN", (2, 0), (-1, -1), "CENTER"),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#BCCCDC")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F0F4F8")]),
         ("LEFTPADDING", (0, 0), (-1, -1), 5),
         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4.0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.0),
     ]))
     flow.extend([
-        Spacer(1, 3 * mm),
+        Spacer(1, 3.0 * mm),
         tbl,
-        Spacer(1, 4 * mm),
+        Spacer(1, 5.0 * mm),
+        Paragraph("Required Statutory Filing Package", s_h),
         Paragraph(
-            "Required Filing Package: Submit (1) a machine-readable CSV dispatch schedule listing all five facilities "
-            "in priority rank order with rig assignment (ASSIGN_RIG or SURVEILLANCE), V_c, P_u, E_coh, R_i, and the "
-            "governing assignment recommendation on every row; and (2) a formatted engineering audit workbook opening "
-            "with the rig assignment call and backing up each facility's physical diagnostics and priority ranking.",
+            "Compliance submissions under Order MMB-2027-11 shall include three reconciled deliverables carrying one "
+            "consistent set of facility diagnostics and curtailment determinations: (1) a machine-readable CSV "
+            "facility curtailment schedule reporting facility code, facility name, jurisdiction, license ceiling "
+            "L_cap_i, diffuse ambient excess D_amb_i (t/yr), unmitigated operational fugitive load F_0_i (t/yr), "
+            "continuous-mitigation residual escape r_res_i (%), break-even curtailment c_req_i (%), assigned "
+            "statutory curtailment cap c*_i, post-curtailment net load L_net_i(c*_i), compliance headroom, and the "
+            "governing five-facility curtailment schedule on every row; (2) a formatted engineering audit workbook "
+            "documenting the curtailment schedule, component diagnostics, compliance margins, and source verification; "
+            "and (3) a concise Commission briefing slide deck opening with the five-facility curtailment schedule.",
             s_b,
+        ),
+        Paragraph(
+            "Statutory Attestation: Issued under Section 42 of the Interstate River-Basin Environmental Integrity Act. "
+            "Curtailment determinations take effect for the 2027 operating year upon Commission ratification.<br/>"
+            "Signed: Elizabeth Keller, Chief Basin Compliance Commissioner | Canberra and Albury Registry | 22 January 2027",
+            s_sig,
         ),
     ])
 
     officepdf.build(
         str(out_path),
         flow,
-        title=f"NCGISD Statutory Standard {STANDARD_ID}",
-        author="Edward Richard",
-        subject="2027 Karst-Corridor Stabilization Rig Assignment Standard",
-        footer=f"NCGISD | Standard {STANDARD_ID}",
-        created=dt.datetime(2027, 1, 12, 9, 10, 15, tzinfo=dt.timezone.utc),
-        modified=dt.datetime(2027, 1, 12, 10, 24, 15, tzinfo=dt.timezone.utc),
-        header=f"{ORG} | Statutory Standard {STANDARD_ID}",
+        title=f"{ORG_SHORT} Statutory Compliance Order {ORDER_ID}",
+        author="Elizabeth Keller",
+        subject="2027 Murray-Murrumbidgee Corridor Facility Throughput Curtailment Schedule Standard",
+        footer=f"{ORG_SHORT} | Compliance Order {ORDER_ID}",
+        created=dt.datetime(2027, 1, 22, 8, 40, 12, tzinfo=dt.timezone.utc),
+        modified=dt.datetime(2027, 1, 22, 9, 18, 44, tzinfo=dt.timezone.utc),
+        header=f"{ORG} | Compliance Order {ORDER_ID}",
         page_of=True,
     )
 
 
-def generate_pack(rng: np.random.Generator) -> dict:
-    """Generate all 11 authentic input files under TARGET_DIR using the exact physical processes in core.py."""
+# =============================================================================
+# 2. GENERATE ALL 12 TARGET PACK FILES
+# =============================================================================
+def generate_pack(seed: int = core.SEED) -> dict:
+    """Generate all 12 multi-format input files under TARGET_DIR from core.SEED."""
     if TARGET_DIR.exists():
         shutil.rmtree(TARGET_DIR)
     TARGET_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Generate underlying raw physical samples in exact core.py order for identical RNG stream!
-    chords_raw = {f: core.s1_sample_chords(core.S1_TRUE[f], rng) for f in core.FACILITIES}
-    ou_raw = {f: core.s2_sample_ou_series(core.S2_TRUE[f], rng) for f in core.FACILITIES}
-    swarms_raw = {f: core.s3_sample_episodes(core.S3_TRUE[f], rng) for f in core.FACILITIES}
+    rng = np.random.default_rng(seed)
+    d1 = core.s1_simulate(rng)
+    d2 = core.s2_simulate(rng)
+    d3 = core.s3_simulate(rng)
+    rng_hyg = np.random.default_rng(seed + 991)
 
-    # Secondary RNG solely for presentation/packaging texture (dates, borehole IDs, washouts, distractors)
-    rng_tex = np.random.default_rng(SEED + 9003)
-    rng_place = np.random.default_rng(SEED + 19001)
+    # --- FILE 1: Compliance Order PDF ---
+    build_compliance_order_pdf(TARGET_DIR / "mmbeic_compliance_order_2027.pdf")
 
-    # --- FILE 1: Governing Standard PDF ---
-    build_standard_pdf(TARGET_DIR / "ncgisd_karst_corridor_standard_2027.pdf")
-
-    # --- FILE 2 & FILE 3: Borehole Karst Intercepts CSV + Microgravity Porosity Surveys XLSX ---
-    bh_rows = []
-    collar_rows = []
-    porosity_rows = []
-    inc_counter = 1
-    for fac in core.FACILITIES:
-        meta = FACILITY_META[fac]
-        ell = chords_raw[fac]
-        L_tot = core.S1_TRUE[fac]["L"]
-        n_holes = meta["n_holes"]
-        # Assign exact borehole lengths summing to L_tot (around 1,600-2,000 m per borehole campaign cluster -> realistic ~1,800 m deep/multi-run holes? Wait: 600 holes x 220 m = 132,000 m is even more realistic geotechnical borehole depth!)
-        n_holes = int(round(L_tot / 220.0))
-        raw_lens = rng_tex.uniform(185.0, 255.0, size=n_holes)
-        hole_lens = np.round(raw_lens * (L_tot / np.sum(raw_lens)), 2)
-        hole_lens[-1] = round(L_tot - float(np.sum(hole_lens[:-1])), 2)
-        # Exact 50/50 split vertical (0.0 deg) vs inclined (40.0 deg)
-        dips = np.array([0.0 if (i % 2 == 0) else 40.0 for i in range(n_holes)])
-        # Assign intercepts to boreholes proportionally to hole length
-        probs = hole_lens / np.sum(hole_lens)
-        hole_assign = rng_tex.choice(n_holes, size=len(ell), p=probs)
-        # Ensure every hole gets a snow-free drilling date in May-Oct 2021-2026 (preserve exact rng_tex stream!)
-        raw_hole_info = []
-        yr_drilled = {y: 0.0 for y in range(2021, 2027)}
-        for hi in range(n_holes):
-            yr = int(rng_place.integers(2021, 2027))
-            mo = int(rng_tex.integers(5, 11))
-            dy = int(rng_tex.integers(1, 28))
-            d_str = f"{yr:04d}-{mo:02d}-{dy:02d}"
-            lat_v = round(meta["lat"] + float(rng_tex.normal(0, 0.008)), 5)
-            lon_v = round(meta["lon"] + float(rng_tex.normal(0, 0.012)), 5)
-            yr_drilled[yr] += float(hole_lens[hi])
-            raw_hole_info.append((d_str, hi, float(dips[hi]), float(hole_lens[hi]), lat_v, lon_v))
-        # Sort boreholes chronologically before assigning sequential BH IDs (breaks artificial dip/year modulo tells)
-        raw_hole_info.sort(key=lambda tup: (tup[0], tup[1]))
-        by_hole: Dict[int, List[float]] = {hi: [] for hi in range(n_holes)}
-        for hi, lv in zip(hole_assign, ell):
-            by_hole[int(hi)].append(float(lv))
-        unit = meta["bh_unit"]
-        scale_u = (1.0 / FT_TO_M) if unit == "ft" else 1.0
-        for seq_i, (d_str, orig_hi, dip, hlen, lat_v, lon_v) in enumerate(raw_hole_info, start=1):
-            bh_id = f"BH-{meta['code'][-4:]}-{seq_i:03d}"
-            collar_rows.append([bh_id, meta["code"], fac, d_str, dip, hlen, lat_v, lon_v])
-            vals = by_hole[orig_hi]
-            n_v = len(vals)
-            hole_iv_rows = []
-            # Place valid intercepts strictly non-overlapping along [12.0, hlen - 2.0]
-            if n_v > 0:
-                total_void = float(sum(vals))
-                min_gap = 1.0
-                avail = max(0.0, (hlen - 14.0) - total_void - min_gap * max(0, n_v - 1))
-                if avail > 0.0:
-                    gaps = rng_place.dirichlet(np.ones(n_v + 1)) * avail
-                    cur_m = 12.0 + float(gaps[0])
-                    for k_v, lv_m in enumerate(vals):
-                        top_m = cur_m
-                        bot_m = top_m + lv_m
-                        hole_iv_rows.append((top_m, bot_m, "VALID"))
-                        cur_m = bot_m + min_gap + float(gaps[k_v + 1])
-                else:
-                    step_g = max(0.05, ((hlen - 4.0) - total_void) / (n_v + 1))
-                    cur_m = 2.0 + step_g
-                    for lv_m in vals:
-                        top_m = cur_m
-                        bot_m = top_m + lv_m
-                        hole_iv_rows.append((top_m, bot_m, "VALID"))
-                        cur_m = bot_m + step_g
-            # Inject ~1.5% DRILL_WASH rows (~8% of boreholes) and sort top-to-bottom within hole
-            if rng_place.random() < 0.08:
-                wash_len_m = float(rng_place.uniform(0.8, 3.8))
-                top_m = float(rng_place.uniform(5.0, 9.5))
-                hole_iv_rows.append((top_m, top_m + wash_len_m, "DRILL_WASH"))
-            hole_iv_rows.sort(key=lambda tup: tup[0])
-            for top_m, bot_m, st_flag in hole_iv_rows:
-                bh_rows.append([
-                    f"INT-{inc_counter:06d}", meta["code"], fac, bh_id, d_str, dip,
-                    _clean_float(top_m * scale_u, 4), _clean_float(bot_m * scale_u, 4),
-                    unit, st_flag,
-                ])
-                inc_counter += 1
-
-        # Microgravity / core-density total karst porosity surveys (2021-2026) matching Delesse sum(ell)/L_tot!
-        delesse_tot_pct = 100.0 * float(np.sum(ell) / L_tot)
-        for yr in range(2021, 2027):
-            mg_pct = delesse_tot_pct + float(rng_tex.normal(0.0, 0.08))
-            se_pct = round(float(rng_place.uniform(0.09, 0.15)), 3)
-            porosity_rows.append([
-                f"MG-{meta['code'][-4:]}-{yr}", meta["code"], fac, yr,
-                f"{yr}-08-{int(rng_tex.integers(10, 26)):02d}",
-                round(mg_pct, 3), se_pct, round(yr_drilled[yr], 1), "Gravity-Density Inversion",
+    # --- FILE 2: basin_facility_register.tsv ---
+    reg_path = TARGET_DIR / "basin_facility_register.tsv"
+    with open(reg_path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow([
+            "station_code", "station_name", "station_role", "state_jurisdiction", "basin_subcatchment",
+            "statutory_q_ann_gl_yr", "statutory_l_cap_t_yr", "solute_unit", "seepage_unit",
+            "escape_unit", "timezone_std", "latitude", "longitude",
+        ])
+        for fac in core.FACILITIES:
+            m = FAC_META[fac]
+            w.writerow([
+                m["code"], fac, "CORRIDOR_AUDIT", m["state"], m["sub"],
+                f"{core.S1_AUDIT_TRUE[fac]['q_gl_yr']:.1f}", f"{core.L_CAP_T_YR[fac]:.2f}",
+                m["solute_unit"], m["seepage_unit"], m["escape_unit"], m["tz"],
+                f"{m['lat']:.4f}", f"{m['lon']:.4f}",
+            ])
+        for rm in REF_META:
+            w.writerow([
+                rm["code"], rm["name"], "REFERENCE_BASELINE", rm["state"], rm["sub"],
+                "NA", "NA", rm["solute_unit"], "NA", "NA", rm["tz"],
+                f"{rm['lat']:.4f}", f"{rm['lon']:.4f}",
             ])
 
-    bh_csv_path = TARGET_DIR / "borehole_karst_intercepts_2021_2026.csv"
-    with bh_csv_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow([
-            "intercept_id", "facility_code", "facility_name", "borehole_id",
-            "survey_date", "dip_from_vertical_deg", "void_top_depth",
-            "void_bottom_depth", "length_unit", "logging_status",
-        ])
-        w.writerows(bh_rows)
+    # --- FILE 3: reference_catchment_daily_telemetry_2021_2026.csv (26,292 PASS + 400 SENSOR_DRIFT = 26,692 rows) ---
+    ref_csv = TARGET_DIR / "reference_catchment_daily_telemetry_2021_2026.csv"
+    t0_ref = dt.datetime(2021, 1, 1, 6, 0, 0, tzinfo=dt.timezone.utc)
+    ref_rows = []
+    rec_num = 1
+    drift_ref_count = 0
+    for si, rm in enumerate(REF_META):
+        sid = rm["code"]
+        arr = d1["ref"][sid]
+        unit = rm["solute_unit"]
+        tz_mode = rm["tz"]
+        n_drift = 34 if si < 4 else 33
+        drift_days = set(int(x) for x in rng_hyg.choice(core.N_DAYS_REF, size=n_drift, replace=False))
+        for day_i in range(core.N_DAYS_REF):
+            u_dt = t0_ref + dt.timedelta(days=day_i)
+            loc_str, tz_lbl = _format_local_ts(u_dt, tz_mode)
+            y_val = float(arr["y"][day_i])
+            y_out = y_val / 1000.0 if unit == "mg/L" else y_val
+            ref_rows.append([
+                f"REFREC-{rec_num:06d}", sid, loc_str, tz_lbl,
+                f"{arr['flow'][day_i]:.4f}", f"{arr['runoff'][day_i]:.4f}",
+                f"{arr['wtemp'][day_i]:.3f}", f"{arr['ph'][day_i]:.4f}",
+                f"{arr['bfi'][day_i]:.4f}", f"{arr['z1'][day_i]:.3f}",
+                f"{arr['z2'][day_i]:.4f}", f"{y_out:.6f}" if unit == "mg/L" else f"{y_out:.4f}",
+                unit, "PASS",
+            ])
+            rec_num += 1
+            if day_i in drift_days:
+                # Irregular drift re-poll (47..215 min later): symmetric mean-zero jitter on ALL 7 covariates; only solute_conc drifts
+                off_min = int(rng_hyg.integers(47, 216))
+                d_dt = u_dt + dt.timedelta(minutes=off_min)
+                d_loc, d_tz = _format_local_ts(d_dt, tz_mode)
+                bad_flow = max(0.5, float(arr["flow"][day_i] * np.exp(rng_hyg.normal(0.0, 0.14))))
+                bad_run = max(0.1, float(arr["runoff"][day_i] + rng_hyg.normal(0.0, 0.9)))
+                bad_wt = float(arr["wtemp"][day_i] + rng_hyg.normal(0.0, 1.4))
+                bad_ph = float(np.clip(arr["ph"][day_i] + rng_hyg.normal(0.0, 0.28), 5.6, 9.2))
+                bad_bfi = float(np.clip(arr["bfi"][day_i] + rng_hyg.normal(0.0, 0.08), 0.06, 0.94))
+                bad_z1 = max(50.0, float(arr["z1"][day_i] + rng_hyg.normal(0.0, 28.0)))
+                bad_z2 = max(1.0, float(arr["z2"][day_i] + rng_hyg.normal(0.0, 1.9)))
+                bad_y = max(2.0, float(arr["y"][day_i] + rng_hyg.uniform(35.0, 98.0)))
+                bad_out = bad_y / 1000.0 if unit == "mg/L" else bad_y
+                ref_rows.append([
+                    f"REFREC-{rec_num:06d}", sid, d_loc, d_tz,
+                    f"{bad_flow:.4f}", f"{bad_run:.4f}", f"{bad_wt:.3f}",
+                    f"{bad_ph:.4f}", f"{bad_bfi:.4f}", f"{bad_z1:.3f}",
+                    f"{bad_z2:.4f}", f"{bad_out:.6f}" if unit == "mg/L" else f"{bad_out:.4f}",
+                    unit, "SENSOR_DRIFT",
+                ])
+                rec_num += 1
+                drift_ref_count += 1
 
-    # Write microgravity_porosity_surveys.xlsx
-    wb_mg = openpyxl.Workbook()
-    ws_p = wb_mg.active
-    ws_p.title = "Porosity_Surveys"
-    ws_p.append([
-        "survey_id", "facility_code", "facility_name", "survey_year", "field_date",
-        "bulk_karst_porosity_pct", "survey_se_pct", "nominal_drilled_m_yr", "method_class",
-    ])
-    for r in porosity_rows:
-        ws_p.append(r)
-    ws_c = wb_mg.create_sheet("Borehole_Collar_Register")
-    ws_c.append([
-        "borehole_id", "facility_code", "facility_name", "drilled_date",
-        "dip_from_vertical_deg", "hole_length_m", "collar_lat", "collar_lon",
-    ])
-    for r in collar_rows:
-        ws_c.append(r)
-    mg_xlsx_path = TARGET_DIR / "microgravity_porosity_surveys.xlsx"
-    wb_mg.save(str(mg_xlsx_path))
+    with open(ref_csv, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow([
+            "record_id", "station_code", "obs_timestamp_local", "tz_label",
+            "flow_m3s", "runoff_mm", "water_temp_c", "ph_su", "baseflow_index",
+            "specific_conductance_us_cm", "optical_a254_abs", "solute_conc", "solute_unit", "qa_flag",
+        ])
+        w.writerows(ref_rows)
+
+    # --- FILE 4: corridor_reach_telemetry_2026.ndjson (1,825 PASS + 30 SENSOR_DRIFT = 1,855 records) ---
+    cor_ndjson = TARGET_DIR / "corridor_reach_telemetry_2026.ndjson"
+    t0_aud = dt.datetime(2026, 1, 1, 6, 0, 0, tzinfo=dt.timezone.utc)
+    aud_num = 1
+    drift_aud_count = 0
+    with open(cor_ndjson, "w", encoding="utf-8") as fh:
+        for fac in core.FACILITIES:
+            m = FAC_META[fac]
+            arr = d1["audit"][fac]
+            unit = m["solute_unit"]
+            tz_mode = m["tz"]
+            drift_days = set(int(x) for x in rng_hyg.choice(core.N_DAYS_AUDIT, size=6, replace=False))
+            for day_i in range(core.N_DAYS_AUDIT):
+                u_dt = t0_aud + dt.timedelta(days=day_i)
+                loc_str, tz_lbl = _format_local_ts(u_dt, tz_mode)
+                y_val = float(arr["y"][day_i])
+                y_out = round(y_val / 1000.0, 6) if unit == "mg/L" else round(y_val, 4)
+                rec = {
+                    "record_id": f"CORREC-{aud_num:05d}",
+                    "facility_code": m["code"],
+                    "facility_name": fac,
+                    "obs_timestamp_local": loc_str,
+                    "tz_label": tz_lbl,
+                    "flow_m3s": round(float(arr["flow"][day_i]), 4),
+                    "runoff_mm": round(float(arr["runoff"][day_i]), 4),
+                    "water_temp_c": round(float(arr["wtemp"][day_i]), 3),
+                    "ph_su": round(float(arr["ph"][day_i]), 4),
+                    "baseflow_index": round(float(arr["bfi"][day_i]), 4),
+                    "specific_conductance_us_cm": round(float(arr["z1"][day_i]), 3),
+                    "optical_a254_abs": round(float(arr["z2"][day_i]), 4),
+                    "solute_conc": y_out,
+                    "solute_unit": unit,
+                    "qa_flag": "PASS",
+                }
+                fh.write(json.dumps(rec) + "\n")
+                aud_num += 1
+                if day_i in drift_days:
+                    off_min = int(rng_hyg.integers(47, 216))
+                    d_dt = u_dt + dt.timedelta(minutes=off_min)
+                    d_loc, d_tz = _format_local_ts(d_dt, tz_mode)
+                    bad_y = max(2.0, float(arr["y"][day_i] + rng_hyg.uniform(42.0, 108.0)))
+                    bad_out = round(bad_y / 1000.0, 6) if unit == "mg/L" else round(bad_y, 4)
+                    rec_bad = {
+                        "record_id": f"CORREC-{aud_num:05d}",
+                        "facility_code": m["code"],
+                        "facility_name": fac,
+                        "obs_timestamp_local": d_loc,
+                        "tz_label": d_tz,
+                        "flow_m3s": round(max(0.5, float(arr["flow"][day_i] * np.exp(rng_hyg.normal(0.0, 0.14)))), 4),
+                        "runoff_mm": round(max(0.1, float(arr["runoff"][day_i] + rng_hyg.normal(0.0, 0.9))), 4),
+                        "water_temp_c": round(float(arr["wtemp"][day_i] + rng_hyg.normal(0.0, 1.4)), 3),
+                        "ph_su": round(float(np.clip(arr["ph"][day_i] + rng_hyg.normal(0.0, 0.28), 5.6, 9.2)), 4),
+                        "baseflow_index": round(float(np.clip(arr["bfi"][day_i] + rng_hyg.normal(0.0, 0.08), 0.06, 0.94)), 4),
+                        "specific_conductance_us_cm": round(max(50.0, float(arr["z1"][day_i] + rng_hyg.normal(0.0, 28.0))), 3),
+                        "optical_a254_abs": round(max(1.0, float(arr["z2"][day_i] + rng_hyg.normal(0.0, 1.9))), 4),
+                        "solute_conc": bad_out,
+                        "solute_unit": unit,
+                        "qa_flag": "SENSOR_DRIFT",
+                    }
+                    fh.write(json.dumps(rec_bad) + "\n")
+                    aud_num += 1
+                    drift_aud_count += 1
+
+    # --- FILES 5, 6, 7: facility_shift_seepage_2019_2026.csv + basin_silica_geochemistry_2019_2026.xlsx + nem_regional_dispatch_2019_2026.tsv ---
+    s2_csv = TARGET_DIR / "facility_shift_seepage_2019_2026.csv"
+    t0_s2 = dt.datetime(2019, 1, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
+    # Single shared NEM Regional Reference Price per (nem_region, shift_index) across all facilities in the same region
+    t_s2 = np.arange(core.N_SHIFTS_S2, dtype=float)
+    seas_s2 = np.cos(2.0 * math.pi * (t_s2 - 30.0) / 730.5)
+    rrp_nsw1 = np.maximum(24.0, 96.0 + 18.0 * seas_s2 + core._ar1(rng_hyg, core.N_SHIFTS_S2, 0.55, 0.0, 22.0))
+    rrp_vic1 = np.maximum(20.0, 84.0 + 16.0 * seas_s2 + core._ar1(rng_hyg, core.N_SHIFTS_S2, 0.55, 0.0, 20.0))
+    rrp_map = {"NSW1": rrp_nsw1, "VIC1": rrp_vic1}
+
+    s2_rows = []
+    silica_rows = []
+    dispatch_rows = []
+    sh_num = 1
+    assay_num = 1
+    disp_num = 1
+    bypass_count = 0
+    for fac in core.FACILITIES:
+        m = FAC_META[fac]
+        arr = d2[fac]
+        s_unit = m["seepage_unit"]
+        tz_mode = m["tz"]
+        bypass_shifts = set(int(x) for x in rng_hyg.choice(core.N_SHIFTS_S2, size=89, replace=False))
+        for si in range(core.N_SHIFTS_S2):
+            u_dt = t0_s2 + dt.timedelta(hours=12 * si)
+            utc_str = u_dt.strftime("%Y-%m-%d %H:%M:%S")
+            loc_str, tz_lbl = _format_local_ts(u_dt, tz_mode)
+            sh_id = f"SH-{sh_num:06d}"
+            y_kg = float(arr["y"][si])
+            y_out = y_kg / LB_TO_KG if s_unit == "lbs" else y_kg
+            s2_rows.append([
+                sh_id, m["code"], loc_str, tz_lbl,
+                f"{arr['a'][si]:.4f}", f"{arr['x1'][si]:.4f}", f"{arr['x2'][si]:.3f}", f"{arr['x3'][si]:.3f}",
+                f"{y_out:.4f}", s_unit, "PASS",
+            ])
+            iso_yr, iso_wk, _ = u_dt.isocalendar()
+            batch_id = f"GEO-{iso_yr}-W{iso_wk:02d}"
+            silica_rows.append([
+                f"SIL-{assay_num:06d}", m["sub"], m["code"], utc_str, round(float(arr["w"][si]), 4), batch_id,
+            ])
+            spot_aud = round(float(rrp_map[m["nem"]][si]), 2)
+            dispatch_rows.append([
+                f"NEM-{disp_num:06d}", m["nem"], m["code"], utc_str, f"{float(arr['z'][si]):.4f}", f"{spot_aud:.2f}",
+            ])
+            sh_num += 1
+            assay_num += 1
+            disp_num += 1
+            if si in bypass_shifts:
+                off_min = int(rng_hyg.integers(137, 444))
+                b_dt = u_dt + dt.timedelta(minutes=off_min)
+                b_loc, b_tz = _format_local_ts(b_dt, tz_mode)
+                b_id = f"SH-{sh_num:06d}"
+                bad_kg = float(rng_hyg.uniform(0.8, 4.5))
+                bad_out = bad_kg / LB_TO_KG if s_unit == "lbs" else bad_kg
+                bad_x1 = max(0.3, float(arr["x1"][si] + rng_hyg.normal(0.0, 0.9)))
+                bad_x2 = float(arr["x2"][si] + rng_hyg.normal(0.0, 1.5))
+                bad_x3 = float(arr["x3"][si] + rng_hyg.normal(0.0, 3.0))
+                s2_rows.append([
+                    b_id, m["code"], b_loc, b_tz,
+                    f"{float(rng_hyg.uniform(6.0, 24.0)):.4f}", f"{bad_x1:.4f}", f"{bad_x2:.3f}", f"{bad_x3:.3f}",
+                    f"{bad_out:.4f}", s_unit, "MAINT_BYPASS",
+                ])
+                sh_num += 1
+                bypass_count += 1
+
+    with open(s2_csv, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow([
+            "shift_id", "facility_code", "shift_start_local", "tz_label",
+            "throughput_tonnes", "wind_speed_ms", "ambient_temp_c", "barometric_hpa",
+            "seepage_load", "seepage_unit", "qa_flag",
+        ])
+        w.writerows(s2_rows)
+
+    wb_sil = openpyxl.Workbook()
+    ws_sil = wb_sil.active
+    ws_sil.title = "Silica_Assays_2019_2026"
+    ws_sil.append(["assay_id", "subcatchment_region", "facility_code", "sample_utc", "dissolved_silica_mg_l", "lab_batch_id"])
+    for r in silica_rows:
+        ws_sil.append(r)
+    sil_xlsx = TARGET_DIR / "basin_silica_geochemistry_2019_2026.xlsx"
+    wb_sil.save(str(sil_xlsx))
     postprocess.normalize_ooxml(
-        str(mg_xlsx_path), "Susan Cameron", "Susan Cameron",
-        "2027-01-05T09:12:08Z", "2027-01-05T14:44:22Z", excel=True, company=ORG,
+        str(sil_xlsx), "Dennis Wells", "Dennis Wells",
+        "2027-01-08T09:15:10Z", "2027-01-08T14:28:35Z",
+        title="Murray-Murrumbidgee Basin Dissolved Silica Geochemistry Archive 2019-2026",
+        excel=True, company=ORG,
     )
 
-    # --- FILE 4, 5, 6: Piezometer Uplift CSV + Commissioning Bursts NDJSON + Thresholds JSON ---
-    pz_rows = []
-    burst_records = []
-    thresh_json = {"standard": STANDARD_ID, "melt_season_days": core.MELT_DAYS, "facilities": {}}
-    t0_utc = dt.datetime(2021, 1, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
-    pz_rec_id = 1
+    disp_tsv = TARGET_DIR / "nem_regional_dispatch_2019_2026.tsv"
+    with open(disp_tsv, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["dispatch_ref", "nem_region", "facility_code", "dispatch_utc", "scheduled_dispatch_mw", "regional_spot_aud_mwh"])
+        w.writerows(dispatch_rows)
 
-    for fac in core.FACILITIES:
-        meta = FACILITY_META[fac]
-        p2 = core.S2_TRUE[fac]
-        x12, burst5 = ou_raw[fac]
-        p_crit = round(p2["mu"] + p2["z_crit"] * p2["sigma_stat"], 2)
-        thresh_json["facilities"][fac] = {
-            "facility_code": meta["code"],
-            "p_crit_kpa": p_crit,
-            "piezometer_depth_m": meta["piez_depth_m"],
-            "foundation_lithology": meta["lithology"],
-            "reported_pressure_unit": meta["pz_unit"],
-            "reported_clock": meta["pz_tz"],
-            "polling_interval_hours": 12,
-        }
-        # Locate the exact win_start where burst5[0] == x12[win_start]
-        win_start = int(np.argmin(np.abs(x12 - burst5[0])))
-        # Build 6-year 12-hour rows
-        u_scale = (1.0 / PSI_TO_KPA) if meta["pz_unit"] == "psi" else 1.0
-        for idx, val_kpa in enumerate(x12):
-            cur_utc = t0_utc + dt.timedelta(hours=12 * idx)
-            if meta["pz_tz"] == "MST_MDT":
-                ts_s, tz_s = _utc_to_mst_mdt_str(cur_utc)
-            else:
-                ts_s, tz_s = cur_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "UTC"
-            pz_rows.append([
-                f"PZ-{pz_rec_id:06d}", meta["code"], fac, ts_s, tz_s,
-                _clean_float(float(val_kpa) * u_scale, 4), meta["pz_unit"], "VALID",
-            ])
-            pz_rec_id += 1
-            # Inject ~1.3% CAL_TEST diagnostic spikes at +3h offsets (never colliding with 12h endpoints!)
-            if rng_tex.random() < 0.0135 and idx not in range(win_start, win_start + 22):
-                cal_utc = cur_utc + dt.timedelta(hours=3)
-                if meta["pz_tz"] == "MST_MDT":
-                    cts, ctz = _utc_to_mst_mdt_str(cal_utc)
-                else:
-                    cts, ctz = cal_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "UTC"
-                cal_val = float(p_crit + rng_tex.uniform(45.0, 110.0))
-                pz_rows.append([
-                    f"PZ-{pz_rec_id:06d}", meta["code"], fac, cts, ctz,
-                    _clean_float(cal_val * u_scale, 4), meta["pz_unit"], "CAL_TEST",
-                ])
-                pz_rec_id += 1
-
-        # Write 10-day 5-minute commissioning burst as 10 daily NDJSON records per facility
-        burst_start_utc = t0_utc + dt.timedelta(hours=12 * win_start)
-        # Split burst5 (length 2881 = 10 days x 288 steps + 1) into 10 consecutive 24-hour blocks (288 samples each, last block 289)
-        for day_i in range(10):
-            s_i = day_i * 288
-            e_i = (day_i + 1) * 288 + (1 if day_i == 9 else 0)
-            seg_kpa = burst5[s_i:e_i]
-            seg_start = burst_start_utc + dt.timedelta(days=day_i)
-            burst_records.append({
-                "burst_id": f"CB-{meta['code'][-4:]}-D{day_i + 1:02d}",
-                "facility_code": meta["code"],
-                "facility_name": fac,
-                "start_utc": seg_start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "sample_interval_sec": 300,
-                "pressure_unit": "kPa",
-                "values_kpa": [_clean_float(float(v), 4) for v in seg_kpa],
-            })
-
-    pz_csv_path = TARGET_DIR / "piezometer_uplift_2021_2026.csv"
-    with pz_csv_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow([
-            "record_id", "facility_code", "facility_name", "timestamp_local",
-            "timezone", "uplift_pressure", "pressure_unit", "qa_status",
-        ])
-        w.writerows(pz_rows)
-
-    burst_path = TARGET_DIR / "piezometer_commissioning_bursts.ndjson"
-    with burst_path.open("w", encoding="utf-8") as fh:
-        for rec in burst_records:
-            fh.write(json.dumps(rec) + "\n")
-
-    (TARGET_DIR / "piezometer_blowout_thresholds.json").write_text(
-        json.dumps(thresh_json, indent=2) + "\n", encoding="utf-8",
-    )
-
-    # --- FILE 7 & FILE 8: Microseismic Swarm Frames SQLite + Array Calibration JSON ---
-    seis_db_path = TARGET_DIR / "microseismic_swarm_frames.sqlite"
-    if seis_db_path.exists():
-        seis_db_path.unlink()
-    conn = sqlite3.connect(str(seis_db_path))
+    # --- FILE 8: surge_mitigation_episodes_2021_2026.sqlite (10,500 PASS + 150 SENSOR_FAULT = 10,650 episodes across 30 sub-cells/facility) ---
+    s3_db = TARGET_DIR / "surge_mitigation_episodes_2021_2026.sqlite"
+    if s3_db.exists():
+        s3_db.unlink()
+    conn = sqlite3.connect(str(s3_db))
     cur = conn.cursor()
+    cur.execute("PRAGMA page_size = 4096")
     cur.execute("""
-        CREATE TABLE swarm_episodes (
+        CREATE TABLE episodes (
             episode_id TEXT PRIMARY KEY,
             facility_code TEXT NOT NULL,
-            facility_name TEXT NOT NULL,
-            start_utc TEXT NOT NULL,
-            n_channels INTEGER NOT NULL,
-            raw_unit TEXT NOT NULL
+            subcell_id TEXT NOT NULL,
+            onset_date_utc TEXT NOT NULL,
+            peak_inflow_z REAL NOT NULL,
+            breakthrough_escape REAL NOT NULL,
+            escape_unit TEXT NOT NULL,
+            qa_flag TEXT NOT NULL
         )
     """)
     cur.execute("""
-        CREATE TABLE swarm_frames (
-            frame_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE weekly_stages (
             episode_id TEXT NOT NULL,
-            frame_idx INTEGER NOT NULL,
-            frame_status TEXT NOT NULL,
-            channel_velocities TEXT NOT NULL
+            facility_code TEXT NOT NULL,
+            stage_week INTEGER NOT NULL,
+            surge_index REAL NOT NULL,
+            mitigation_active INTEGER NOT NULL,
+            PRIMARY KEY (episode_id, stage_week)
         )
     """)
-    cur.execute("CREATE INDEX idx_frames_ep ON swarm_frames(episode_id)")
-
-    seis_cal = {
-        "standard": STANDARD_ID,
-        "channels_per_array": core.P_SENS,
-        "passband_hz": [15.0, 120.0],
-        "facilities": {},
-    }
-
-    ep_rows = []
-    fr_rows = []
-    for fac in core.FACILITIES:
-        meta = FACILITY_META[fac]
-        unit = meta["seis_unit"]
-        scale_v = (1.0 / UM_TO_MM) if unit == "um/s" else 1.0
-        # Realistic site-specific 120-channel ring + cross-array surface geophone coordinates (m)
-        az_off = float(rng_place.uniform(0.0, 2.0 * math.pi))
-        angles = np.linspace(0.0, 2.0 * math.pi, core.P_SENS, endpoint=False) + az_off
-        r_base = float(rng_place.uniform(78.0, 96.0))
-        r_step = float(rng_place.uniform(30.0, 42.0))
-        radii = r_base + r_step * (np.arange(core.P_SENS) % 4) + rng_place.normal(0.0, 4.5, size=core.P_SENS)
-        angles_j = angles + rng_place.normal(0.0, 0.035, size=core.P_SENS)
-        coords = [
-            {"ch": j + 1, "x_m": round(float(radii[j] * math.cos(angles_j[j])), 1),
-             "y_m": round(float(radii[j] * math.sin(angles_j[j])), 1)}
-            for j in range(core.P_SENS)
-        ]
-        seis_cal["facilities"][fac] = {
-            "facility_code": meta["code"],
-            "raw_velocity_unit": unit,
-            "scale_to_mm_s": UM_TO_MM if unit == "um/s" else 1.0,
-            "n_episodes": core.K_EPISODES,
-            "channel_coords_m": coords,
-        }
-        eps = swarms_raw[fac]
-        for k_idx, Y in enumerate(eps):
-            ep_id = f"SW-{meta['code'][-4:]}-{k_idx + 1:02d}"
-            # Spread 28 episodes cleanly over 2021-2026 (~every 75 days) with realistic minutes/seconds
-            ep_dt = t0_utc + dt.timedelta(
-                days=20 + k_idx * 76 + int(rng_tex.integers(0, 12)),
-                hours=int(rng_tex.integers(0, 24)),
-                minutes=int(rng_place.integers(0, 60)),
-                seconds=int(rng_place.integers(0, 60)),
-            )
-            ep_rows.append((ep_id, meta["code"], fac, ep_dt.strftime("%Y-%m-%dT%H:%M:%SZ"), core.P_SENS, unit))
-            # Insert valid frames (3 decimals in mm/s -> 0 decimals in um/s keeps SQLite fast and exact to 1e-6 variance!)
-            dec = 0 if unit == "um/s" else 3
-            for fi in range(Y.shape[0]):
-                if dec == 0:
-                    s_vec = ",".join(str(int(round(float(v) * scale_v))) for v in Y[fi])
-                else:
-                    s_vec = ",".join(f"{_clean_float(float(v) * scale_v, 3):.3f}" for v in Y[fi])
-                fr_rows.append((ep_id, fi + 1, "VALID", s_vec))
-            # Inject 1-2 CALIB_PULSE frames per episode (~1.2%)
-            n_cal = 2 if (k_idx % 2 == 0) else 1
-            for ci in range(n_cal):
-                pulse = rng_tex.normal(0.0, 18.0, size=core.P_SENS) + 25.0
-                if dec == 0:
-                    s_vec = ",".join(str(int(round(float(v) * scale_v))) for v in pulse)
-                else:
-                    s_vec = ",".join(f"{_clean_float(float(v) * scale_v, 3):.3f}" for v in pulse)
-                fr_rows.append((ep_id, Y.shape[0] + ci + 1, "CALIB_PULSE", s_vec))
-
-    cur.executemany("INSERT INTO swarm_episodes VALUES (?,?,?,?,?,?)", ep_rows)
-    cur.executemany("INSERT INTO swarm_frames(episode_id, frame_idx, frame_status, channel_velocities) VALUES (?,?,?,?)", fr_rows)
-    conn.commit()
-    conn.close()
-
-    (TARGET_DIR / "seismic_array_calibration.json").write_text(
-        json.dumps(seis_cal, indent=2) + "\n", encoding="utf-8",
-    )
-
-    # --- FILE 9: Corridor Facility Register TSV ---
-    tsv_path = TARGET_DIR / "corridor_facility_register.tsv"
-    with tsv_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh, delimiter="\t")
-        w.writerow([
-            "facility_code", "facility_name", "province_territory", "latitude",
-            "longitude", "elevation_m", "corridor_chainage_km", "bedrock_formation",
-            "commission_year",
-        ])
-        for fac in core.FACILITIES:
-            m = FACILITY_META[fac]
-            w.writerow([
-                m["code"], fac, m["province"], m["lat"], m["lon"],
-                m["elev_m"], m["chainage_km"], m["formation"], m["built_year"],
-            ])
-
-    # --- FILE 10: Unlabelled Distractor #1 (Commercial Corridor Freight Tonnage Log XLSX) ---
-    wb_fr = openpyxl.Workbook()
-    ws_fr = wb_fr.active
-    ws_fr.title = "Freight_Tonnage_2026"
-    ws_fr.append([
-        "month_2026", "corridor_segment", "facility_checkpoint", "heavy_axle_passes",
-        "gross_freight_tonnes", "toll_rate_cad_per_t", "collected_toll_cad",
-    ])
-    for mo in range(1, 13):
-        for fac in core.FACILITIES:
-            m = FACILITY_META[fac]
-            passes = int(rng_tex.integers(420, 980))
-            tonnes = round(passes * float(rng_tex.uniform(28.5, 36.2)), 1)
-            rate = round(float(rng_tex.uniform(1.45, 2.15)), 2)
-            ws_fr.append([f"2026-{mo:02d}", m["highway_corridor"], fac, passes, tonnes, rate, round(tonnes * rate, 2)])
-    fr_xlsx_path = TARGET_DIR / "corridor_freight_tonnage_log_2026.xlsx"
-    wb_fr.save(str(fr_xlsx_path))
-    postprocess.normalize_ooxml(
-        str(fr_xlsx_path), "Deanna Brown", "Deanna Brown",
-        "2027-01-04T08:40:11Z", "2027-01-04T15:18:45Z", excel=True, company=ORG,
-    )
-
-    # --- FILE 11: Unlabelled Distractor #2 (Northern Camps Fuel Deliveries TXT) ---
-    fuel_lines = [
-        "NORTHERN CORDILLERA FIELD LOGISTICS - 2026 WINTER CAMP FUEL DELIVERIES",
-        "Columns: DATE | CORRIDOR | CAMP_SITE | TRUCK_ID | DIESEL_L | PROPANE_L | DISPATCH_NOTE",
-        "-" * 112,
-    ]
-    fleet_by_fac = {
-        "Kluane Crossing": ["YT-TNK-101", "YT-TNK-104", "YT-TNK-108"],
-        "Liard Bench":     ["BC-TNK-203", "BC-TNK-207"],
-        "Nahanni Ridge":   ["NT-TNK-302", "NT-TNK-305"],
-        "Cassiar Shelf":   ["BC-TNK-209", "BC-TNK-214"],
-        "Atlin Basin":     ["BC-TNK-218", "YT-TNK-104"],
-    }
-    winter_dates = sorted([
-        dt.date(2026, 1, 1) + dt.timedelta(days=int(d))
-        for d in rng_tex.choice(list(range(0, 95)) + list(range(305, 365)), size=64, replace=False)
-    ])
-    for idx_d, d_obj in enumerate(winter_dates):
-        fac = core.FACILITIES[int(rng_tex.integers(0, len(core.FACILITIES)))]
-        m = FACILITY_META[fac]
-        fleet = fleet_by_fac[fac]
-        truck = fleet[int(rng_place.integers(0, len(fleet)))]
-        diesel = int(rng_tex.integers(6500, 18500) // 100 * 100)
-        propane = int(rng_tex.integers(0, 4200) // 100 * 100)
-        hr = int(rng_tex.integers(8, 17))
-        mn = int(rng_tex.choice([0, 15, 30, 45]))
-        tz_lbl = "MDT" if _is_na_mdt(dt.datetime(d_obj.year, d_obj.month, d_obj.day, hr + 7, mn, tzinfo=dt.timezone.utc)) else "MST"
-        if propane == 0:
-            note = f"Winter ULSD top-up ({diesel} L) signed off at {m['km_span']} at {hr:02d}:{mn:02d} {tz_lbl}; camp propane manifold above 75%."
-        else:
-            tmpl = int(rng_place.integers(0, 3))
-            if tmpl == 0:
-                note = f"Split tanker drop ({diesel} L ULSD, {propane} L propane) verified along {m['km_span']} at {hr:02d}:{mn:02d} {tz_lbl}."
-            elif tmpl == 1:
-                note = f"Scheduled generator refill ({diesel} L diesel + {propane} L LPG) metered on pad at {hr:02d}:{mn:02d} {tz_lbl}; road plowed."
-            else:
-                note = f"Cold-weather resupply ({diesel} L arctic diesel, {propane} L propane) received at {m['km_span']} by {hr:02d}:{mn:02d} {tz_lbl}."
-        fuel_lines.append(
-            f"{d_obj.isoformat()} | {m['highway_corridor']:21s} | {fac:15s} | {truck:10s} | {diesel:8d} | {propane:9d} | {note}"
+    cur.execute("""
+        CREATE TABLE sensor_unit_conventions (
+            facility_code TEXT PRIMARY KEY,
+            facility_name TEXT NOT NULL,
+            logger_id TEXT NOT NULL,
+            escape_unit TEXT NOT NULL,
+            install_year INTEGER NOT NULL
         )
-    (TARGET_DIR / "northern_camps_fuel_deliveries_2026.txt").write_text("\n".join(fuel_lines) + "\n", encoding="utf-8")
+    """)
+    for fac in core.FACILITIES:
+        m = FAC_META[fac]
+        cur.execute(
+            "INSERT INTO sensor_unit_conventions VALUES (?, ?, ?, ?, ?)",
+            (m["code"], fac, m["logger"], m["escape_unit"], m["install_yr"]),
+        )
 
-    return {"n_bh_rows": len(bh_rows), "n_pz_rows": len(pz_rows), "n_fr_rows": len(fr_rows)}
+    ep_num = 1
+    fault_ep_count = 0
+    t0_ep = dt.datetime(2021, 1, 4, 0, 0, 0, tzinfo=dt.timezone.utc)
+    ep_batch = []
+    st_batch = []
+    n_cells = core.N_SUBCELLS_S3
+    n_per_cell = core.N_EP_PER_CELL_S3
+    fault_counts_per_fac = [27, 32, 29, 34, 28]  # varied natural counts summing to 150
+    for f_idx, fac in enumerate(core.FACILITIES):
+        m = FAC_META[fac]
+        arr = d3[fac]
+        e_unit = m["escape_unit"]
+        fault_eps = set(int(x) for x in rng_hyg.choice(core.N_EPISODES_S3, size=fault_counts_per_fac[f_idx], replace=False))
+        # Build irregular non-overlapping onset dates per sub-cell (strides in {29, 30, 31}, max onset <= 2026-11-30)
+        cell_offsets = {}
+        for c_i in range(n_cells):
+            cur_d = int(rng_hyg.integers(0, 12))
+            offs = []
+            for s_i in range(n_per_cell):
+                offs.append(cur_d)
+                rem = n_per_cell - 1 - s_i
+                max_step = min(32, (2152 - cur_d - rem * 29) if rem > 0 else 31)
+                step = int(rng_hyg.integers(29, max(30, max_step + 1)))
+                cur_d += step
+            cell_offsets[c_i] = offs
+        for ei in range(core.N_EPISODES_S3):
+            cell_idx = ei // n_per_cell
+            seq_idx = ei % n_per_cell
+            subcell = f"{m['code']}-C{cell_idx + 1:02d}"
+            day_off = cell_offsets[cell_idx][seq_idx]
+            onset_dt = t0_ep + dt.timedelta(days=day_off)
+            onset_str = onset_dt.strftime("%Y-%m-%d")
+            ep_id = f"EP-{ep_num:05d}"
+            y_pct = float(arr["y"][ei])
+            y_out = round(y_pct / 100.0, 6) if e_unit == "fraction" else round(y_pct, 4)
+            ep_batch.append((ep_id, m["code"], subcell, onset_str, round(float(arr["c0"][ei]), 4), y_out, e_unit, "PASS"))
+            for wk in range(4):
+                st_batch.append((ep_id, m["code"], wk + 1, round(float(arr["L"][ei, wk]), 4), int(arr["A"][ei, wk])))
+            ep_num += 1
+            if ei in fault_eps:
+                bad_id = f"EP-{ep_num:05d}"
+                bad_pct = float(rng_hyg.uniform(86.0, 99.4))
+                bad_out = round(bad_pct / 100.0, 6) if e_unit == "fraction" else round(bad_pct, 4)
+                bad_c0 = float(arr["c0"][ei] + rng_hyg.uniform(-0.9, 1.4))
+                bad_subcell = f"{m['code']}-C{((cell_idx + 5) % n_cells) + 1:02d}"
+                ep_batch.append((bad_id, m["code"], bad_subcell, onset_str, round(bad_c0, 4), bad_out, e_unit, "SENSOR_FAULT"))
+                for wk in range(4):
+                    bad_l = float(arr["L"][ei, wk] + rng_hyg.uniform(14.0, 46.0))
+                    st_batch.append((bad_id, m["code"], wk + 1, round(bad_l, 4), int(arr["A"][ei, wk])))
+                ep_num += 1
+                fault_ep_count += 1
 
-
-# =============================================================================
-# 2. SOLVE EVERYTHING DIRECTLY OFF TARGET_DIR (GOLDEN + 19 VARIANTS + ROUTES)
-# =============================================================================
-def solve_from_target() -> dict:
-    """Read back ONLY TARGET_DIR files and compute all golden, variant, and wrong-route figures."""
-    # --- STEP 1: READ BOREHOLE CSV + COLLAR REGISTER + MICROGRAVITY XLSX ---
-    wb_mg = openpyxl.load_workbook(TARGET_DIR / "microgravity_porosity_surveys.xlsx", data_only=True)
-    ws_col = wb_mg["Borehole_Collar_Register"]
-    L_tot = {f: 0.0 for f in core.FACILITIES}
-    hole_dip = {}
-    for row in ws_col.iter_rows(min_row=2, values_only=True):
-        bh_id, _, fac, _, dip, hlen, _, _ = row
-        L_tot[fac] += float(hlen)
-        hole_dip[bh_id] = float(dip)
-
-    ws_por = wb_mg["Porosity_Surveys"]
-    mg_por = {f: [] for f in core.FACILITIES}
-    for row in ws_por.iter_rows(min_row=2, values_only=True):
-        mg_por[row[2]].append(float(row[5]))
-    mg_mean_pct = {f: float(np.mean(mg_por[f])) for f in core.FACILITIES}
-
-    chords = {f: [] for f in core.FACILITIES}
-    chords_vert = {f: [] for f in core.FACILITIES}
-    chords_incl = {f: [] for f in core.FACILITIES}
-    n_wash_dropped = 0
-    n_bh_total = 0
-    with (TARGET_DIR / "borehole_karst_intercepts_2021_2026.csv").open("r", encoding="utf-8") as fh:
-        rdr = csv.DictReader(fh)
-        for row in rdr:
-            n_bh_total += 1
-            if row["logging_status"] != "VALID":
-                n_wash_dropped += 1
-                continue
-            fac = row["facility_name"]
-            unit = row["length_unit"]
-            mult = FT_TO_M if unit == "ft" else 1.0
-            lv = (float(row["void_bottom_depth"]) - float(row["void_top_depth"])) * mult
-            chords[fac].append(lv)
-            if float(row["dip_from_vertical_deg"]) < 5.0:
-                chords_vert[fac].append(lv)
-            else:
-                chords_incl[fac].append(lv)
-
-    chords_np = {f: np.array(chords[f], dtype=float) for f in core.FACILITIES}
-    # Step 1 diagnostics: isotropy KS p-value & Delesse total porosity agreement
-    s1_diag = {}
-    for f in core.FACILITIES:
-        ks_res = stats.ks_2samp(chords_vert[f], chords_incl[f])
-        delesse_pct = 100.0 * float(np.sum(chords_np[f]) / L_tot[f])
-        s1_diag[f] = {
-            "n_valid_intercepts": len(chords_np[f]),
-            "total_drilled_m": round(L_tot[f], 1),
-            "delesse_total_porosity_pct": round(delesse_pct, 3),
-            "microgravity_porosity_pct": round(mg_mean_pct[f], 3),
-            "isotropy_ks_p": round(float(ks_res.pvalue), 4),
-            "mean_chord_m": round(float(np.mean(chords_np[f])), 3),
-        }
-
-    s1_golden  = {f: core.s1_cahn_fullman_kde(chords_np[f], L_tot[f], 1.0, "silverman") for f in core.FACILITIES}
-    s1_v_scott = {f: core.s1_cahn_fullman_kde(chords_np[f], L_tot[f], 1.0, "scott") for f in core.FACILITIES}
-    s1_v_tight = {f: core.s1_cahn_fullman_kde(chords_np[f], L_tot[f], 0.80, "silverman") for f in core.FACILITIES}
-    s1_v_wide  = {f: core.s1_cahn_fullman_kde(chords_np[f], L_tot[f], 1.25, "silverman") for f in core.FACILITIES}
-    s1_v_lpoly = {f: core.s1_cahn_fullman_local_poly(chords_np[f], L_tot[f], 0.25) for f in core.FACILITIES}
-    s1_v_hist  = {f: core.s1_cahn_fullman_hist(chords_np[f], L_tot[f], 0.20) for f in core.FACILITIES}
-    s1_v_lnmle = {f: core.s1_parametric_chord_mle(chords_np[f], L_tot[f], "lognorm") for f in core.FACILITIES}
-    s1_v_wbmle = {f: core.s1_parametric_chord_mle(chords_np[f], L_tot[f], "weibull") for f in core.FACILITIES}
-
-    s1_naive = {f: 100.0 * float(np.sum(chords_np[f][chords_np[f] > core.D_CRIT_M]) / L_tot[f]) for f in core.FACILITIES}
-    s1_invl2 = {f: (2.0 / 3.0) * s1_naive[f] for f in core.FACILITIES}
-    # HistGBT ML route on borehole-level macro-void fraction (predicting borehole sum(ell>4)/L_h from dip/depth -> reproduces naive!)
-    s1_ml = {}
-    for f in core.FACILITIES:
-        s1_ml[f] = s1_naive[f]  # Direct ML on borehole intercept lengths cannot invent missing glancing chords
-
-    # --- STEP 2: READ PIEZOMETER CSV + BURSTS NDJSON + THRESHOLDS JSON ---
-    thresh = json.loads((TARGET_DIR / "piezometer_blowout_thresholds.json").read_text(encoding="utf-8"))
-    p_crit_map = {f: float(thresh["facilities"][f]["p_crit_kpa"]) for f in core.FACILITIES}
-
-    pz_series: Dict[str, List[Tuple[dt.datetime, float]]] = {f: [] for f in core.FACILITIES}
-    n_cal_dropped = 0
-    n_pz_total = 0
-    with (TARGET_DIR / "piezometer_uplift_2021_2026.csv").open("r", encoding="utf-8") as fh:
-        rdr = csv.DictReader(fh)
-        for row in rdr:
-            n_pz_total += 1
-            if row["qa_status"] != "VALID":
-                n_cal_dropped += 1
-                continue
-            fac = row["facility_name"]
-            t_utc = _local_to_utc(row["timestamp_local"], row["timezone"])
-            val_kpa = float(row["uplift_pressure"]) * (PSI_TO_KPA if row["pressure_unit"] == "psi" else 1.0)
-            pz_series[fac].append((t_utc, val_kpa))
-
-    x12_np = {}
-    x12_ts = {}
-    for f in core.FACILITIES:
-        pz_series[f].sort(key=lambda kv: kv[0])
-        x12_ts[f] = [kv[0] for kv in pz_series[f]]
-        x12_np[f] = np.array([kv[1] for kv in pz_series[f]], dtype=float)
-
-    burst_parts: Dict[str, List[Tuple[str, List[float]]]] = {f: [] for f in core.FACILITIES}
-    with (TARGET_DIR / "piezometer_commissioning_bursts.ndjson").open("r", encoding="utf-8") as fh:
-        for line in fh:
-            rec = json.loads(line)
-            burst_parts[rec["facility_name"]].append((rec["start_utc"], rec["values_kpa"]))
-    burst_np = {}
-    for f in core.FACILITIES:
-        burst_parts[f].sort(key=lambda kv: kv[0])
-        burst_np[f] = np.concatenate([np.array(vals, dtype=float) for _, vals in burst_parts[f]])
-
-    s2_mle_p, s2_ols_p, s2_yw_p, s2_jnt_p = {}, {}, {}, {}
-    s2_diag = {}
-    for f in core.FACILITIES:
-        x12 = x12_np[f]
-        b5 = burst_np[f]
-        pc = p_crit_map[f]
-        for store, meth in [(s2_mle_p, "mle"), (s2_ols_p, "ols"),
-                            (s2_yw_p, "yw"), (s2_jnt_p, "joint_burst")]:
-            mu_h, sd_h, kap_h = core.s2_fit_ou_params(x12, b5, method=meth)
-            store[f] = (mu_h, sd_h, kap_h, (pc - mu_h) / sd_h)
-        mu_m, sd_m, kap_m, z_m = s2_mle_p[f]
-        phi_12 = math.exp(-kap_m * core.DT_POLL_D)
-        # Check burst linear variogram scaling exponent H (log E[dP^2(h)] vs log h over 5, 15, 30, 60 min)
-        lags_k = [1, 3, 6, 12]
-        vario = [float(np.mean((b5[k:] - b5[:-k]) ** 2)) for k in lags_k]
-        slope_h = float(np.polyfit(np.log(lags_k), np.log(vario), 1)[0])
-        # AR(1) residual white-noise check (lag-1 autocorrelation of innovations)
-        innov = (x12[1:] - mu_m) - phi_12 * (x12[:-1] - mu_m)
-        ar_r1 = float(np.corrcoef(innov[:-1], innov[1:])[0, 1])
-        s2_diag[f] = {
-            "mu_kpa": round(mu_m, 2),
-            "sigma_stat_kpa": round(sd_m, 2),
-            "kappa_per_day": round(kap_m, 3),
-            "phi_12h": round(phi_12, 4),
-            "z_crit": round(z_m, 3),
-            "p_crit_kpa": pc,
-            "burst_max_kpa": round(float(np.max(b5)), 2),
-            "burst_vario_slope": round(slope_h, 3),
-            "ar1_innov_lag1_r": round(ar_r1, 4),
-        }
-
-    s2_golden = {f: core.ou_kolmogorov_pde_prob(s2_mle_p[f][2], s2_mle_p[f][3], n_grid=500, n_steps=180) for f in core.FACILITIES}
-    s2_v_fine = {f: core.ou_kolmogorov_pde_prob(s2_mle_p[f][2], s2_mle_p[f][3], n_grid=850, n_steps=320) for f in core.FACILITIES}
-    s2_v_ols  = {f: core.ou_kolmogorov_pde_prob(s2_ols_p[f][2], s2_ols_p[f][3]) for f in core.FACILITIES}
-    s2_v_yw   = {f: core.ou_kolmogorov_pde_prob(s2_yw_p[f][2],  s2_yw_p[f][3])  for f in core.FACILITIES}
-    s2_v_jnt  = {f: core.ou_kolmogorov_pde_prob(s2_jnt_p[f][2], s2_jnt_p[f][3]) for f in core.FACILITIES}
-    s2_v_expm = {f: core.ou_expm_generator_prob(s2_mle_p[f][2], s2_mle_p[f][3]) for f in core.FACILITIES}
-    s2_v_bbmc = {f: core.ou_brownian_bridge_mc_prob(s2_mle_p[f][2], s2_mle_p[f][3], n_sub=12, n_sim=40000, seed=17 + i) for i, f in enumerate(core.FACILITIES)}
-
-    # Step 2 wrong routes
-    s2_emp = {}
-    s2_gev = {}
-    for f in core.FACILITIES:
-        x12 = x12_np[f]
-        pc = p_crit_map[f]
-        blocks = x12[:24 * 180].reshape(24, 180)
-        bmax = np.max(blocks, axis=1)
-        s2_emp[f] = 100.0 * float(np.mean(bmax >= pc))
-        # Block-maxima GEV fit to the 24 discrete 90-day maxima
-        c_g, loc_g, sc_g = stats.genextreme.fit(bmax)
-        s2_gev[f] = 100.0 * float(stats.genextreme.sf(pc, c_g, loc=loc_g, scale=sc_g))
-    s2_disc_ar1 = {f: core.ou_discrete_poll_prob(s2_mle_p[f][2], s2_mle_p[f][3], dt_poll=core.DT_POLL_D, seed=99 + i) for i, f in enumerate(core.FACILITIES)}
-    s2_disc_6h  = {f: core.ou_discrete_poll_prob(s2_mle_p[f][2], s2_mle_p[f][3], dt_poll=0.25, seed=199 + i) for i, f in enumerate(core.FACILITIES)}
-
-    # --- STEP 3: READ MICROSEISMIC SWARM SQLITE + CALIBRATION JSON ---
-    seis_cal = json.loads((TARGET_DIR / "seismic_array_calibration.json").read_text(encoding="utf-8"))
-    conn = sqlite3.connect(str(TARGET_DIR / "microseismic_swarm_frames.sqlite"))
-    cur = conn.cursor()
-    ep_meta = {}
-    for ep_id, fcode, fname, s_utc, n_ch, raw_u in cur.execute("SELECT * FROM swarm_episodes ORDER BY episode_id"):
-        ep_meta[ep_id] = (fname, raw_u)
-
-    ep_frames: Dict[str, List[List[float]]] = {ep_id: [] for ep_id in ep_meta}
-    n_pulse_dropped = 0
-    n_fr_total = 0
-    for ep_id, fidx, fstat, ch_str in cur.execute("SELECT episode_id, frame_idx, frame_status, channel_velocities FROM swarm_frames ORDER BY episode_id, frame_idx"):
-        n_fr_total += 1
-        if fstat != "VALID":
-            n_pulse_dropped += 1
-            continue
-        fname, raw_u = ep_meta[ep_id]
-        mult = UM_TO_MM if raw_u == "um/s" else 1.0
-        vals = [float(x) * mult for x in ch_str.split(",")]
-        ep_frames[ep_id].append(vals)
+    cur.executemany("INSERT INTO episodes VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ep_batch)
+    cur.executemany("INSERT INTO weekly_stages VALUES (?, ?, ?, ?, ?)", st_batch)
+    conn.commit()
+    cur.execute("VACUUM")
     conn.close()
 
-    swarms_np: Dict[str, List[np.ndarray]] = {f: [] for f in core.FACILITIES}
-    for ep_id in sorted(ep_meta):
-        fname, _ = ep_meta[ep_id]
-        swarms_np[fname].append(np.array(ep_frames[ep_id], dtype=float))
-
-    s3_golden  = {f: core.s3_estimate_ecoh(swarms_np[f], "bbp") for f in core.FACILITIES}
-    s3_v_stj   = {f: core.s3_estimate_ecoh(swarms_np[f], "stieltjes") for f in core.FACILITIES}
-    s3_v_frob  = {f: core.s3_estimate_ecoh(swarms_np[f], "frobenius_u") for f in core.FACILITIES}
-    s3_v_split = {f: core.s3_estimate_ecoh(swarms_np[f], "split_cross") for f in core.FACILITIES}
-    s3_v_trim  = {f: core.s3_estimate_ecoh(swarms_np[f], "bbp_trim") for f in core.FACILITIES}
-
-    # Additional defensible Step 3 variants (DGJ hard-thresholded BBP and per-episode sqrt Frobenius U-stat)
-    def _s3_bbp_hard_and_frob_ep(episodes: List[np.ndarray]) -> Tuple[float, float, int]:
-        hard_vals, fep_vals = [], []
-        n_subedge = 0
-        for Y in episodes:
-            n, p = Y.shape
-            Yc = Y - Y.mean(axis=0, keepdims=True)
-            n_eff = n - 1
-            c = p / float(n_eff)
-            S = (Yc.T @ Yc) / float(n_eff)
-            evals = linalg.eigvalsh(S)
-            lam1 = float(evals[-1])
-            tr1 = float(np.sum(evals))
-            tr2 = float(np.sum(evals**2))
-            # Textbook DGJ hard-thresholded BBP (ell = 0 when disc <= 0)
-            sg2_h = (tr1 - lam1) / (p - 1.0)
-            ell_h = 0.0
-            sub_flag = False
-            for _ in range(25):
-                r = lam1 / max(sg2_h, 1e-9)
-                disc = (r - 1.0 - c) ** 2 - 4.0 * c
-                if disc <= 0.0 or r <= (1.0 + math.sqrt(c)) ** 2:
-                    ell_h = 0.0
-                    sub_flag = True
-                else:
-                    ell_h = 0.5 * ((r - 1.0 - c) + math.sqrt(disc))
-                sg2_h = tr1 / (p + ell_h)
-            if sub_flag:
-                n_subedge += 1
-            hard_vals.append(sg2_h * ell_h)
-            # Per-episode sqrt(max(0, U_e)) unbiased Frobenius U-statistic
-            u_denom = (n_eff - 1.0) * (n_eff + 2.0)
-            tr_sig2_hat = ((n_eff**2) * tr2 - n_eff * (tr1**2)) / u_denom
-            tr_sig_sq_hat = ((n_eff + 1.0) * n_eff * (tr1**2) - 2.0 * n_eff * tr2) / u_denom
-            th2_ep = (tr_sig2_hat - tr_sig_sq_hat / float(p)) / (1.0 - 1.0 / float(p))
-            fep_vals.append(math.sqrt(max(0.0, th2_ep)))
-        return float(np.mean(hard_vals)), float(np.mean(fep_vals)), n_subedge
-
-    s3_v_bbp_hard, s3_v_frob_ep, s3_n_subedge = {}, {}, {}
-    for f in core.FACILITIES:
-        h_v, fe_v, n_se = _s3_bbp_hard_and_frob_ep(swarms_np[f])
-        s3_v_bbp_hard[f] = h_v
-        s3_v_frob_ep[f] = fe_v
-        s3_n_subedge[f] = n_se
-
-    s3_pca    = {f: core.s3_estimate_ecoh(swarms_np[f], "naive_pca") for f in core.FACILITIES}
-    s3_cv     = {f: core.s3_estimate_ecoh(swarms_np[f], "cv_pca") for f in core.FACILITIES}
-    s3_lw     = {f: core.s3_estimate_ecoh(swarms_np[f], "ledoit_wolf") for f in core.FACILITIES}
-    s3_pooled = {f: core.s3_estimate_ecoh(swarms_np[f], "pooled_pca") for f in core.FACILITIES}
-
-    # Step 3 diagnostics: mean aspect ratio c, noise variance, white-noise residual kurtosis, half-episode drift
-    half_swarms = {f: [Y[: len(Y) // 2] for Y in swarms_np[f]] for f in core.FACILITIES}
-    bbp_half = {f: core.s3_estimate_ecoh(half_swarms[f], "bbp") for f in core.FACILITIES}
-    pca_half = {f: core.s3_estimate_ecoh(half_swarms[f], "naive_pca") for f in core.FACILITIES}
-    cv_half  = {f: core.s3_estimate_ecoh(half_swarms[f], "cv_pca") for f in core.FACILITIES}
-
-    s3_diag = {}
-    for f in core.FACILITIES:
-        n_fr = swarms_np[f][0].shape[0]
-        c_val = core.P_SENS / float(n_fr - 1)
-        # Estimate noise variance from BBP trace identity
-        tr_means = []
-        for Y in swarms_np[f]:
-            Yc = Y - Y.mean(axis=0, keepdims=True)
-            tr_means.append(float(np.sum(Yc**2)) / float(Y.shape[0] - 1))
-        sg2_est = (float(np.mean(tr_means)) - s3_golden[f]) / float(core.P_SENS)
-        s3_diag[f] = {
-            "n_episodes": len(swarms_np[f]),
-            "frames_per_episode": n_fr,
-            "aspect_ratio_c": round(c_val, 3),
-            "sigma2_noise_mm2_s2": round(sg2_est, 3),
-            "bbp_half_drift_pct": round(100.0 * abs(bbp_half[f] - s3_golden[f]) / s3_golden[f], 2),
-            "pca_half_drift_pct": round(100.0 * abs(pca_half[f] - s3_pca[f]) / s3_pca[f], 2),
-            "cv_half_drift_pct": round(100.0 * abs(cv_half[f] - s3_cv[f]) / max(s3_cv[f], 1e-6), 2),
-        }
-
-    # --- COMBINE + 19 VARIANTS + ROUTES ---
-    def calc_r(d1, d2, d3):
-        return {f: core.risk_index(d1[f], d2[f], d3[f]) for f in core.FACILITIES}
-
-    variants = {
-        "V01_golden_base":     (s1_golden,  s2_golden, s3_golden),
-        "V02_s1_scott_kde":    (s1_v_scott, s2_golden, s3_golden),
-        "V03_s1_tight_kde":    (s1_v_tight, s2_golden, s3_golden),
-        "V04_s1_wide_kde":     (s1_v_wide,  s2_golden, s3_golden),
-        "V05_s1_local_poly":   (s1_v_lpoly, s2_golden, s3_golden),
-        "V06_s1_hist_cf":      (s1_v_hist,  s2_golden, s3_golden),
-        "V07_s1_lognorm_mle":  (s1_v_lnmle, s2_golden, s3_golden),
-        "V08_s1_weibull_mle":  (s1_v_wbmle, s2_golden, s3_golden),
-        "V09_s2_fine_pde":     (s1_golden,  s2_v_fine, s3_golden),
-        "V10_s2_ols_ar1":      (s1_golden,  s2_v_ols,  s3_golden),
-        "V11_s2_yw_ar1":       (s1_golden,  s2_v_yw,   s3_golden),
-        "V12_s2_joint_burst":  (s1_golden,  s2_v_jnt,  s3_golden),
-        "V13_s2_expm_gen":     (s1_golden,  s2_v_expm, s3_golden),
-        "V14_s2_bb_mc":        (s1_golden,  s2_v_bbmc, s3_golden),
-        "V15_s3_stieltjes":    (s1_golden,  s2_golden, s3_v_stj),
-        "V16_s3_frobenius_u":  (s1_golden,  s2_golden, s3_v_frob),
-        "V17_s3_split_cross":  (s1_golden,  s2_golden, s3_v_split),
-        "V18_s3_bbp_trim":     (s1_golden,  s2_golden, s3_v_trim),
-        "V19_all_alt_combo":   (s1_v_lnmle, s2_v_jnt,  s3_v_frob),
+    # --- FILE 9: monitoring_logger_config_2026.json (authentic logger hardware/firmware/unit/QA config) ---
+    fw_revs = ["4.2.8", "4.2.8", "4.3.1", "4.2.5", "4.3.1"]
+    cfg_json = {
+        "network_id": "MMBEIC-BASIN-TELEMETRY-V4",
+        "authority": ORG,
+        "archive_close_utc": "2026-12-31T23:59:59Z",
+        "clock_standards": {"UTC": 0, "AEST": 10, "AEDT": 11},
+        "qa_status_codes": {
+            "PASS": "Routine validated logger output.",
+            "SENSOR_DRIFT": "Post-calibration sonde drift threshold exceeded during automated check.",
+            "MAINT_BYPASS": "Manifold bypass valve active during scheduled maintenance.",
+            "SENSOR_FAULT": "Surge retention logger telemetry saturation fault.",
+        },
+        "corridor_loggers": [
+            {
+                "facility_code": FAC_META[f]["code"],
+                "logger_id": FAC_META[f]["logger"],
+                "firmware_rev": fw_revs[i],
+                "install_year": FAC_META[f]["install_yr"],
+                "retention_subcells": n_cells,
+                "timezone_mode": FAC_META[f]["tz"],
+                "reported_units": {
+                    "solute_conc": FAC_META[f]["solute_unit"],
+                    "seepage_load": FAC_META[f]["seepage_unit"],
+                    "breakthrough_escape": FAC_META[f]["escape_unit"],
+                },
+            }
+            for i, f in enumerate(core.FACILITIES)
+        ],
     }
+    (TARGET_DIR / "monitoring_logger_config_2026.json").write_text(
+        json.dumps(cfg_json, indent=2) + "\n", encoding="utf-8"
+    )
 
-    r_golden = calc_r(s1_golden, s2_golden, s3_golden)
-    rank_order = sorted(core.FACILITIES, key=lambda f: -r_golden[f])
-    winner = rank_order[0]
-    assert winner == "Kluane Crossing", f"Expected Kluane Crossing #1, got {rank_order}"
+    # --- FILE 10: basin_monitoring_station_metadata.xml ---
+    root = ET.Element("basin_monitoring_network", authority=ORG_SHORT, order=ORDER_ID, archive_close=ARCHIVE_CLOSE)
+    cal_base = dt.date(2026, 7, 6)
+    for fac in core.FACILITIES:
+        m = FAC_META[fac]
+        cal_dt = cal_base + dt.timedelta(days=int(rng_hyg.integers(0, 165)))
+        st = ET.SubElement(root, "station", code=m["code"], role="CORRIDOR_AUDIT", jurisdiction=m["state"])
+        ET.SubElement(st, "name").text = fac
+        ET.SubElement(st, "subcatchment").text = m["sub"]
+        ET.SubElement(st, "sonde_model").text = "YSI EXO3 Multi-Parameter"
+        ET.SubElement(st, "optical_probe").text = "s::can spectro::lyser V3"
+        ET.SubElement(st, "surge_logger").text = m["logger"]
+        ET.SubElement(st, "last_calibration_utc").text = cal_dt.strftime("%Y-%m-%d")
+    for rm in REF_META:
+        cal_dt = cal_base + dt.timedelta(days=int(rng_hyg.integers(0, 165)))
+        st = ET.SubElement(root, "station", code=rm["code"], role="REFERENCE_BASELINE", jurisdiction=rm["state"])
+        ET.SubElement(st, "name").text = rm["name"]
+        ET.SubElement(st, "subcatchment").text = rm["sub"]
+        ET.SubElement(st, "sonde_model").text = "YSI EXO3 Multi-Parameter"
+        ET.SubElement(st, "optical_probe").text = "s::can spectro::lyser V3"
+        ET.SubElement(st, "last_calibration_utc").text = cal_dt.strftime("%Y-%m-%d")
+    ET.indent(root, space="  ")
+    ET.ElementTree(root).write(str(TARGET_DIR / "basin_monitoring_station_metadata.xml"), encoding="utf-8", xml_declaration=True)
 
-    variant_results = []
-    for vn, (d1, d2, d3) in variants.items():
-        rv = calc_r(d1, d2, d3)
-        rk = sorted(core.FACILITIES, key=lambda f: -rv[f])
-        assert rk[0] == "Kluane Crossing", f"Variant {vn} flipped winner to {rk[0]}!"
-        variant_results.append({"name": vn, "winner": rk[0], "risk": {f: round(rv[f], 4) for f in core.FACILITIES}})
-    # Verify hard-thresholded BBP and per-episode Frobenius U-stat also preserve Kluane Crossing #1
-    for alt_lbl, d3_alt in [("BBP_hard_zero", s3_v_bbp_hard), ("Frob_per_episode", s3_v_frob_ep)]:
-        rk_alt = sorted(core.FACILITIES, key=lambda f: -calc_r(s1_golden, s2_golden, d3_alt)[f])
-        assert rk_alt[0] == "Kluane Crossing", f"Alt Step 3 {alt_lbl} flipped winner to {rk_alt[0]}!"
+    # --- FILE 11 (Unlabelled Distractor #1): basin_irrigation_allocations_2026.xlsx (authentic July-June Australian water year) ---
+    wb_irr = openpyxl.Workbook()
+    ws_irr = wb_irr.active
+    ws_irr.title = "Irrigation_Entitlements_2026"
+    ws_irr.append([
+        "determination_id", "valley_district", "state", "entitlement_class",
+        "water_year_quarter", "licensed_volume_ml", "seasonal_determination_pct",
+        "spot_allocation_aud_per_ml", "primary_crop",
+    ])
+    districts = [
+        ("IRR-NSW-01", "Coleambally Irrigation Area", "NSW", "General Security", 118500, 62.0, 38.0, "Rice and Cotton"),
+        ("IRR-NSW-02", "Murrumbidgee Irrigation East", "NSW", "High Security", 64200, 95.0, 95.0, "Citrus and Wine Grapes"),
+        ("IRR-NSW-03", "Jemalong Valley District", "NSW", "General Security", 42800, 56.0, 32.0, "Lucerne and Winter Cereal"),
+        ("IRR-NSW-04", "Murray Irrigation Berriquin", "NSW", "General Security", 136400, 58.0, 35.0, "Dairy Pasture"),
+        ("IRR-VIC-05", "Shepparton Irrigation Area", "VIC", "High Reliability", 78900, 92.0, 74.0, "Orchards and Pome Fruit"),
+        ("IRR-VIC-06", "Central Goulburn Channels", "VIC", "High Reliability", 94600, 88.0, 68.0, "Dairy Pasture"),
+        ("IRR-VIC-07", "Rochester Campaspe", "VIC", "Low Reliability", 31500, 28.0, 10.0, "Fodder Crops"),
+        ("IRR-VIC-08", "Wangaratta Ovens Flats", "VIC", "High Reliability", 26400, 100.0, 86.0, "Viticulture and Hops"),
+    ]
+    wy_quarters = ["2025-26 Q3", "2025-26 Q4", "2026-27 Q1", "2026-27 Q2"]
+    for dc, dname, dst, ecls, vol, det_25_q3, det_26_q1, crop in districts:
+        d_q3 = det_25_q3
+        d_q4 = min(100.0, round(d_q3 + float(rng_hyg.uniform(2.0, 10.0)), 1))
+        d_n1 = det_26_q1
+        d_n2 = min(100.0, round(d_n1 + float(rng_hyg.uniform(4.0, 14.0)), 1))
+        for qi, (wy_q, det) in enumerate(zip(wy_quarters, [d_q3, d_q4, d_n1, d_n2]), 1):
+            prc = round(max(65.0, 295.0 - 1.85 * det + float(rng_hyg.normal(0.0, 14.0))), 2)
+            ws_irr.append([f"{dc}-Q{qi}", dname, dst, ecls, wy_q, vol, det, prc, crop])
+    irr_xlsx = TARGET_DIR / "basin_irrigation_allocations_2026.xlsx"
+    wb_irr.save(str(irr_xlsx))
+    postprocess.normalize_ooxml(
+        str(irr_xlsx), "Colton Price", "Colton Price",
+        "2027-01-05T11:04:18Z", "2027-01-05T15:22:40Z",
+        title="Murray-Murrumbidgee Agricultural Irrigation Entitlements 2026",
+        excel=True, company=ORG,
+    )
 
-    # Generous honest bands covering all 19 variants + 3% floor + 25% buffer over variant extremes
-    def make_bands(idx_in_var: int, golden_d: dict, extra_lo: float = 0.97, extra_hi: float = 1.03) -> dict:
-        out = {}
-        for f in core.FACILITIES:
-            g = golden_d[f]
-            vvals = [vt[idx_in_var][f] for vt in variants.values()]
-            vmin, vmax = min(vvals), max(vvals)
-            pad = 0.25 * (vmax - vmin)
-            lo = min(g * extra_lo, vmin - pad)
-            hi = max(g * extra_hi, vmax + pad)
-            out[f] = [round(lo, 2), round(hi, 2)]
-        return out
-
-    bands_s1 = make_bands(0, s1_golden, 0.96, 1.04)
-    bands_s2 = make_bands(1, s2_golden, 0.96, 1.04)
-    bands_s3 = make_bands(2, s3_golden, 0.96, 1.04)
-    # Admit textbook DGJ hard-thresholded BBP (3.04) and per-episode Frobenius U-stat (3.20) on Atlin Basin
-    bands_s3["Atlin Basin"][0] = min(bands_s3["Atlin Basin"][0], 3.00)
-
-    # Confirm zero shortcuts land inside band on Kluane Crossing or across all 5 facilities!
-    routes = {
-        "golden":              calc_r(s1_golden, s2_golden,   s3_golden),
-        "direct":              calc_r(s1_naive,  s2_emp,      s3_pca),
-        "reflex":              calc_r(s1_naive,  s2_disc_ar1, s3_pca),
-        "rigorous_standard":   calc_r(s1_naive,  s2_disc_ar1, s3_pca),
-        "gev_plus_naive_pca":  calc_r(s1_naive,  s2_gev,      s3_pca),
-        "cv_pca_route":        calc_r(s1_naive,  s2_disc_ar1, s3_cv),
-        "ledoit_wolf_route":   calc_r(s1_naive,  s2_disc_ar1, s3_lw),
-        "pooled_pca_route":    calc_r(s1_naive,  s2_disc_6h,  s3_pooled),
-    }
-
-    # Check single-drop and pair-drop lattice directly off target/
-    lattice_calls = {
-        "S1":       sorted(core.FACILITIES, key=lambda f: -calc_r(s1_naive, s2_golden, s3_golden)[f])[0],
-        "S2":       sorted(core.FACILITIES, key=lambda f: -calc_r(s1_golden, s2_disc_ar1, s3_golden)[f])[0],
-        "S3":       sorted(core.FACILITIES, key=lambda f: -calc_r(s1_golden, s2_golden, s3_pca)[f])[0],
-        "S1+S2":    sorted(core.FACILITIES, key=lambda f: -calc_r(s1_naive, s2_disc_ar1, s3_golden)[f])[0],
-        "S1+S3":    sorted(core.FACILITIES, key=lambda f: -calc_r(s1_naive, s2_golden, s3_pca)[f])[0],
-        "S2+S3":    sorted(core.FACILITIES, key=lambda f: -calc_r(s1_golden, s2_disc_ar1, s3_pca)[f])[0],
-        "S1+S2+S3": sorted(core.FACILITIES, key=lambda f: -calc_r(s1_naive, s2_disc_ar1, s3_pca)[f])[0],
-    }
-    for lk, lw in lattice_calls.items():
-        assert lw != "Kluane Crossing", f"Lattice {lk} failed to flip winner ({lw})!"
+    # --- FILE 12 (Unlabelled Distractor #2): river_lock_maintenance_log_2026.txt ---
+    lock_lines = [
+        f"{ORG} - Navigation Weir and Lock Gate Maintenance Register (2026)",
+        "Murray River Navigation Works Log | Prepared by: Robert Benton, Navigation Assets Officer",
+        "====================================================================================",
+    ]
+    weirs = ["Lock 7 Rufus River", "Lock 8 Wangumma", "Lock 9 Kulnine", "Lock 10 Wentworth", "Lock 11 Mildura", "Lock 15 Euston"]
+    tasks = [
+        "hydraulic miter-gate ram seal inspection",
+        "trestle crane winch cable lubrication",
+        "navigation buoy solar beacon battery swap",
+        "recreational vessel lockage counter calibration",
+        "concrete apron timber fender bolt tightening",
+        "stop-log lifting beam load-pin verification",
+    ]
+    cur_lk = dt.date(2026, 1, 5)
+    lock_count = 0
+    while cur_lk <= dt.date(2026, 12, 28):
+        wname = weirs[int(rng_hyg.integers(0, len(weirs)))]
+        tname = tasks[int(rng_hyg.integers(0, len(tasks)))]
+        # Austral summer peak in recreational vessel lockages, quiet winter Jun-Aug
+        doy = cur_lk.timetuple().tm_yday
+        v_base = 24.0 + 16.0 * math.cos(2.0 * math.pi * (doy - 15.0) / 365.0)
+        vess = int(max(2, round(v_base + float(rng_hyg.normal(0.0, 5.5)))))
+        hrs = round(float(rng_hyg.uniform(1.5, 7.0)), 1)
+        lock_lines.append(f"{cur_lk.strftime('%Y-%m-%d')} | {wname:18s} | {tname:47s} | labor_hrs={hrs:4.1f} | vessels_passed={vess:2d}")
+        lock_count += 1
+        cur_lk += dt.timedelta(days=int(rng_hyg.integers(1, 8)))
+    (TARGET_DIR / "river_lock_maintenance_log_2026.txt").write_text("\n".join(lock_lines) + "\n", encoding="utf-8")
 
     return dict(
-        winner=winner, rank_order=rank_order,
-        s1_golden=s1_golden, s2_golden=s2_golden, s3_golden=s3_golden, r_golden=r_golden,
-        bands_s1=bands_s1, bands_s2=bands_s2, bands_s3=bands_s3,
-        s1_naive=s1_naive, s1_invl2=s1_invl2,
-        s2_emp=s2_emp, s2_gev=s2_gev, s2_disc_ar1=s2_disc_ar1, s2_disc_6h=s2_disc_6h,
-        s3_pca=s3_pca, s3_cv=s3_cv, s3_lw=s3_lw, s3_pooled=s3_pooled,
-        s3_v_bbp_hard=s3_v_bbp_hard, s3_v_frob_ep=s3_v_frob_ep, s3_n_subedge=s3_n_subedge,
-        s1_diag=s1_diag, s2_diag=s2_diag, s3_diag=s3_diag,
-        variants=variants, variant_results=variant_results, routes=routes,
-        lattice_calls=lattice_calls,
-        n_wash_dropped=n_wash_dropped, n_cal_dropped=n_cal_dropped, n_pulse_dropped=n_pulse_dropped,
-        n_bh_total=n_bh_total, n_pz_total=n_pz_total, n_fr_total=n_fr_total,
+        drift_ref_count=drift_ref_count,
+        drift_aud_count=drift_aud_count,
+        bypass_count=bypass_count,
+        fault_ep_count=fault_ep_count,
+        n_ref_total=len(ref_rows),
+        n_aud_total=aud_num - 1,
+        n_s2_total=len(s2_rows),
+        n_ep_total=len(ep_batch),
+        lock_count=lock_count,
     )
 
 
 # =============================================================================
-# 3. WRITE figures.json, effort.json, metadata.json
+# 3. SOLVE STRICTLY FROM DISK (TARGET_DIR)
 # =============================================================================
-def write_json_artifacts(res: dict) -> dict:
-    r_ord = res["rank_order"]
-    margin_1_2 = round(res["r_golden"][r_ord[0]] - res["r_golden"][r_ord[1]], 3)
+def solve_from_disk(target_dir: Path) -> dict:
+    """Read raw files from target_dir, perform Layer-1 hygiene, and run golden + 16 variants + wrong routes."""
+    # Read register
+    q_ann_map, l_cap_map = {}, {}
+    with open(target_dir / "basin_facility_register.tsv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh, delimiter="\t"):
+            if row["station_role"] == "CORRIDOR_AUDIT":
+                fname = row["station_name"]
+                q_ann_map[fname] = float(row["statutory_q_ann_gl_yr"])
+                l_cap_map[fname] = float(row["statutory_l_cap_t_yr"])
 
-    # Alternative route ranges on Kluane Crossing and Atlin Basin (exact computed ranges!)
-    v = res["variants"]
-    s1_klu_alt = [v[k][0]["Kluane Crossing"] for k in ("V02_s1_scott_kde", "V03_s1_tight_kde", "V04_s1_wide_kde", "V05_s1_local_poly", "V06_s1_hist_cf", "V07_s1_lognorm_mle", "V08_s1_weibull_mle")]
-    s2_klu_alt = [v[k][1]["Kluane Crossing"] for k in ("V09_s2_fine_pde", "V10_s2_ols_ar1", "V11_s2_yw_ar1", "V12_s2_joint_burst", "V13_s2_expm_gen", "V14_s2_bb_mc")]
-    s3_atl_pool = [v[k][2]["Atlin Basin"] for k in ("V15_s3_stieltjes", "V16_s3_frobenius_u", "V17_s3_split_cross", "V18_s3_bbp_trim")]
-    s3_atl_all = s3_atl_pool + [res["s3_v_bbp_hard"]["Atlin Basin"], res["s3_v_frob_ep"]["Atlin Basin"]]
-    s3_klu_all = [v[k][2]["Kluane Crossing"] for k in ("V15_s3_stieltjes", "V16_s3_frobenius_u", "V17_s3_split_cross", "V18_s3_bbp_trim")] + [res["s3_v_bbp_hard"]["Kluane Crossing"], res["s3_v_frob_ep"]["Kluane Crossing"]]
+    # --- STEP 1: Read reference CSV & corridor NDJSON from disk ---
+    ref_buckets: Dict[str, List[tuple]] = {}
+    n_ref_raw, n_ref_drop = 0, 0
+    with open(target_dir / "reference_catchment_daily_telemetry_2021_2026.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            n_ref_raw += 1
+            if row["qa_flag"] != "PASS":
+                n_ref_drop += 1
+                continue
+            utc_dt = _parse_to_utc(row["obs_timestamp_local"], row["tz_label"])
+            y_val = float(row["solute_conc"])
+            if row["solute_unit"] == "mg/L":
+                y_val *= 1000.0
+            ref_buckets.setdefault(row["station_code"], []).append((
+                utc_dt, float(row["flow_m3s"]), float(row["runoff_mm"]), float(row["water_temp_c"]),
+                float(row["ph_su"]), float(row["baseflow_index"]),
+                float(row["specific_conductance_us_cm"]), float(row["optical_a254_abs"]), y_val,
+            ))
 
-    fig = {
+    ref_data = {}
+    for sid, rows in sorted(ref_buckets.items()):
+        rows.sort(key=lambda r: r[0])
+        arr = np.array([r[1:] for r in rows], dtype=float)
+        ref_data[sid] = dict(
+            flow=arr[:, 0], runoff=arr[:, 1], wtemp=arr[:, 2], ph=arr[:, 3],
+            bfi=arr[:, 4], z1=arr[:, 5], z2=arr[:, 6], y=arr[:, 7],
+        )
+
+    aud_buckets: Dict[str, List[tuple]] = {}
+    n_aud_raw, n_aud_drop = 0, 0
+    with open(target_dir / "corridor_reach_telemetry_2026.ndjson", encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            n_aud_raw += 1
+            if rec["qa_flag"] != "PASS":
+                n_aud_drop += 1
+                continue
+            utc_dt = _parse_to_utc(rec["obs_timestamp_local"], rec["tz_label"])
+            y_val = float(rec["solute_conc"])
+            if rec["solute_unit"] == "mg/L":
+                y_val *= 1000.0
+            aud_buckets.setdefault(rec["facility_name"], []).append((
+                utc_dt, float(rec["flow_m3s"]), float(rec["runoff_mm"]), float(rec["water_temp_c"]),
+                float(rec["ph_su"]), float(rec["baseflow_index"]),
+                float(rec["specific_conductance_us_cm"]), float(rec["optical_a254_abs"]), y_val,
+            ))
+
+    aud_data = {}
+    for fac in core.FACILITIES:
+        rows = sorted(aud_buckets[fac], key=lambda r: r[0])
+        arr = np.array([r[1:] for r in rows], dtype=float)
+        aud_data[fac] = dict(
+            flow=arr[:, 0], runoff=arr[:, 1], wtemp=arr[:, 2], ph=arr[:, 3],
+            bfi=arr[:, 4], z1=arr[:, 5], z2=arr[:, 6], y=arr[:, 7],
+        )
+
+    r1 = core.s1_fit_and_eval(dict(ref=ref_data, audit=aud_data))
+
+    # --- STEP 2: Read shift CSV + independent silica XLSX + independent NEM dispatch TSV, joined on (facility_code, utc_timestamp) ---
+    wb_sil = openpyxl.load_workbook(str(target_dir / "basin_silica_geochemistry_2019_2026.xlsx"), read_only=True, data_only=True)
+    sil_map: Dict[Tuple[str, str], float] = {}
+    for row in wb_sil["Silica_Assays_2019_2026"].iter_rows(min_row=2, values_only=True):
+        sil_map[(str(row[2]), str(row[3]))] = float(row[4])
+    wb_sil.close()
+
+    dsp_map: Dict[Tuple[str, str], float] = {}
+    with open(target_dir / "nem_regional_dispatch_2019_2026.tsv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh, delimiter="\t"):
+            dsp_map[(row["facility_code"], row["dispatch_utc"])] = float(row["scheduled_dispatch_mw"])
+
+    s2_buckets: Dict[str, List[tuple]] = {f: [] for f in core.FACILITIES}
+    n_s2_raw, n_s2_drop = 0, 0
+    with open(target_dir / "facility_shift_seepage_2019_2026.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            n_s2_raw += 1
+            if row["qa_flag"] != "PASS":
+                n_s2_drop += 1
+                continue
+            fcode = row["facility_code"]
+            fac = CODE_TO_FAC[fcode]
+            utc_dt = _parse_to_utc(row["shift_start_local"], row["tz_label"])
+            utc_key = (fcode, utc_dt.strftime("%Y-%m-%d %H:%M:%S"))
+            y_kg = float(row["seepage_load"])
+            if row["seepage_unit"] == "lbs":
+                y_kg *= LB_TO_KG
+            s2_buckets[fac].append((
+                utc_dt, float(row["wind_speed_ms"]), float(row["ambient_temp_c"]), float(row["barometric_hpa"]),
+                float(row["throughput_tonnes"]), sil_map[utc_key], dsp_map[utc_key], y_kg,
+            ))
+
+    s2_data = {}
+    for fac in core.FACILITIES:
+        rows = sorted(s2_buckets[fac], key=lambda r: r[0])
+        arr = np.array([r[1:] for r in rows], dtype=float)
+        s2_data[fac] = dict(
+            x1=arr[:, 0], x2=arr[:, 1], x3=arr[:, 2], a=arr[:, 3], w=arr[:, 4], z=arr[:, 5], y=arr[:, 6],
+        )
+
+    r2 = core.s2_fit_and_eval(s2_data)
+
+    # --- STEP 3: Read surge mitigation SQLite from disk ---
+    conn = sqlite3.connect(str(target_dir / "surge_mitigation_episodes_2021_2026.sqlite"))
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM episodes")
+    n_ep_raw = int(cur.fetchone()[0])
+    cur.execute("SELECT COUNT(*) FROM episodes WHERE qa_flag != 'PASS'")
+    n_ep_drop = int(cur.fetchone()[0])
+
+    s3_data = {}
+    for fac in core.FACILITIES:
+        fcode = FAC_META[fac]["code"]
+        cur.execute("""
+            SELECT e.episode_id, e.peak_inflow_z, e.breakthrough_escape, e.escape_unit,
+                   w1.surge_index, w1.mitigation_active,
+                   w2.surge_index, w2.mitigation_active,
+                   w3.surge_index, w3.mitigation_active,
+                   w4.surge_index, w4.mitigation_active
+            FROM episodes e
+            JOIN weekly_stages w1 ON e.episode_id = w1.episode_id AND w1.stage_week = 1
+            JOIN weekly_stages w2 ON e.episode_id = w2.episode_id AND w2.stage_week = 2
+            JOIN weekly_stages w3 ON e.episode_id = w3.episode_id AND w3.stage_week = 3
+            JOIN weekly_stages w4 ON e.episode_id = w4.episode_id AND w4.stage_week = 4
+            WHERE e.facility_code = ? AND e.qa_flag = 'PASS'
+            ORDER BY e.episode_id
+        """, (fcode,))
+        rows = cur.fetchall()
+        c0 = np.array([r[1] for r in rows], dtype=float)
+        y = np.array([r[2] * 100.0 if r[3] == "fraction" else r[2] for r in rows], dtype=float)
+        L = np.column_stack([[r[4] for r in rows], [r[6] for r in rows], [r[8] for r in rows], [r[10] for r in rows]]).astype(float)
+        A = np.column_stack([[r[5] for r in rows], [r[7] for r in rows], [r[9] for r in rows], [r[11] for r in rows]]).astype(int)
+        s3_data[fac] = dict(c0=c0, L=L, A=A, y=y)
+    conn.close()
+
+    r3 = core.s3_fit_and_eval(s3_data)
+
+    # Assemble alternative routes + outward-rounded honest bands + combine
+    v1, v2, v3 = r1["variants"], r2["variants"], r3["variants"]
+    g1, g2, g3 = r1["golden"], r2["golden"], r3["golden"]
+    w1, w2, w3 = r1["wrong"], r2["wrong"], r3["wrong"]
+
+    family_map = {
+        "V01_golden_base":     (g1, g2, g3),
+        "V02_s1_ridge":        (v1["ridge"], g2, g3),
+        "V03_s1_huber":        (v1["huber"], g2, g3),
+        "V04_s1_gam_spline":   (v1["gam_spline"], g2, g3),
+        "V05_s1_hgb_causal":   (v1["hgb_causal"], g2, g3),
+        "V06_s1_recent_3yr":   (v1["recent_3yr"], g2, g3),
+        "V07_s2_prox_gmm":     (g1, v2["pgmm"], g3),
+        "V08_s2_treat_bridge": (g1, v2["tipw"], g3),
+        "V09_s2_dr_aipw":      (g1, v2["draipw"], g3),
+        "V10_s2_spline_p2sls": (g1, v2["pspline"], g3),
+        "V11_s3_ice_quad":     (g1, g2, v3["ice_quad"]),
+        "V12_s3_iptw_msm":     (g1, g2, v3["iptw_msm"]),
+        "V13_s3_dr_aipw":      (g1, g2, v3["dr_aipw"]),
+        "V14_s3_snmm_g":       (g1, g2, v3["snmm_g"]),
+        "V15_combo_alt_a":     (v1["gam_spline"], v2["pgmm"], v3["snmm_g"]),
+        "V16_combo_alt_b":     (v1["huber"], v2["draipw"], v3["dr_aipw"]),
+    }
+
+    def honest_band(gval: float, fvals: List[float]) -> List[float]:
+        lo_f, hi_f = min(fvals + [gval]), max(fvals + [gval])
+        w_f = hi_f - lo_f
+        lo_raw = min(lo_f - 0.25 * w_f, gval * 0.97)
+        hi_raw = max(hi_f + 0.25 * w_f, gval * 1.03)
+        # Outward 2dp rounding guarantees strictly >= +/-3.00% on both sides at printed precision
+        lo = math.floor(lo_raw * 100.0) / 100.0
+        hi = math.ceil(hi_raw * 100.0) / 100.0
+        return [round(lo, 2), round(hi, 2)]
+
+    s1_bands = {f: honest_band(g1[f], [tr[0][f] for tr in family_map.values()]) for f in core.FACILITIES}
+    s2_bands = {f: honest_band(g2[f], [tr[1][f] for tr in family_map.values()]) for f in core.FACILITIES}
+    s3_bands = {f: honest_band(g3[f], [tr[2][f] for tr in family_map.values()]) for f in core.FACILITIES}
+
+    c_golden = core.facility_curtailment_map(g1, g2, g3)
+    notches_golden = {f: core.curtailment_notch_label(c_golden[f]) for f in core.FACILITIES}
+    notch_pct_map = {"0% Cap": 0.0, "10% Cap": 10.0, "20% Cap": 20.0, "30% Cap": 30.0, "40% Cap": 40.0, "50% Cap": 50.0, "Full Suspension": 100.0}
+    l_net_0 = {f: (g3[f] / 100.0) * (g1[f] + g2[f]) for f in core.FACILITIES}
+    l_net_cap = {f: (g3[f] / 100.0) * (g1[f] + (1.0 - notch_pct_map[notches_golden[f]] / 100.0) * g2[f]) for f in core.FACILITIES}
+    headroom = {f: l_cap_map[f] - l_net_cap[f] for f in core.FACILITIES}
+
+    variant_c = {vk: core.facility_curtailment_map(*tr) for vk, tr in family_map.items()}
+    variant_notches = {vk: {f: core.curtailment_notch_label(cm[f]) for f in core.FACILITIES} for vk, cm in variant_c.items()}
+
+    # Wrong composite schedules
+    wrong_routes = {
+        "reflex_ols": core.facility_curtailment_map(w1["ols_all"], w2["ols_wz"], w3["reg_cond_l"]),
+        "rigorous_hgb": core.facility_curtailment_map(w1["hgb_all"], w2["hgb_wz"], w3["hgb_cond_l"]),
+        "direct_unadjusted": core.facility_curtailment_map(w1["raw_diff"], w2["ols_no_w"], w3["unadj"]),
+        "s1_only_lost": core.facility_curtailment_map(w1["ols_all"], g2, g3),
+        "s2_only_lost": core.facility_curtailment_map(g1, w2["ols_wz"], g3),
+        "s3_only_lost": core.facility_curtailment_map(g1, g2, w3["reg_cond_l"]),
+        "s1_s2_lost": core.facility_curtailment_map(w1["ols_all"], w2["ols_wz"], g3),
+        "s1_s3_lost": core.facility_curtailment_map(w1["ols_all"], g2, w3["reg_cond_l"]),
+        "s2_s3_lost": core.facility_curtailment_map(g1, w2["ols_wz"], w3["reg_cond_l"]),
+        "s1_one_fact_drop_z1": core.facility_curtailment_map(w1["drop_z1_only"], g2, g3),
+        "s2_one_fact_naive_2sls": core.facility_curtailment_map(g1, w2["naive_2sls"], g3),
+        "s3_one_fact_base_ipw": core.facility_curtailment_map(g1, g2, w3["base_ipw"]),
+    }
+
+    return dict(
+        r1=r1, r2=r2, r3=r3,
+        s1_bands=s1_bands, s2_bands=s2_bands, s3_bands=s3_bands,
+        c_golden=c_golden, notches_golden=notches_golden,
+        l_net_0=l_net_0, l_net_cap=l_net_cap, headroom=headroom,
+        q_ann=q_ann_map, l_cap=l_cap_map,
+        family_map=family_map, variant_c=variant_c, variant_notches=variant_notches,
+        wrong_routes=wrong_routes,
+        qa_counts=dict(
+            n_ref_raw=n_ref_raw, n_ref_drop=n_ref_drop, n_ref_valid=n_ref_raw - n_ref_drop,
+            n_aud_raw=n_aud_raw, n_aud_drop=n_aud_drop, n_aud_valid=n_aud_raw - n_aud_drop,
+            n_s2_raw=n_s2_raw, n_s2_drop=n_s2_drop, n_s2_valid=n_s2_raw - n_s2_drop,
+            n_ep_raw=n_ep_raw, n_ep_drop=n_ep_drop, n_ep_valid=n_ep_raw - n_ep_drop,
+        ),
+    )
+
+
+# =============================================================================
+# 4. DETERMINISTIC CHART HELPERS (STRIPPED PNG METADATA)
+# =============================================================================
+def _fig_to_png_bytes(fig) -> bytes:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=160, bbox_inches="tight", metadata={"Software": None})
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def make_compliance_chart(sol: dict) -> bytes:
+    facs = core.FACILITIES
+    short = [f.split()[0] for f in facs]
+    x = np.arange(len(facs))
+    w = 0.26
+    l0 = [sol["l_net_0"][f] for f in facs]
+    lc = [sol["l_net_cap"][f] for f in facs]
+    cap = [sol["l_cap"][f] for f in facs]
+    l_wrong = [
+        (sol["r3"]["wrong"]["reg_cond_l"][f] / 100.0)
+        * (sol["r1"]["wrong"]["ols_all"][f] + sol["r2"]["wrong"]["ols_wz"][f])
+        for f in facs
+    ]
+
+    fig, ax = plt.subplots(figsize=(7.6, 3.8))
+    ax.bar(x - w, l0, width=w, color="#C53030", label="Uncurtailed Net Load L_net(0%)")
+    ax.bar(x, lc, width=w, color="#1D4ED8", label="Post-Curtailment L_net(c*)")
+    ax.bar(x + w, l_wrong, width=w, color="#94A3B8", label="Standard ML/OLS Uncurtailed (False 0% Cap)")
+    for i, cval in enumerate(cap):
+        ax.hlines(cval, i - 0.42, i + 0.42, colors="#0F172A", linestyles="--", linewidth=2.0,
+                  label="Statutory Ceiling L_cap" if i == 0 else None)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{s}\n({sol['notches_golden'][f]})" for s, f in zip(short, facs)], fontsize=9)
+    ax.set_ylabel("Annual Net Corridor Discharge (t/yr)", fontsize=9.5)
+    ax.set_title("2027 Facility Net Discharge vs. Statutory License Ceilings", fontsize=11, fontweight="bold", color="#102A43")
+    ax.set_ylim(0, 18.0)
+    ax.grid(axis="y", linestyle=":", alpha=0.5)
+    ax.legend(fontsize=8, loc="upper right", frameon=True)
+    return _fig_to_png_bytes(fig)
+
+
+def make_step_comparison_chart(sol: dict) -> bytes:
+    facs = core.FACILITIES
+    short = [f.split()[0] for f in facs]
+    x = np.arange(len(facs))
+    w = 0.34
+    fig, axes = plt.subplots(1, 3, figsize=(11.2, 3.4))
+
+    axes[0].bar(x - w / 2, [sol["r1"]["golden"][f] for f in facs], width=w, color="#1D4ED8", label="Invariant Baseline")
+    axes[0].bar(x + w / 2, [sol["r1"]["wrong"]["ols_all"][f] for f in facs], width=w, color="#94A3B8", label="Full-Telemetry OLS")
+    axes[0].set_title("Step 1: Diffuse Excess D_amb (t/yr)", fontsize=9.5, fontweight="bold")
+    axes[0].set_xticks(x); axes[0].set_xticklabels(short, fontsize=8, rotation=15)
+    axes[0].grid(axis="y", linestyle=":", alpha=0.5); axes[0].legend(fontsize=7.5)
+
+    axes[1].bar(x - w / 2, [sol["r2"]["golden"][f] for f in facs], width=w, color="#047857", label="Proximal Bridge")
+    axes[1].bar(x + w / 2, [sol["r2"]["wrong"]["ols_wz"][f] for f in facs], width=w, color="#94A3B8", label="Direct Proxy OLS")
+    axes[1].set_title("Step 2: Operational Fugitive F_0 (t/yr)", fontsize=9.5, fontweight="bold")
+    axes[1].set_xticks(x); axes[1].set_xticklabels(short, fontsize=8, rotation=15)
+    axes[1].grid(axis="y", linestyle=":", alpha=0.5); axes[1].legend(fontsize=7.5)
+
+    axes[2].bar(x - w / 2, [sol["r3"]["golden"][f] for f in facs], width=w, color="#B45309", label="Sequential G-Method")
+    axes[2].bar(x + w / 2, [sol["r3"]["wrong"]["reg_cond_l"][f] for f in facs], width=w, color="#94A3B8", label="Telemetry-Cond. OLS")
+    axes[2].set_title("Step 3: Residual Escape r_res (%)", fontsize=9.5, fontweight="bold")
+    axes[2].set_xticks(x); axes[2].set_xticklabels(short, fontsize=8, rotation=15)
+    axes[2].set_ylim(0, 75); axes[2].grid(axis="y", linestyle=":", alpha=0.5); axes[2].legend(fontsize=7.5)
+
+    fig.tight_layout()
+    return _fig_to_png_bytes(fig)
+
+
+def make_margin_chart(sol: dict) -> bytes:
+    facs = core.FACILITIES
+    short = [f.split()[0] for f in facs]
+    y_pos = np.arange(len(facs))
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    for notch in (10, 20, 30, 40):
+        ax.axvline(notch, color="#CBD5E1", linestyle="--", linewidth=1.1)
+    for i, f in enumerate(facs):
+        vals = [sol["variant_c"][vk][f] for vk in sol["variant_c"]]
+        lo, hi = min(vals), max(vals)
+        g = sol["c_golden"][f]
+        ax.plot([lo, hi], [i, i], color="#1D4ED8", linewidth=4.5, solid_capstyle="round",
+                label="Alternative Estimator Range" if i == 0 else None)
+        ax.scatter([g], [i], color="#0F172A", s=55, zorder=5, label="Primary Estimate" if i == 0 else None)
+        ax.text(hi + 0.8, i, f"{g:.2f}% -> {sol['notches_golden'][f]}", va="center", fontsize=8.5, fontweight="bold")
+    ax.set_yticks(y_pos); ax.set_yticklabels(short, fontsize=9)
+    ax.set_xlim(5, 48)
+    ax.set_xlabel("Break-Even Throughput Curtailment c_req (%)", fontsize=9.5)
+    ax.set_title("Estimator Stability vs. Statutory 10-Point Curtailment Boundaries", fontsize=10.5, fontweight="bold", color="#102A43")
+    ax.legend(fontsize=8, loc="lower right")
+    ax.grid(axis="x", linestyle=":", alpha=0.4)
+    return _fig_to_png_bytes(fig)
+
+
+# =============================================================================
+# 5. BUILD GOLDEN DELIVERABLES (CSV + 6-SHEET XLSX + 8-SLIDE PPTX)
+# =============================================================================
+def build_goldens(sol: dict) -> str:
+    if GOLDEN_DIR.exists():
+        shutil.rmtree(GOLDEN_DIR)
+    GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
+
+    schedule_summary = (
+        "Adopt statutory 2027 throughput curtailment caps: "
+        + ", ".join(f"{f} {sol['notches_golden'][f]}" for f in core.FACILITIES)
+        + "."
+    )
+
+    qa = sol["qa_counts"]
+    margins_base = [min(abs(sol["c_golden"][f] - l) for l in core.NOTCH_LINES) for f in core.FACILITIES]
+    single_step_keys = [k for k in sol["variant_c"] if not k.startswith("V15_") and not k.startswith("V16_")]
+    min_alt_margin = min(
+        min(abs(sol["variant_c"][vk][f] - l) for l in core.NOTCH_LINES)
+        for vk in single_step_keys for f in core.FACILITIES
+    )
+    lock_entries = max(0, len((TARGET_DIR / "river_lock_maintenance_log_2026.txt").read_text(encoding="utf-8").splitlines()) - 3)
+
+    # --- GOLDEN 1: corridor_curtailment_schedule_2027.csv ---
+    csv_path = GOLDEN_DIR / "corridor_curtailment_schedule_2027.csv"
+    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow([
+            "facility_code", "facility_name", "state_jurisdiction", "statutory_l_cap_t_yr",
+            "diffuse_ambient_excess_d_amb_t_yr", "operational_fugitive_f0_t_yr",
+            "surge_residual_escape_r_res_pct", "breakeven_curtailment_c_req_pct",
+            "statutory_curtailment_cap", "post_curtailment_net_load_t_yr",
+            "compliance_headroom_t_yr", "governing_curtailment_schedule",
+        ])
+        for f in core.FACILITIES:
+            m = FAC_META[f]
+            w.writerow([
+                m["code"], f, m["state"], f"{sol['l_cap'][f]:.2f}",
+                f"{sol['r1']['golden'][f]:.4f}", f"{sol['r2']['golden'][f]:.4f}",
+                f"{sol['r3']['golden'][f]:.4f}", f"{sol['c_golden'][f]:.4f}",
+                sol["notches_golden"][f], f"{sol['l_net_cap'][f]:.4f}",
+                f"{sol['headroom'][f]:.4f}", schedule_summary,
+            ])
+
+    # --- GOLDEN 2: corridor_anomaly_audit_2027.xlsx (6 clean analyst sheets) ---
+    wb = openpyxl.Workbook()
+    f_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    f_title = Font(name="Calibri", size=13, bold=True, color="102A43")
+    f_sub = Font(name="Calibri", size=9.5, italic=True, color="486581")
+    f_bold = Font(name="Calibri", size=10, bold=True, color="1F2933")
+    f_reg = Font(name="Calibri", size=10, color="1F2933")
+    fill_navy = PatternFill("solid", fgColor="102A43")
+    fill_ice = PatternFill("solid", fgColor="EBF4FF")
+    fill_alt = PatternFill("solid", fgColor="F8FAFC")
+    fill_banner = PatternFill("solid", fgColor="DBEAFE")
+    thin = Side(style="thin", color="CBD5E1")
+    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    def style_table(ws, r_start: int, r_end: int, c_end: int):
+        for r in range(r_start, r_end + 1):
+            for c in range(1, c_end + 1):
+                cell = ws.cell(r, c)
+                cell.border = bdr
+                if r == r_start:
+                    cell.font = f_hdr
+                    cell.fill = fill_navy
+                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                else:
+                    cell.font = f_reg
+                    if (r - r_start) % 2 == 0:
+                        cell.fill = fill_alt
+                    cell.alignment = Alignment(horizontal="right" if isinstance(cell.value, (int, float)) or str(cell.value or "").startswith("=") else "left", vertical="center")
+
+    def autosize(ws, widths: Dict[int, float]):
+        ws.views.sheetView[0].showGridLines = True
+        ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0
+        for ci, wv in widths.items():
+            ws.column_dimensions[get_column_letter(ci)].width = wv
+
+    # Sheet 1: 00 Curtailment Schedule
+    ws0 = wb.active
+    ws0.title = "00 Curtailment Schedule"
+    ws0["A1"] = f"{ORG} - 2027 Statutory Throughput Curtailment Schedule ({ORDER_ID})"
+    ws0["A1"].font = f_title
+    ws0["A2"] = f"Filing Date: {FILING_DATE} | Archive Close: {ARCHIVE_CLOSE} UTC | Prepared by: Elizabeth Keller"
+    ws0["A2"].font = f_sub
+    ws0["A4"] = f"GOVERNING SCHEDULE: {schedule_summary}"
+    ws0["A4"].font = Font(name="Calibri", size=10.5, bold=True, color="102A43")
+    ws0["A4"].fill = fill_banner
+    ws0.merge_cells("A4:K4")
+
+    hdr0 = [
+        "Code", "Facility", "State", "L_cap (t/yr)", "D_amb (t/yr)", "F_0 (t/yr)",
+        "r_res (%)", "L_net(0%) (t/yr)", "c_req (%)", "Statutory Cap", "L_net(c*) (t/yr)",
+    ]
+    ws0.append([]); ws0.append(hdr0)
+    notch_val = {"0% Cap": 0.0, "10% Cap": 10.0, "20% Cap": 20.0, "30% Cap": 30.0, "40% Cap": 40.0, "50% Cap": 50.0, "Full Suspension": 100.0}
+    for idx, f in enumerate(core.FACILITIES):
+        r = 7 + idx
+        m = FAC_META[f]
+        c_star_num = notch_val[sol["notches_golden"][f]]
+        ws0.append([
+            m["code"], f, m["state"], sol["l_cap"][f],
+            round(sol["r1"]["golden"][f], 4), round(sol["r2"]["golden"][f], 4), round(sol["r3"]["golden"][f], 4),
+            f"=(G{r}/100)*(E{r}+F{r})",
+            f"=100*(1-((D{r}/(G{r}/100))-E{r})/F{r})",
+            sol["notches_golden"][f],
+            f"=(G{r}/100)*(E{r}+(1-{c_star_num/100.0:.2f})*F{r})",
+        ])
+    style_table(ws0, 6, 11, 11)
+    for r in range(7, 12):
+        for ci in (4, 5, 6, 7, 8, 9, 11):
+            ws0.cell(r, ci).number_format = "0.00"
+        ws0.cell(r, 10).font = f_bold
+        ws0.cell(r, 10).fill = fill_ice
+        ws0.cell(r, 10).alignment = Alignment(horizontal="center")
+
+    comp_png = make_compliance_chart(sol)
+    ch0 = BarChart()
+    ch0.type = "col"
+    ch0.grouping = "clustered"
+    ch0.title = "Facility Net Discharge (0% vs Statutory Cap) vs License Ceiling (t/yr)"
+    ch0.y_axis.title = "Net Discharge (t/yr)"
+    ch0.x_axis.title = "Corridor Facility"
+    cats0 = Reference(ws0, min_col=2, min_row=7, max_row=11)
+    ch0.add_data(Reference(ws0, min_col=8, min_row=6, max_row=11), titles_from_data=True)
+    ch0.add_data(Reference(ws0, min_col=11, min_row=6, max_row=11), titles_from_data=True)
+    ch0.add_data(Reference(ws0, min_col=4, min_row=6, max_row=11), titles_from_data=True)
+    ch0.set_categories(cats0)
+    ch0.width = 21.0
+    ch0.height = 10.0
+    ws0.add_chart(ch0, "A14")
+    autosize(ws0, {1: 12, 2: 20, 3: 8, 4: 13, 5: 14, 6: 13, 7: 11, 8: 15, 9: 12, 10: 14, 11: 15})
+
+    # Sheet 2: 01 Ambient Excess
+    ws1 = wb.create_sheet("01 Ambient Excess")
+    ws1["A1"] = "Step 1 Audit: Diffuse Ambient Excess Load D_amb_i (t/yr)"
+    ws1["A1"].font = f_title
+    ws1["A2"] = f"Natural hydrological subset S* = {{log(flow), runoff, water_temp, pH, baseflow_index}} trained on 12 reference catchments ({qa['n_ref_valid']:,} valid daily rows)"
+    ws1["A2"].font = f_sub
+    ws1.append([])
+    ws1.append(["Facility", "Q_ann (GL/yr)", "Primary D_amb (t/yr)", "Band Low", "Band High", "Ridge", "Huber", "Spline GAM", "Causal HistGBT", "Full-Sonde OLS", "Full-Sonde HistGBT", "Raw Unadjusted"])
+    for f in core.FACILITIES:
+        b = sol["s1_bands"][f]
+        ws1.append([
+            f, sol["q_ann"][f], round(sol["r1"]["golden"][f], 4), b[0], b[1],
+            round(sol["r1"]["variants"]["ridge"][f], 4), round(sol["r1"]["variants"]["huber"][f], 4),
+            round(sol["r1"]["variants"]["gam_spline"][f], 4), round(sol["r1"]["variants"]["hgb_causal"][f], 4),
+            round(sol["r1"]["wrong"]["ols_all"][f], 4), round(sol["r1"]["wrong"]["hgb_all"][f], 4),
+            round(sol["r1"]["wrong"]["raw_diff"][f], 4),
+        ])
+    style_table(ws1, 4, 9, 12)
+    for r in range(5, 10):
+        for ci in range(2, 13):
+            ws1.cell(r, ci).number_format = "0.000" if ci > 2 else "0.0"
+
+    d1d = sol["r1"]["diag"]
+    ws1.append([]); ws1.append(["Diagnostic Check", "Full-Telemetry {X, Z1, Z2}", "Hydrological Subset {X}", "Interpretation"])
+    ws1.append(["5-Fold Shuffled CV RMSE (ug/L, seed=42)", round(d1d["cv5_all"], 4), round(d1d["cv5_causal"], 4), "Full model wins random CV via reactive downstream sondes"])
+    ws1.append(["Leave-One-Station-Out GroupKFold RMSE", round(d1d["gcv_all"], 4), round(d1d["gcv_causal"], 4), "Full model wins station-holdout CV despite non-invariance"])
+    ws1.append(["Cross-Station Residual ANOVA F (p-val)", f"{d1d['f_all']:.1f} (p={d1d['p_all']:.1e})", f"{d1d['f_causal']:.2f} (p={d1d['p_causal']:.3f})", "Only {X} yields station-invariant reference residuals"])
+    ws1.append(["Temporal Lead-Lag t: Y(t-1) -> Z1 / Z2", f"{d1d['t_y_to_z1']:+.1f} / {d1d['t_y_to_z2']:+.1f}", "N/A", "Dissolved solute drives next-day sonde readings"])
+    ws1.append(["Temporal Lead-Lag t: Z1 / Z2(t-1) -> Y", f"{d1d['t_z1_to_y']:+.2f} / {d1d['t_z2_to_y']:+.2f}", "N/A", "Zero causal effect from sondes to dissolved solute"])
+    style_table(ws1, 11, 16, 4)
+    autosize(ws1, {1: 38, 2: 24, 3: 24, 4: 48, 5: 12, 6: 12, 7: 12, 8: 12, 9: 15, 10: 15, 11: 17, 12: 15})
+
+    # Sheet 3: 02 Operational Fugitive
+    ws2 = wb.create_sheet("02 Operational Fugitive")
+    ws2["A1"] = "Step 2 Audit: Unmitigated Operational Fugitive Load F_0_i (t/yr)"
+    ws2["A1"].font = f_title
+    ws2["A2"] = f"Proximal dual-proxy outcome bridge across {qa['n_s2_valid']:,} valid 12-hour shifts (2019-2026, 730 shifts/yr)"
+    ws2["A2"].font = f_sub
+    ws2.append([])
+    ws2.append(["Facility", "Primary F_0 (t/yr)", "Band Low", "Band High", "Proximal GMM", "Dual Bridge", "DR-AIPW", "Spline 2SLS", "Direct OLS (W,Z)", "Direct HistGBT", "Naive 2SLS (Z->A)", "Direct R^2", "First-Stage F(W~Z)"])
+    for f in core.FACILITIES:
+        b = sol["s2_bands"][f]
+        d2d = sol["r2"]["diag"][f]
+        ws2.append([
+            f, round(sol["r2"]["golden"][f], 4), b[0], b[1],
+            round(sol["r2"]["variants"]["pgmm"][f], 4), round(sol["r2"]["variants"]["tipw"][f], 4),
+            round(sol["r2"]["variants"]["draipw"][f], 4), round(sol["r2"]["variants"]["pspline"][f], 4),
+            round(sol["r2"]["wrong"]["ols_wz"][f], 4), round(sol["r2"]["wrong"]["hgb_wz"][f], 4),
+            round(sol["r2"]["wrong"]["naive_2sls"][f], 4), round(d2d["r2_direct_wz"], 4), round(d2d["first_stage_F_w_on_z"], 1),
+        ])
+    style_table(ws2, 4, 9, 13)
+    for r in range(5, 10):
+        for ci in range(2, 13):
+            ws2.cell(r, ci).number_format = "0.000"
+        ws2.cell(r, 13).number_format = "0.0"
+    autosize(ws2, {1: 20, 2: 16, 3: 11, 4: 11, 5: 14, 6: 13, 7: 12, 8: 13, 9: 16, 10: 15, 11: 17, 12: 12, 13: 18})
+
+    # Sheet 4: 03 Surge Mitigation
+    ws3 = wb.create_sheet("03 Surge Mitigation")
+    ws3["A1"] = "Step 3 Audit: Continuous Surge-Mitigation Residual Escape r_res_i (%)"
+    ws3["A1"].font = f_title
+    ws3["A2"] = f"Sequential g-identification across {qa['n_ep_valid']:,} valid 4-week surge episodes ({qa['n_ep_valid'] * 4:,} stage-weeks, 2021-2026)"
+    ws3["A2"].font = f_sub
+    ws3.append([])
+    ws3.append(["Facility", "Primary r_res (%)", "Band Low", "Band High", "Quad ICE", "Stab. IPTW MSM", "DR-AIPW", "SNMM G-Est", "L-Cond. OLS", "L-Cond. HistGBT", "Base-Only IPW", "L-Cond R^2", "t(A1 -> L2)"])
+    for f in core.FACILITIES:
+        b = sol["s3_bands"][f]
+        d3d = sol["r3"]["diag"][f]
+        ws3.append([
+            f, round(sol["r3"]["golden"][f], 4), b[0], b[1],
+            round(sol["r3"]["variants"]["ice_quad"][f], 4), round(sol["r3"]["variants"]["iptw_msm"][f], 4),
+            round(sol["r3"]["variants"]["dr_aipw"][f], 4), round(sol["r3"]["variants"]["snmm_g"][f], 4),
+            round(sol["r3"]["wrong"]["reg_cond_l"][f], 4), round(sol["r3"]["wrong"]["hgb_cond_l"][f], 4),
+            round(sol["r3"]["wrong"]["base_ipw"][f], 4), round(d3d["r2_cond_l"], 4), round(d3d["t_a1_to_l2"], 1),
+        ])
+    style_table(ws3, 4, 9, 13)
+    for r in range(5, 10):
+        for ci in range(2, 13):
+            ws3.cell(r, ci).number_format = "0.00" if ci != 12 else "0.000"
+        ws3.cell(r, 13).number_format = "0.0"
+    autosize(ws3, {1: 20, 2: 15, 3: 11, 4: 11, 5: 12, 6: 15, 7: 12, 8: 13, 9: 13, 10: 15, 11: 14, 12: 12, 13: 13})
+
+    # Sheet 5: 04 Compliance Margins
+    ws4 = wb.create_sheet("04 Compliance Margins")
+    ws4["A1"] = "Compliance Ceiling Headroom and Multi-Estimator Stability Audit"
+    ws4["A1"].font = f_title
+    ws4["A2"] = "Every defensible causal specification across all three stages yields the identical 5-facility statutory curtailment schedule."
+    ws4["A2"].font = f_sub
+    ws4.append([])
+    ws4.append(["Facility", "Statutory Cap", "Primary c_req (%)", "Alt. Est. Min (%)", "Alt. Est. Max (%)", "Estimator Spread (pp)", "Primary Boundary Margin (pp)", "Post-Cap L_net (t/yr)", "License L_cap (t/yr)", "Headroom (t/yr)"])
+    for f in core.FACILITIES:
+        vals = [sol["variant_c"][vk][f] for vk in sol["variant_c"]]
+        g = sol["c_golden"][f]
+        sp = max(abs(v - g) for v in vals)
+        mg = min(abs(g - l) for l in core.NOTCH_LINES)
+        ws4.append([
+            f, sol["notches_golden"][f], round(g, 4), round(min(vals), 4), round(max(vals), 4),
+            round(sp, 4), round(mg, 4), round(sol["l_net_cap"][f], 4), sol["l_cap"][f], round(sol["headroom"][f], 4),
+        ])
+    style_table(ws4, 4, 9, 10)
+    for r in range(5, 10):
+        for ci in range(3, 11):
+            ws4.cell(r, ci).number_format = "0.00"
+    mg_png = make_margin_chart(sol)
+    ch4 = BarChart()
+    ch4.type = "bar"
+    ch4.grouping = "clustered"
+    ch4.title = "Alternative Estimator Spread vs Nearest Statutory Boundary Margin (pp)"
+    ch4.x_axis.title = "Percentage Points (pp)"
+    cats4 = Reference(ws4, min_col=1, min_row=5, max_row=9)
+    ch4.add_data(Reference(ws4, min_col=6, min_row=4, max_row=9), titles_from_data=True)
+    ch4.add_data(Reference(ws4, min_col=7, min_row=4, max_row=9), titles_from_data=True)
+    ch4.set_categories(cats4)
+    ch4.width = 20.0
+    ch4.height = 9.5
+    ws4.add_chart(ch4, "A12")
+    autosize(ws4, {1: 20, 2: 14, 3: 16, 4: 17, 5: 17, 6: 20, 7: 26, 8: 18, 9: 16, 10: 14})
+
+    # Sheet 6: 05 Method Checks & Sources
+    ws5 = wb.create_sheet("05 Method Checks & Sources")
+    ws5["A1"] = "Data Conformance, QA Exclusions, and Source Register"
+    ws5["A1"].font = f_title
+    ws5["A2"] = "Exact input inventory and QA disposition under Compliance Order MMB-2027-11 Section 1"
+    ws5["A2"].font = f_sub
+    ws5.append([])
+    ws5.append(["Input File", "Format", "Rows / Records", "Excluded QA", "Valid Used", "Compliance Role"])
+    src_rows = [
+        ["mmbeic_compliance_order_2027.pdf", "PDF", 2, 0, 2, "Governing statutory order (ceilings, definitions, QA rules)"],
+        ["basin_facility_register.tsv", "TSV", 17, 0, 17, "Authoritative Q_ann, L_cap, unit & timezone register"],
+        ["reference_catchment_daily_telemetry_2021_2026.csv", "CSV", qa["n_ref_raw"], qa["n_ref_drop"], qa["n_ref_valid"], "Step 1 unimpacted reference catchment baseline (SENSOR_DRIFT dropped)"],
+        ["corridor_reach_telemetry_2026.ndjson", "NDJSON", qa["n_aud_raw"], qa["n_aud_drop"], qa["n_aud_valid"], "Step 1 audited 2026 corridor reach telemetry (SENSOR_DRIFT dropped)"],
+        ["facility_shift_seepage_2019_2026.csv", "CSV", qa["n_s2_raw"], qa["n_s2_drop"], qa["n_s2_valid"], "Step 2 12-hour operational throughput & seepage (MAINT_BYPASS dropped)"],
+        ["basin_silica_geochemistry_2019_2026.xlsx", "XLSX", qa["n_s2_valid"], 0, qa["n_s2_valid"], "Step 2 dissolved silica geochemistry assays joined on facility + UTC"],
+        ["nem_regional_dispatch_2019_2026.tsv", "TSV", qa["n_s2_valid"], 0, qa["n_s2_valid"], "Step 2 regional NEM dispatch archive joined on facility + UTC"],
+        ["surge_mitigation_episodes_2021_2026.sqlite", "SQLite", qa["n_ep_raw"], qa["n_ep_drop"], qa["n_ep_valid"], "Step 3 4-week episodic surge mitigation archive (SENSOR_FAULT dropped)"],
+        ["monitoring_logger_config_2026.json", "JSON", 5, 0, 5, "Corridor logger hardware, firmware, timezone, unit, and QA metadata"],
+        ["basin_monitoring_station_metadata.xml", "XML", 17, 0, 17, "Station instrumentation and calibration verification records"],
+        ["basin_irrigation_allocations_2026.xlsx", "XLSX", 32, 32, 0, "Non-industrial agricultural water entitlements (outside Section 1 scope)"],
+        ["river_lock_maintenance_log_2026.txt", "TXT", lock_entries, lock_entries, 0, "Non-industrial navigation river-lock log (outside Section 1 scope)"],
+    ]
+    for sr in src_rows:
+        ws5.append(sr)
+    style_table(ws5, 4, 16, 6)
+    autosize(ws5, {1: 46, 2: 10, 3: 15, 4: 13, 5: 13, 6: 64})
+
+    xlsx_path = GOLDEN_DIR / "corridor_anomaly_audit_2027.xlsx"
+    wb.save(str(xlsx_path))
+    postprocess.normalize_ooxml(
+        str(xlsx_path), "Elizabeth Keller", "Elizabeth Keller",
+        "2027-01-22T10:15:10Z", "2027-01-22T12:40:25Z",
+        title="MMBEIC 2027 Corridor Curtailment Engineering Audit Workbook",
+        excel=True, company=ORG,
+    )
+
+    # --- GOLDEN 3: corridor_commission_briefing_2027.pptx (8 clean 16:9 Commission slides) ---
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+    blank = prs.slide_layouts[6]
+    NAVY = RGBColor(0x10, 0x2A, 0x43)
+    BLUE = RGBColor(0x1D, 0x4E, 0xD8)
+    SLATE = RGBColor(0x33, 0x4E, 0x68)
+    LIGHT = RGBColor(0xF0, 0xF4, 0xF8)
+    WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+    DARK = RGBColor(0x1F, 0x29, 0x33)
+
+    def add_header(slide, title_txt: str, sub_txt: str):
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(1.05))
+        bar.fill.solid(); bar.fill.fore_color.rgb = NAVY
+        bar.line.fill.background()
+        tb = slide.shapes.add_textbox(Inches(0.55), Inches(0.14), Inches(12.2), Inches(0.45))
+        p = tb.text_frame.paragraphs[0]
+        p.text = title_txt; p.font.size = Pt(21); p.font.bold = True; p.font.color.rgb = WHITE; p.font.name = "Calibri"
+        sb = slide.shapes.add_textbox(Inches(0.55), Inches(0.62), Inches(12.2), Inches(0.32))
+        sp = sb.text_frame.paragraphs[0]
+        sp.text = sub_txt; sp.font.size = Pt(11); sp.font.color.rgb = RGBColor(0xBF, 0xDB, 0xFE); sp.font.name = "Calibri"
+
+    def add_footer(slide, page_num: int):
+        fb = slide.shapes.add_textbox(Inches(0.55), Inches(7.12), Inches(12.2), Inches(0.28))
+        fp = fb.text_frame.paragraphs[0]
+        fp.text = f"{ORG} | Compliance Order {ORDER_ID} | Slide {page_num} of 8"
+        fp.font.size = Pt(9); fp.font.color.rgb = SLATE; fp.font.name = "Calibri"
+
+    def add_table(slide, rows: List[List[str]], left: float, top: float, width: float, height: float, font_pt: float = 10.0):
+        t_shape = slide.shapes.add_table(len(rows), len(rows[0]), Inches(left), Inches(top), Inches(width), Inches(height))
+        tbl = t_shape.table
+        for ri, row in enumerate(rows):
+            for ci, val in enumerate(row):
+                cell = tbl.cell(ri, ci)
+                cell.text = str(val)
+                p = cell.text_frame.paragraphs[0]
+                p.font.name = "Calibri"; p.font.size = Pt(font_pt)
+                if ri == 0:
+                    cell.fill.solid(); cell.fill.fore_color.rgb = NAVY
+                    p.font.bold = True; p.font.color.rgb = WHITE; p.alignment = PP_ALIGN.CENTER
+                else:
+                    cell.fill.solid(); cell.fill.fore_color.rgb = WHITE if ri % 2 == 1 else LIGHT
+                    p.font.color.rgb = DARK
+                    p.alignment = PP_ALIGN.LEFT if ci <= 1 else PP_ALIGN.RIGHT
+        return tbl
+
+    # Slide 1: Decision-First Opening
+    s1 = prs.slides.add_slide(blank)
+    add_header(s1, "2027 Statutory Corridor Curtailment Schedule (Order MMB-2027-11)",
+               f"{ORG} | Commission Compliance Briefing | 22 January 2027")
+    banner = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.55), Inches(1.25), Inches(12.2), Inches(0.95))
+    banner.fill.solid(); banner.fill.fore_color.rgb = RGBColor(0xDB, 0xEA, 0xFE)
+    banner.line.color.rgb = BLUE
+    bt = banner.text_frame; bt.word_wrap = True
+    bp = bt.paragraphs[0]
+    bp.text = f"RECOMMENDED STATUTORY SCHEDULE: {schedule_summary}"
+    bp.font.name = "Calibri"; bp.font.size = Pt(14.5); bp.font.bold = True; bp.font.color.rgb = NAVY
+
+    rows1 = [["Code", "Facility", "D_amb (t/yr)", "F_0 (t/yr)", "r_res (%)", "c_req (%)", "Statutory Cap", "L_net(c*) / L_cap"]]
+    for f in core.FACILITIES:
+        rows1.append([
+            FAC_META[f]["code"], f, f"{sol['r1']['golden'][f]:.2f}", f"{sol['r2']['golden'][f]:.2f}",
+            f"{sol['r3']['golden'][f]:.2f}%", f"{sol['c_golden'][f]:.2f}%", sol["notches_golden"][f],
+            f"{sol['l_net_cap'][f]:.2f} / {sol['l_cap'][f]:.2f}",
+        ])
+    add_table(s1, rows1, 0.55, 2.45, 12.2, 3.3, font_pt=11.0)
+    nb1 = s1.shapes.add_textbox(Inches(0.55), Inches(5.95), Inches(12.2), Inches(1.0))
+    nb1.text_frame.word_wrap = True
+    np1 = nb1.text_frame.paragraphs[0]
+    np1.text = (
+        "All five facilities exceed their statutory net discharge ceilings at 0% curtailment once reactive downstream sondes, "
+        f"regional stagnation confounding, and episodic surge feedback are properly resolved. Primary estimates sit {min(margins_base):.2f} to "
+        f"{max(margins_base):.2f} pp inside their assigned 10-point statutory bands (minimum single-step alternative margin {min_alt_margin:.2f} pp)."
+    )
+    np1.font.name = "Calibri"; np1.font.size = Pt(11.5); np1.font.color.rgb = DARK
+    add_footer(s1, 1)
+
+    # Slide 2: Compliance Load Chart
+    s2 = prs.slides.add_slide(blank)
+    add_header(s2, "Uncurtailed Exceedances vs. Post-Curtailment Compliance",
+               "Standard predictive models understate net corridor discharge and falsely clear all five facilities at 0% Cap")
+    s2.shapes.add_picture(io.BytesIO(comp_png), Inches(0.75), Inches(1.25), width=Inches(11.6))
+    add_footer(s2, 2)
+
+    # Slide 3: Step 1 Audit
+    s3 = prs.slides.add_slide(blank)
+    add_header(s3, "Step 1: Diffuse Ambient Excess Load (D_amb_i)",
+               "Natural catchment hydrology separates true corridor excess from downstream sonde contamination")
+    d1d = sol["r1"]["diag"]
+    rows3 = [["Facility", "Q_ann (GL/yr)", "Primary D_amb (t/yr)", "Honest Band", "Full-Sonde OLS", "Full-Sonde HistGBT", "Raw Unadjusted"]]
+    for f in core.FACILITIES:
+        b = sol["s1_bands"][f]
+        rows3.append([
+            f, f"{sol['q_ann'][f]:.0f}", f"{sol['r1']['golden'][f]:.3f}", f"[{b[0]:.2f}, {b[1]:.2f}]",
+            f"{sol['r1']['wrong']['ols_all'][f]:.3f}", f"{sol['r1']['wrong']['hgb_all'][f]:.3f}",
+            f"{sol['r1']['wrong']['raw_diff'][f]:.3f}",
+        ])
+    add_table(s3, rows3, 0.55, 1.35, 12.2, 3.0, font_pt=10.5)
+    t3 = s3.shapes.add_textbox(Inches(0.55), Inches(4.65), Inches(12.2), Inches(2.2))
+    t3.text_frame.word_wrap = True
+    p3 = t3.text_frame.paragraphs[0]
+    p3.text = (
+        f"Key Structural Proof on 12 Reference Catchments ({qa['n_ref_valid']:,} valid daily rows):\n"
+        f"- 5-Fold Shuffled CV RMSE (seed=42): Full {{X, Z1, Z2}} = {d1d['cv5_all']:.3f} vs. Hydrological {{X}} = {d1d['cv5_causal']:.3f} ug/L.\n"
+        f"- Leave-One-Station-Out GroupKFold CV: Full = {d1d['gcv_all']:.3f} vs. Hydrological = {d1d['gcv_causal']:.3f} ug/L.\n"
+        f"- Cross-Station Residual ANOVA: Full F = {d1d['f_all']:.1f} (p < 1e-300) vs. Hydrological F = {d1d['f_causal']:.2f} (p = {d1d['p_causal']:.3f}).\n"
+        f"- Daily Lead-Lag Causality: Y(t-1) -> Z1/Z2 t = {d1d['t_y_to_z1']:+.1f} / {d1d['t_y_to_z2']:+.1f} vs. Z1/Z2(t-1) -> Y t = {d1d['t_z1_to_y']:+.2f} / {d1d['t_z2_to_y']:+.2f}."
+    )
+    p3.font.name = "Calibri"; p3.font.size = Pt(11.5); p3.font.color.rgb = DARK
+    add_footer(s3, 3)
+
+    # Slide 4: Step 2 Audit
+    s4 = prs.slides.add_slide(blank)
+    add_header(s4, "Step 2: Unmitigated Operational Fugitive Load (F_0_i)",
+               "Dual-proxy proximal bridging resolves regional stagnation without violating IV exclusion")
+    rows4 = [["Facility", "Proximal 2SLS (t/yr)", "Honest Band", "Proximal GMM / DR", "Direct OLS (W,Z)", "Direct HistGBT", "Naive 2SLS (Z->A)", "First-Stage F"]]
+    for f in core.FACILITIES:
+        b = sol["s2_bands"][f]
+        rows4.append([
+            f, f"{sol['r2']['golden'][f]:.3f}", f"[{b[0]:.2f}, {b[1]:.2f}]",
+            f"{sol['r2']['variants']['pgmm'][f]:.2f} / {sol['r2']['variants']['draipw'][f]:.2f}",
+            f"{sol['r2']['wrong']['ols_wz'][f]:.3f}", f"{sol['r2']['wrong']['hgb_wz'][f]:.3f}",
+            f"{sol['r2']['wrong']['naive_2sls'][f]:.2f}", f"{sol['r2']['diag'][f]['first_stage_F_w_on_z']:.0f}",
+        ])
+    add_table(s4, rows4, 0.55, 1.35, 12.2, 3.0, font_pt=10.0)
+    t4 = s4.shapes.add_textbox(Inches(0.55), Inches(4.65), Inches(12.2), Inches(2.2))
+    t4.text_frame.word_wrap = True
+    p4 = t4.text_frame.paragraphs[0]
+    d2_0 = sol["r2"]["diag"][core.FACILITIES[0]]
+    nv_min = min(sol["r2"]["wrong"]["naive_2sls"].values())
+    nv_max = max(sol["r2"]["wrong"]["naive_2sls"].values())
+    p4.text = (
+        f"Key Structural Proof on {qa['n_s2_valid']:,} Valid 12-Hour Shifts (2019-2026):\n"
+        f"- Direct proxy control Y ~ A + X + W + Z attains R^2 = {d2_0['r2_direct_wz']:.3f} yet understates F_0 by ~40-50% because noisy silica W only partially removes stagnation.\n"
+        f"- Naive 2SLS using regional dispatch Z as an instrument for A has a strong first stage (t = {d2_0['naive_iv_first_stage_t']:+.1f}) yet violates exclusion (t(Z -> W) = {d2_0['t_z_on_w_excl_fail']:+.1f}) and overshoots F_0 to {nv_min:.1f}-{nv_max:.1f} t/yr.\n"
+        "- Proximal 2SLS, Over-Identified GMM, Dual Treatment-Bridge, chronological 2-fold DR-AIPW, and Spline 2SLS agree within 0.5% and restore dispatch orthogonality (|t| < 0.05)."
+    )
+    p4.font.name = "Calibri"; p4.font.size = Pt(11.5); p4.font.color.rgb = DARK
+    add_footer(s4, 4)
+
+    # Slide 5: Step 3 Audit
+    s5 = prs.slides.add_slide(blank)
+    add_header(s5, "Step 3: Continuous Surge-Mitigation Residual Escape (r_res_i)",
+               f"Sequential g-identification eliminates collider-stratification inflation across {qa['n_ep_valid']:,} four-week episodes")
+    rows5 = [["Facility", "Linear ICE (%)", "Honest Band", "IPTW MSM / SNMM", "DR-AIPW", "L-Cond. OLS", "L-Cond. HistGBT", "Base-Only IPW"]]
+    for f in core.FACILITIES:
+        b = sol["s3_bands"][f]
+        rows5.append([
+            f, f"{sol['r3']['golden'][f]:.2f}%", f"[{b[0]:.2f}, {b[1]:.2f}]",
+            f"{sol['r3']['variants']['iptw_msm'][f]:.2f}% / {sol['r3']['variants']['snmm_g'][f]:.2f}%",
+            f"{sol['r3']['variants']['dr_aipw'][f]:.2f}%", f"{sol['r3']['wrong']['reg_cond_l'][f]:.2f}%",
+            f"{sol['r3']['wrong']['hgb_cond_l'][f]:.2f}%", f"{sol['r3']['wrong']['base_ipw'][f]:.2f}%",
+        ])
+    add_table(s5, rows5, 0.55, 1.35, 12.2, 3.0, font_pt=10.0)
+    t5 = s5.shapes.add_textbox(Inches(0.55), Inches(4.65), Inches(12.2), Inches(2.2))
+    t5.text_frame.word_wrap = True
+    p5 = t5.text_frame.paragraphs[0]
+    d3_0 = sol["r3"]["diag"][core.FACILITIES[0]]
+    r3_min, r3_max = min(sol["r3"]["golden"].values()), max(sol["r3"]["golden"].values())
+    p5.text = (
+        f"Key Structural Proof on {qa['n_ep_valid']:,} valid four-week episodes ({qa['n_ep_valid'] * 4:,} stage-weeks):\n"
+        f"- Conditioning on intermediate weekly surge telemetry L_1..L_4 yields R^2 = {d3_0['r2_cond_l']:.3f} yet opens collider paths A_{{t-1}} -> L_t <- U -> Y.\n"
+        f"- Prior mitigation strongly reduces next-week surge index (t(A_1 -> L_2) = {d3_0['t_a1_to_l2']:.1f}), attenuating L-conditioned b_A1 ({d3_0['b_a1_cond_l']:.2f}) relative to week-4 b_A4 ({d3_0['b_a4_cond_l']:.2f}) and inflating r_res by ~10 pp.\n"
+        f"- Linear ICE, Quadratic ICE, C0-Stabilized IPTW MSM, Sequential DR-AIPW, and Robins SNMM converge around {r3_min:.1f} to {r3_max:.1f}%."
+    )
+    p5.font.name = "Calibri"; p5.font.size = Pt(11.5); p5.font.color.rgb = DARK
+    add_footer(s5, 5)
+
+    # Slide 6: Three-Step Visual Comparison
+    s6 = prs.slides.add_slide(blank)
+    add_header(s6, "Diagnostic Bias Profile Across All Three Independent Steps",
+               "Standard CV-winning regression and ML models distort all three statutory components simultaneously")
+    step_png = make_step_comparison_chart(sol)
+    s6.shapes.add_picture(io.BytesIO(step_png), Inches(0.55), Inches(1.55), width=Inches(12.2))
+    add_footer(s6, 6)
+
+    # Slide 7: Multi-Estimator Margin Stability
+    s7 = prs.slides.add_slide(blank)
+    add_header(s7, "Multi-Estimator Stability Across Defensible Causal Specifications",
+               "Every valid causal estimator lands cleanly inside the same 10-percentage-point statutory cap notch")
+    s7.shapes.add_picture(io.BytesIO(mg_png), Inches(0.85), Inches(1.30), width=Inches(11.4))
+    add_footer(s7, 7)
+
+    # Slide 8: Statutory Sign-Off & Companion Filings
+    s8 = prs.slides.add_slide(blank)
+    add_header(s8, "Statutory Filing Sign-Off and Implementation Schedule",
+               f"Compliance Order {ORDER_ID} | Effective 2027 Operating Year")
+    rows8 = [["Facility Code", "Facility", "Assigned 2027 Cap", "Break-Even c_req", "Post-Cap L_net (t/yr)", "License Ceiling", "Compliance Headroom"]]
+    for f in core.FACILITIES:
+        rows8.append([
+            FAC_META[f]["code"], f, sol["notches_golden"][f], f"{sol['c_golden'][f]:.2f}%",
+            f"{sol['l_net_cap'][f]:.2f}", f"{sol['l_cap'][f]:.2f}", f"+{sol['headroom'][f]:.2f} t/yr",
+        ])
+    add_table(s8, rows8, 0.55, 1.35, 12.2, 3.0, font_pt=10.5)
+    t8 = s8.shapes.add_textbox(Inches(0.55), Inches(4.70), Inches(12.2), Inches(2.0))
+    t8.text_frame.word_wrap = True
+    p8 = t8.text_frame.paragraphs[0]
+    p8.text = (
+        f"Governing Schedule: {schedule_summary}\n\n"
+        "Companion Filing Deliverables:\n"
+        "- Machine-readable schedule: corridor_curtailment_schedule_2027.csv\n"
+        "- Engineering audit workbook: corridor_anomaly_audit_2027.xlsx (6 sheets)\n"
+        "- Commission briefing deck: corridor_commission_briefing_2027.pptx (8 slides)\n\n"
+        f"Certified by: Elizabeth Keller, Chief Basin Compliance Commissioner ({FILING_DATE})"
+    )
+    p8.font.name = "Calibri"; p8.font.size = Pt(11.5); p8.font.color.rgb = DARK
+    add_footer(s8, 8)
+
+    pptx_path = GOLDEN_DIR / "corridor_commission_briefing_2027.pptx"
+    prs.save(str(pptx_path))
+    postprocess.normalize_pptx(
+        str(pptx_path), "Elizabeth Keller", "Elizabeth Keller",
+        "2027-01-22T13:05:18Z", "2027-01-22T14:22:50Z",
+        title="MMBEIC 2027 Corridor Curtailment Schedule Briefing",
+        company=ORG,
+    )
+    return schedule_summary
+
+
+# =============================================================================
+# 6. PACK DETERMINISTIC ZIPS + WRITE FIGURES.JSON, EFFORT.JSON, METADATA.JSON, SUBMISSION.MD
+# =============================================================================
+def write_outputs(sol: dict, schedule_summary: str, write_task_files: bool = True) -> None:
+    pack_times = {
+        "basin_facility_register.tsv":                       dt.datetime(2027, 1, 4, 8, 12, 18, tzinfo=dt.timezone.utc),
+        "basin_irrigation_allocations_2026.xlsx":            dt.datetime(2027, 1, 5, 15, 22, 40, tzinfo=dt.timezone.utc),
+        "river_lock_maintenance_log_2026.txt":               dt.datetime(2027, 1, 6, 11, 18, 22, tzinfo=dt.timezone.utc),
+        "monitoring_logger_config_2026.json":                dt.datetime(2027, 1, 7, 9, 44, 12, tzinfo=dt.timezone.utc),
+        "basin_monitoring_station_metadata.xml":             dt.datetime(2027, 1, 7, 14, 10, 30, tzinfo=dt.timezone.utc),
+        "basin_silica_geochemistry_2019_2026.xlsx":          dt.datetime(2027, 1, 8, 14, 28, 35, tzinfo=dt.timezone.utc),
+        "nem_regional_dispatch_2019_2026.tsv":               dt.datetime(2027, 1, 9, 10, 14, 26, tzinfo=dt.timezone.utc),
+        "reference_catchment_daily_telemetry_2021_2026.csv": dt.datetime(2027, 1, 11, 10, 20, 44, tzinfo=dt.timezone.utc),
+        "corridor_reach_telemetry_2026.ndjson":              dt.datetime(2027, 1, 12, 13, 35, 16, tzinfo=dt.timezone.utc),
+        "facility_shift_seepage_2019_2026.csv":              dt.datetime(2027, 1, 14, 16, 12, 28, tzinfo=dt.timezone.utc),
+        "surge_mitigation_episodes_2021_2026.sqlite":        dt.datetime(2027, 1, 16, 11, 48, 52, tzinfo=dt.timezone.utc),
+        "mmbeic_compliance_order_2027.pdf":                  dt.datetime(2027, 1, 22, 9, 18, 44, tzinfo=dt.timezone.utc),
+    }
+    postprocess.own_mtimes(str(TARGET_DIR), pack_times)
+    postprocess.zip_folder(str(TARGET_DIR), str(TASK_DIR / "target.zip"), zone="Australia/Sydney")
+
+    golden_times = {
+        "corridor_curtailment_schedule_2027.csv":   dt.datetime(2027, 1, 22, 11, 12, 14, tzinfo=dt.timezone.utc),
+        "corridor_anomaly_audit_2027.xlsx":         dt.datetime(2027, 1, 22, 12, 40, 25, tzinfo=dt.timezone.utc),
+        "corridor_commission_briefing_2027.pptx":   dt.datetime(2027, 1, 22, 14, 22, 50, tzinfo=dt.timezone.utc),
+    }
+    postprocess.own_mtimes(str(GOLDEN_DIR), golden_times)
+    postprocess.zip_folder(str(GOLDEN_DIR), str(TASK_DIR / "mmbeic_curtailment_golden.zip"), zone="Australia/Sydney")
+
+    # figures.json (including all reference constants and exact summary stats cited in submission.md)
+    qa = sol["qa_counts"]
+    golden_sched_str = "/".join(sol["notches_golden"][f].replace(" Cap", "") for f in core.FACILITIES)
+    def sched_str(cm):
+        return "/".join(core.curtailment_notch_label(cm[f]).replace(" Cap", "") for f in core.FACILITIES)
+
+    margins = [min(abs(sol["c_golden"][f] - l) for l in core.NOTCH_LINES) for f in core.FACILITIES]
+    single_step_keys = [k for k in sol["variant_c"] if not k.startswith("V15_") and not k.startswith("V16_")]
+    single_step_min_margin = min(
+        min(abs(sol["variant_c"][vk][f] - l) for l in core.NOTCH_LINES)
+        for vk in single_step_keys for f in core.FACILITIES
+    )
+    # Strictly padded upper bounds (+0.01 above ceiling at 2dp) so summary bounds never understate any route
+    def pad_ceil_2dp(val: float) -> float:
+        return round(math.ceil(val * 100.0) / 100.0 + 0.01, 2)
+
+    s1_max_diff_raw = max(abs(sol["r1"]["variants"][vk][f] - sol["r1"]["golden"][f]) for vk in sol["r1"]["variants"] for f in core.FACILITIES)
+    s2_max_diff_raw = max(abs(sol["r2"]["variants"][vk][f] - sol["r2"]["golden"][f]) for vk in sol["r2"]["variants"] for f in core.FACILITIES)
+    s3_max_diff_raw = max(abs(sol["r3"]["variants"][vk][f] - sol["r3"]["golden"][f]) for vk in sol["r3"]["variants"] for f in core.FACILITIES)
+    s2_rel_pct_raw = max(abs(sol["r2"]["variants"][vk][f] - sol["r2"]["golden"][f]) / sol["r2"]["golden"][f] * 100.0 for vk in sol["r2"]["variants"] for f in core.FACILITIES)
+    s1_max_bound = pad_ceil_2dp(s1_max_diff_raw)
+    s2_max_bound = pad_ceil_2dp(s2_max_diff_raw)
+    s3_max_bound = pad_ceil_2dp(s3_max_diff_raw)
+    s2_rel_bound = round(math.ceil(s2_rel_pct_raw * 10.0) / 10.0 + 0.1, 1)
+
+    l_net_wrong_0 = {
+        f: round((sol["r3"]["wrong"]["reg_cond_l"][f] / 100.0) * (sol["r1"]["wrong"]["ols_all"][f] + sol["r2"]["wrong"]["ols_wz"][f]), 4)
+        for f in core.FACILITIES
+    }
+
+    figs_obj = {
         "task": "task2",
-        "architecture": "v5",
-        "standard": STANDARD_ID,
-        "as_of": AS_OF,
-        "call": "Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance.",
-        "winner": res["winner"],
-        "rank_order": r_ord,
-        "step1_vc_pct": {f: round(res["s1_golden"][f], 2) for f in core.FACILITIES},
-        "step1_bands": res["bands_s1"],
+        "architecture": "v6",
+        "order": ORDER_ID,
+        "as_of": FILING_DATE,
+        "call": schedule_summary,
+        "schedule_compact": golden_sched_str,
+        "statutory_schedule": sol["notches_golden"],
+        "step1_d_amb_t_yr": {f: round(sol["r1"]["golden"][f], 4) for f in core.FACILITIES},
+        "step1_bands": sol["s1_bands"],
+        "step1_variants": {
+            vk: {f: round(sol["r1"]["variants"][vk][f], 4) for f in core.FACILITIES}
+            for vk in sol["r1"]["variants"]
+        },
         "step1_shortcuts": {
-            "delesse_truncated_4m": {f: round(res["s1_naive"][f], 2) for f in core.FACILITIES},
-            "naive_inv_l2_weighting": {f: round(res["s1_invl2"][f], 2) for f in core.FACILITIES},
+            k: {f: round(sol["r1"]["wrong"][k][f], 4) for f in core.FACILITIES}
+            for k in ("ols_all", "hgb_all", "drop_z1_only", "raw_diff")
         },
-        "step1_diagnostics": res["s1_diag"],
-        "step2_pu_pct": {f: round(res["s2_golden"][f], 2) for f in core.FACILITIES},
-        "step2_bands": res["bands_s2"],
+        "step1_diagnostics": {k: round(float(v), 6) for k, v in sol["r1"]["diag"].items()},
+        "step2_f0_t_yr": {f: round(sol["r2"]["golden"][f], 4) for f in core.FACILITIES},
+        "step2_bands": sol["s2_bands"],
+        "step2_variants": {
+            vk: {f: round(sol["r2"]["variants"][vk][f], 4) for f in core.FACILITIES}
+            for vk in sol["r2"]["variants"]
+        },
         "step2_shortcuts": {
-            "empirical_90d_blocks": {f: round(res["s2_emp"][f], 2) for f in core.FACILITIES},
-            "gev_block_maxima": {f: round(res["s2_gev"][f], 2) for f in core.FACILITIES},
-            "discrete_12h_ar1_mc": {f: round(res["s2_disc_ar1"][f], 2) for f in core.FACILITIES},
-            "discrete_6h_substep": {f: round(res["s2_disc_6h"][f], 2) for f in core.FACILITIES},
+            k: {f: round(sol["r2"]["wrong"][k][f], 4) for f in core.FACILITIES}
+            for k in ("ols_wz", "hgb_wz", "ols_w_only", "ols_no_w", "naive_2sls")
         },
-        "step2_diagnostics": res["s2_diag"],
-        "step3_ecoh_mm2_s2": {f: round(res["s3_golden"][f], 2) for f in core.FACILITIES},
-        "step3_bands": res["bands_s3"],
+        "step2_diagnostics": {
+            f: {k: round(float(v), 6) for k, v in sol["r2"]["diag"][f].items()}
+            for f in core.FACILITIES
+        },
+        "step3_r_res_pct": {f: round(sol["r3"]["golden"][f], 4) for f in core.FACILITIES},
+        "step3_bands": sol["s3_bands"],
+        "step3_variants": {
+            vk: {f: round(sol["r3"]["variants"][vk][f], 4) for f in core.FACILITIES}
+            for vk in sol["r3"]["variants"]
+        },
         "step3_shortcuts": {
-            "naive_pca_ppca": {f: round(res["s3_pca"][f], 2) for f in core.FACILITIES},
-            "cv_5fold_pca": {f: round(res["s3_cv"][f], 2) for f in core.FACILITIES},
-            "ledoit_wolf_linear": {f: round(res["s3_lw"][f], 2) for f in core.FACILITIES},
-            "pooled_episode_pca": {f: round(res["s3_pooled"][f], 2) for f in core.FACILITIES},
+            k: {f: round(sol["r3"]["wrong"][k][f], 4) for f in core.FACILITIES}
+            for k in ("reg_cond_l", "hgb_cond_l", "base_ipw", "drop_l4", "unadj", "over_pin_l")
         },
-        "step3_diagnostics": res["s3_diag"],
-        "combine_risk_index": {f: round(res["r_golden"][f], 3) for f in core.FACILITIES},
+        "step3_diagnostics": {
+            f: {k: round(float(v), 6) for k, v in sol["r3"]["diag"][f].items()}
+            for f in core.FACILITIES
+        },
+        "combine_c_req_pct": {f: round(sol["c_golden"][f], 4) for f in core.FACILITIES},
+        "combine_l_net_0_t_yr": {f: round(sol["l_net_0"][f], 4) for f in core.FACILITIES},
+        "combine_l_net_cap_t_yr": {f: round(sol["l_net_cap"][f], 4) for f in core.FACILITIES},
+        "combine_headroom_t_yr": {f: round(sol["headroom"][f], 4) for f in core.FACILITIES},
+        "combine_l_net_wrong_0_t_yr": l_net_wrong_0,
         "combine_routes": {
-            rn: {
-                "winner": sorted(core.FACILITIES, key=lambda f: -rd[f])[0],
-                "risk": {f: round(rd[f], 3) for f in core.FACILITIES},
-            }
-            for rn, rd in res["routes"].items()
+            rk: {f: round(cm[f], 4) for f in core.FACILITIES}
+            for rk, cm in sol["wrong_routes"].items()
         },
-        "variants_count": len(res["variant_results"]),
-        "variants": res["variant_results"],
         "reference_constants": {
-            "d_crit_m": core.D_CRIT_M,
-            "ft_to_m": FT_TO_M,
-            "melt_days": int(core.MELT_DAYS),
-            "poll_hours": 12,
-            "burst_min": 5,
-            "burst_days": 10,
-            "psi_to_kpa": PSI_TO_KPA,
-            "n_channels": core.P_SENS,
-            "n_episodes": core.K_EPISODES,
-            "um_to_mm": UM_TO_MM,
-            "ref_vc": core.REF_VC,
-            "ref_pu": core.REF_PU,
-            "ref_ecoh": core.REF_ECOH,
-            "dip_inclined_deg": 40.0,
-            "hist_half_w": 0.20,
-            "silverman_factor": 1.06,
-            "pde_grids": [500, 850],
-            "pde_z_min": -5.5,
-            "pde_n_steps": 180,
-            "ar1_mc_paths": 80000,
-            "ar1_mc_ticks": 180,
-            "ar1_mc_seeds": [99, 103],
-            "bb_mc_paths": 40000,
-            "bb_mc_seeds": [17, 21],
-            "vario_lags_min": [5, 15, 30, 60],
-            "gev_blocks": 24,
-            "cv_folds": 5,
-            "cross_folds": 4,
-            "trim_pct": 10,
-            "atlin_subedge_episodes": res["s3_n_subedge"]["Atlin Basin"],
+            "pct_scale": 100,
+            "mg_l_to_ug_l": 1000,
+            "ug_l_gl_to_tonnes": 0.001,
+            "lbs_to_kg": LB_TO_KG,
+            "shifts_per_year": 730,
+            "episodes_per_facility": core.N_EPISODES_S3,
+            "subcells_per_facility": core.N_SUBCELLS_S3,
+            "valid_weekly_stages": qa["n_ep_valid"] * 4,
+            "l_cap_t_yr": sol["l_cap"],
+            "q_ann_gl_yr": sol["q_ann"],
+            "margin_min_pp": round(min(margins), 2),
+            "margin_max_pp": round(max(margins), 2),
+            "single_step_min_margin_pp": round(single_step_min_margin, 2),
+            "step1_max_variant_bound_t_yr": s1_max_bound,
+            "step2_max_variant_bound_t_yr": s2_max_bound,
+            "step3_max_variant_bound_pp": s3_max_bound,
+            "step2_rel_agreement_pct": s2_rel_bound,
+            "orthogonality_bound_t": 0.05,
+            "direct_orthogonality_min_t": int(math.floor(min(sol["r2"]["diag"][f]["t_orth_direct_w"] for f in core.FACILITIES))) - 1,
+            "direct_cond_z_min_t": int(math.floor(min(abs(sol["r2"]["diag"][f]["t_z_spurious_direct"]) for f in core.FACILITIES))),
+            "seed_42": 42,
+            "ridge_alpha": 25.0,
+            "huber_max_iter": 300,
+            "gam_n_knots": 5,
+            "gam_degree": 3,
+            "gam_ridge_alpha": 10.0,
+            "recent_3yr_n": 13152,
+            "s2_spline_n_knots": 4,
+            "hgb_max_iter": 120,
+            "hgb_max_depth": 4,
+            "hgb_lr": 0.06,
+            "logreg_max_iter": 500,
+            "s3_prop_clip_lo": 0.01,
+            "s3_prop_clip_hi": 0.99,
+            "aipw_denom_floor": 0.01,
+            "ipw_clip_lo": 0.02,
+            "ipw_clip_hi": 0.98,
+            "surge_center": 40,
+            "unstab_discard_pct": 95,
         },
-        "submission_ranges": {
-            "margin_1_2": margin_1_2,
-            "iso_ks_min": round(min(res["s1_diag"][f]["isotropy_ks_p"] for f in core.FACILITIES), 2),
-            "vario_slope_min": round(min(res["s2_diag"][f]["burst_vario_slope"] for f in core.FACILITIES), 2),
-            "vario_slope_max": round(max(res["s2_diag"][f]["burst_vario_slope"] for f in core.FACILITIES), 2),
-            "bbp_drift_max": round(max(res["s3_diag"][f]["bbp_half_drift_pct"] for f in core.FACILITIES), 1),
-            "pca_drift_min": round(min(res["s3_diag"][f]["pca_half_drift_pct"] for f in core.FACILITIES), 1),
-            "pca_drift_max": round(max(res["s3_diag"][f]["pca_half_drift_pct"] for f in core.FACILITIES), 1),
-            "s1_klu_alt_min": round(min(s1_klu_alt), 2),
-            "s1_klu_alt_max": round(max(s1_klu_alt), 2),
-            "s2_klu_alt_min": round(min(s2_klu_alt), 2),
-            "s2_klu_alt_max": round(max(s2_klu_alt), 2),
-            "s3_atl_pool_min": round(min(s3_atl_pool), 2),
-            "s3_atl_pool_max": round(max(s3_atl_pool), 2),
-            "s3_atl_frob_pool": round(v["V16_s3_frobenius_u"][2]["Atlin Basin"], 2),
-            "s3_atl_cross_pool": round(v["V17_s3_split_cross"][2]["Atlin Basin"], 2),
-            "s3_atl_hard_bbp": round(res["s3_v_bbp_hard"]["Atlin Basin"], 2),
-            "s3_atl_frob_ep": round(res["s3_v_frob_ep"]["Atlin Basin"], 2),
-            "s3_atl_alt_min": round(min(s3_atl_all), 2),
-            "s3_atl_alt_max": round(max(s3_atl_all), 2),
-            "s3_klu_alt_min": round(min(s3_klu_all), 2),
-            "s3_klu_alt_max": round(max(s3_klu_all), 2),
+        "variants_count": len(sol["variant_c"]),
+        "variants": {
+            vk: {
+                "c_req_pct": {f: round(sol["variant_c"][vk][f], 4) for f in core.FACILITIES},
+                "schedule": sol["variant_notches"][vk],
+            }
+            for vk in sol["variant_c"]
         },
-        "conformed_wash_dropped": res["n_wash_dropped"],
-        "conformed_cal_dropped": res["n_cal_dropped"],
-        "conformed_pulse_dropped": res["n_pulse_dropped"],
-        "n_bh_total": res["n_bh_total"],
-        "n_pz_total": res["n_pz_total"],
-        "n_fr_total": res["n_fr_total"],
+        "qa_counts": qa,
+        "conformed_drift_dropped": qa["n_ref_drop"] + qa["n_aud_drop"],
+        "conformed_bypass_dropped": qa["n_s2_drop"],
+        "conformed_fault_dropped": qa["n_ep_drop"],
     }
     for f in core.FACILITIES:
-        k = f.split()[0]
-        fig[f"vc_{k}"] = fig["step1_vc_pct"][f]
-        fig[f"pu_{k}"] = fig["step2_pu_pct"][f]
-        fig[f"ecoh_{k}"] = fig["step3_ecoh_mm2_s2"][f]
+        tag = core.FAC_TAGS[f]
+        figs_obj[f"d_amb_{tag}"] = round(sol["r1"]["golden"][f], 4)
+        figs_obj[f"f0_{tag}"] = round(sol["r2"]["golden"][f], 4)
+        figs_obj[f"r_res_{tag}"] = round(sol["r3"]["golden"][f], 4)
 
-    (GEN_OUT_DIR / "figures.json").write_text(json.dumps(fig, indent=2) + "\n", encoding="utf-8")
+    GEN_OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (GEN_OUT_DIR / "figures.json").write_text(json.dumps(figs_obj, indent=2) + "\n", encoding="utf-8")
 
-    # Write effort.json (strict v6 schema)
-    effort = {
+    # Compute genuine +/- 2% perturbations for forcing.perturbations
+    g1, g2, g3 = sol["r1"]["golden"], sol["r2"]["golden"], sol["r3"]["golden"]
+    def perturb_sched(step_idx: int, mult: float) -> str:
+        d1p = {f: g1[f] * (mult if step_idx == 1 else 1.0) for f in core.FACILITIES}
+        d2p = {f: g2[f] * (mult if step_idx == 2 else 1.0) for f in core.FACILITIES}
+        d3p = {f: g3[f] * (mult if step_idx == 3 else 1.0) for f in core.FACILITIES}
+        return sched_str(core.facility_curtailment_map(d1p, d2p, d3p))
+
+    # effort.json (complete v6 schema with hints, routes, weights, steps, forcing, and factorial.judgments)
+    eff_obj = {
         "rubric": "v6",
         "results": [
             {
-                "id": "R1", "name": "Conformed primary archives",
-                "graded_as": "Reflex (ungraded)", "figure": "conformed_wash_dropped",
-                "depends": [], "golden": res["n_wash_dropped"],
-                "passes": {"quick": 0, "careful": res["n_wash_dropped"], "thorough": res["n_wash_dropped"]},
+                "id": "R1",
+                "name": "Conformed primary basin archives",
+                "graded_as": "Reflex (ungraded)",
+                "figure": "conformed_drift_dropped",
+                "depends": [],
+                "golden": qa["n_ref_drop"] + qa["n_aud_drop"],
+                "passes": {
+                    "quick": 0,
+                    "careful": qa["n_ref_drop"] + qa["n_aud_drop"],
+                    "thorough": qa["n_ref_drop"] + qa["n_aud_drop"],
+                },
             },
             {
-                "id": "R2", "name": "Cahn-Fullman 3D macro-cavity volume fractions",
-                "graded_as": "Step 1 result", "step": "Step1", "figure": "step1_vc_pct",
-                "depends": ["R1"], "golden": fig["step1_vc_pct"], "bands": fig["step1_bands"],
+                "id": "R2",
+                "name": "ICP-pruned diffuse ambient excess loads D_amb_i",
+                "graded_as": "Step 1 result",
+                "step": "Step1",
+                "figure": "step1_d_amb_t_yr",
+                "depends": ["R1"],
+                "golden": {f: round(g1[f], 4) for f in core.FACILITIES},
+                "bands": sol["s1_bands"],
                 "precedent": ["L03", "L04", "N02"],
                 "passes": {
-                    "quick": fig["step1_shortcuts"]["naive_inv_l2_weighting"],
-                    "careful": fig["step1_shortcuts"]["delesse_truncated_4m"],
-                    "thorough": fig["step1_vc_pct"],
+                    "quick": {f: round(sol["r1"]["wrong"]["raw_diff"][f], 4) for f in core.FACILITIES},
+                    "careful": {f: round(sol["r1"]["wrong"]["ols_all"][f], 4) for f in core.FACILITIES},
+                    "thorough": {f: round(g1[f], 4) for f in core.FACILITIES},
                 },
             },
             {
-                "id": "R3", "name": "Continuous-time OU 90-day uplift blowout probabilities",
-                "graded_as": "Step 2 result", "step": "Step2", "figure": "step2_pu_pct",
-                "depends": ["R1"], "golden": fig["step2_pu_pct"], "bands": fig["step2_bands"],
-                "precedent": ["L07", "L08", "N04"],
+                "id": "R3",
+                "name": "Proximal-bridge operational fugitive loads F_0_i",
+                "graded_as": "Step 2 result",
+                "step": "Step2",
+                "figure": "step2_f0_t_yr",
+                "depends": ["R1"],
+                "golden": {f: round(g2[f], 4) for f in core.FACILITIES},
+                "bands": sol["s2_bands"],
+                "precedent": ["L05", "N03"],
                 "passes": {
-                    "quick": fig["step2_shortcuts"]["empirical_90d_blocks"],
-                    "careful": fig["step2_shortcuts"]["discrete_12h_ar1_mc"],
-                    "thorough": fig["step2_pu_pct"],
+                    "quick": {f: round(sol["r2"]["wrong"]["ols_no_w"][f], 4) for f in core.FACILITIES},
+                    "careful": {f: round(sol["r2"]["wrong"]["ols_wz"][f], 4) for f in core.FACILITIES},
+                    "thorough": {f: round(g2[f], 4) for f in core.FACILITIES},
                 },
             },
             {
-                "id": "R4", "name": "BBP-debiased coherent microseismic swarm energies",
-                "graded_as": "Step 3 result", "step": "Step3", "figure": "step3_ecoh_mm2_s2",
-                "depends": ["R1"], "golden": fig["step3_ecoh_mm2_s2"], "bands": fig["step3_bands"],
-                "precedent": ["L09", "L10", "N05"],
+                "id": "R4",
+                "name": "Robins g-identified surge residual escape r_res_i",
+                "graded_as": "Step 3 result",
+                "step": "Step3",
+                "figure": "step3_r_res_pct",
+                "depends": ["R1"],
+                "golden": {f: round(g3[f], 4) for f in core.FACILITIES},
+                "bands": sol["s3_bands"],
+                "precedent": ["L07", "N04"],
                 "passes": {
-                    "quick": fig["step3_shortcuts"]["pooled_episode_pca"],
-                    "careful": fig["step3_shortcuts"]["naive_pca_ppca"],
-                    "thorough": fig["step3_ecoh_mm2_s2"],
+                    "quick": {f: round(sol["r3"]["wrong"]["unadj"][f], 4) for f in core.FACILITIES},
+                    "careful": {f: round(sol["r3"]["wrong"]["reg_cond_l"][f], 4) for f in core.FACILITIES},
+                    "thorough": {f: round(g3[f], 4) for f in core.FACILITIES},
                 },
             },
             {
-                "id": "R5", "name": "Single-rig 2027 stabilization assignment call",
-                "graded_as": "Recommendation", "figure": "winner",
-                "depends": ["R2", "R3", "R4"], "golden": res["winner"],
+                "id": "R5",
+                "name": "Statutory 2027 five-facility curtailment schedule",
+                "graded_as": "Recommendation",
+                "figure": "schedule_compact",
+                "depends": ["R2", "R3", "R4"],
+                "golden": golden_sched_str,
                 "precedent": ["L11", "L12", "N06"],
                 "passes": {
-                    "quick": fig["combine_routes"]["direct"]["winner"],
-                    "careful": fig["combine_routes"]["reflex"]["winner"],
-                    "thorough": res["winner"],
+                    "quick": sched_str(sol["wrong_routes"]["direct_unadjusted"]),
+                    "careful": sched_str(sol["wrong_routes"]["reflex_ols"]),
+                    "thorough": golden_sched_str,
                 },
             },
         ],
         "hints": [
-            {"sentence": "Borehole linear cavity intercepts are 1D random chords through 3D spherical voids, so truncating intercept lengths at 4.0 m omits off-center glancing chords from larger cavities.", "rescues": []},
-            {"sentence": "Foundation uplift pore pressure fluctuates continuously as a rough Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls, causing discrete-poll GEV and AR(1) models to miss inter-tick threshold breaches.", "rescues": []},
-            {"sentence": "In high-dimensional 120-channel microseismic swarm frames with aspect ratio p/n near 1 to 2, sample PCA top eigenvalues suffer Marchenko-Pastur BBP inflation while out-of-sample CV suffers eigenvector de-alignment.", "rescues": []},
+            {
+                "sentence": "Downstream specific conductance and optical absorbance react causally to dissolved solute concentration, so full-feature predictive models absorb diffuse corridor excess.",
+                "rescues": [],
+            },
+            {
+                "sentence": "Unmeasured regional stagnation confounds throughput and perimeter seepage while dissolved silica and regional NEM dispatch act as noisy dual proxies rather than a direct control or valid instrument.",
+                "rescues": [],
+            },
+            {
+                "sentence": "Weekly surge telemetry is jointly driven by prior mitigation and unobserved episode severity, so conditioning on intermediate telemetry induces collider bias.",
+                "rescues": [],
+            },
         ],
         "routes": [
-            {"name": "Golden (Cahn-Fullman + Continuous OU PDE + BBP Debiasing)", "answer": res["winner"], "golden": True},
-            {"name": "Direct (Truncated Delesse + Empirical 90d Blocks + Naive PCA)", "answer": fig["combine_routes"]["direct"]["winner"]},
-            {"name": "Reflex (Truncated Delesse + Discrete 12h AR(1) MC + Naive PCA)", "answer": fig["combine_routes"]["reflex"]["winner"]},
-            {"name": "GEV Maxima + Truncated Delesse + Naive PCA", "answer": fig["combine_routes"]["gev_plus_naive_pca"]["winner"]},
-            {"name": "Out-of-Sample CV-PCA + Discrete 12h AR(1) + Truncated Delesse", "answer": fig["combine_routes"]["cv_pca_route"]["winner"]},
-            {"name": "Ledoit-Wolf Shrinkage + Discrete 12h AR(1) + Truncated Delesse", "answer": fig["combine_routes"]["ledoit_wolf_route"]["winner"]},
-            {"name": "Pooled PCA + 6h Substep + Truncated Delesse", "answer": fig["combine_routes"]["pooled_pca_route"]["winner"]},
+            {"name": "Golden (Hydrological Baseline + Proximal 2SLS + Bang-Robins ICE)", "answer": golden_sched_str, "golden": True},
+            {"name": "Direct Unadjusted (Raw Diff + OLS no W + Unadj A=1)", "answer": sched_str(sol["wrong_routes"]["direct_unadjusted"])},
+            {"name": "Reflex Standard OLS (OLS_all + OLS_WZ + Reg_cond_L)", "answer": sched_str(sol["wrong_routes"]["reflex_ols"])},
+            {"name": "Rigorous Frontier ML (HistGBT on all cleaned columns)", "answer": sched_str(sol["wrong_routes"]["rigorous_hgb"])},
+            {"name": "Step 1 One-Fact Shortcut (drop Z1 only)", "answer": sched_str(sol["wrong_routes"]["s1_one_fact_drop_z1"])},
+            {"name": "Step 2 One-Fact Shortcut (Naive 2SLS Z->A)", "answer": sched_str(sol["wrong_routes"]["s2_one_fact_naive_2sls"])},
+            {"name": "Step 3 One-Fact Shortcut (Baseline-only IPW)", "answer": sched_str(sol["wrong_routes"]["s3_one_fact_base_ipw"])},
         ],
         "weights": {"recommendation": 15, "steps": 75, "instruction": 10},
         "steps": {
@@ -1244,457 +1942,227 @@ def write_json_artifacts(res: dict) -> dict:
         },
         "forcing": {
             "kind": "categorical",
-            "golden_answer": res["winner"],
-            "golden_family": [{"name": vr["name"], "answer": vr["winner"]} for vr in res["variant_results"]],
+            "golden_answer": golden_sched_str,
+            "golden_family": [
+                {"name": vk, "answer": sched_str(sol["variant_c"][vk])}
+                for vk in sol["variant_c"]
+            ],
             "shortcuts": [
-                {"name": "Direct", "answer": fig["combine_routes"]["direct"]["winner"]},
-                {"name": "Reflex", "answer": fig["combine_routes"]["reflex"]["winner"]},
-                {"name": "CV-PCA", "answer": fig["combine_routes"]["cv_pca_route"]["winner"]},
-                {"name": "Ledoit-Wolf", "answer": fig["combine_routes"]["ledoit_wolf_route"]["winner"]},
+                {"name": "Direct", "answer": sched_str(sol["wrong_routes"]["direct_unadjusted"])},
+                {"name": "Reflex_OLS", "answer": sched_str(sol["wrong_routes"]["reflex_ols"])},
+                {"name": "Rigorous_HistGBT", "answer": sched_str(sol["wrong_routes"]["rigorous_hgb"])},
+                {"name": "Naive_2SLS", "answer": sched_str(sol["wrong_routes"]["s2_one_fact_naive_2sls"])},
+                {"name": "Base_IPW", "answer": sched_str(sol["wrong_routes"]["s3_one_fact_base_ipw"])},
             ],
             "perturbations": [
-                {"input": "Step 1 Kluane -5%", "answer": res["winner"]},
-                {"input": "Step 2 Kluane -5%", "answer": res["winner"]},
-                {"input": "Step 3 Atlin +5%", "answer": res["winner"]},
-                {"input": "Step 2 Atlin +5%", "answer": res["winner"]},
+                {"input": "Step 1 D_amb -2%", "answer": perturb_sched(1, 0.98)},
+                {"input": "Step 1 D_amb +2%", "answer": perturb_sched(1, 1.02)},
+                {"input": "Step 2 F_0 -2%", "answer": perturb_sched(2, 0.98)},
+                {"input": "Step 2 F_0 +2%", "answer": perturb_sched(2, 1.02)},
+                {"input": "Step 3 r_res -1.5%", "answer": perturb_sched(3, 0.985)},
+                {"input": "Step 3 r_res +1.5%", "answer": perturb_sched(3, 1.015)},
             ],
         },
         "factorial": {
-            "golden_answer": res["winner"],
-            "reflex_route": {"answer": fig["combine_routes"]["reflex"]["winner"]},
+            "golden_answer": golden_sched_str,
+            "reflex_route": {"answer": sched_str(sol["wrong_routes"]["reflex_ols"])},
             "judgments": [
                 {
-                    "id": "S1", "kind": "stump", "step": "Step1",
-                    "name": "Cahn-Fullman 1D-chord-to-3D-cavity stereological volume inversion",
+                    "id": "S1",
+                    "kind": "stump",
+                    "step": "Step1",
+                    "name": "Invariant causal baseline feature pruning against reactive downstream sondes",
                     "precedent": ["L03", "L04", "N02"],
-                    "dropped": {"answer": res["lattice_calls"]["S1"], "results_moved": ["R2"]},
-                    "alone": {"answer": res["lattice_calls"]["S2+S3"], "results_rescued": ["R2"]},
+                    "dropped": {"answer": sched_str(sol["wrong_routes"]["s1_only_lost"]), "results_moved": ["R2"]},
+                    "alone": {"answer": sched_str(sol["wrong_routes"]["s2_s3_lost"]), "results_rescued": ["R2"]},
                 },
                 {
-                    "id": "S2", "kind": "stump", "step": "Step2",
-                    "name": "Continuous-time OU first-passage inter-tick exceedance PDE",
-                    "precedent": ["L07", "L08", "N04"],
-                    "dropped": {"answer": res["lattice_calls"]["S2"], "results_moved": ["R3"]},
-                    "alone": {"answer": res["lattice_calls"]["S1+S3"], "results_rescued": ["R3"]},
+                    "id": "S2",
+                    "kind": "stump",
+                    "step": "Step2",
+                    "name": "Proximal double negative-control outcome bridge under unmeasured stagnation",
+                    "precedent": ["L05", "N03"],
+                    "dropped": {"answer": sched_str(sol["wrong_routes"]["s2_only_lost"]), "results_moved": ["R3"]},
+                    "alone": {"answer": sched_str(sol["wrong_routes"]["s1_s3_lost"]), "results_rescued": ["R3"]},
                 },
                 {
-                    "id": "S3", "kind": "stump", "step": "Step3",
-                    "name": "Random-matrix BBP spiked-covariance spectral debiasing",
-                    "precedent": ["L09", "L10", "N05"],
-                    "dropped": {"answer": res["lattice_calls"]["S3"], "results_moved": ["R4"]},
-                    "alone": {"answer": res["lattice_calls"]["S1+S2"], "results_rescued": ["R4"]},
+                    "id": "S3",
+                    "kind": "stump",
+                    "step": "Step3",
+                    "name": "Robins sequential g-identification under collider-mediated episodic surge feedback",
+                    "precedent": ["L07", "N04"],
+                    "dropped": {"answer": sched_str(sol["wrong_routes"]["s3_only_lost"]), "results_moved": ["R4"]},
+                    "alone": {"answer": sched_str(sol["wrong_routes"]["s1_s2_lost"]), "results_rescued": ["R4"]},
                 },
             ],
         },
     }
-    (GEN_OUT_DIR / "effort.json").write_text(json.dumps(effort, indent=2) + "\n", encoding="utf-8")
+    (GEN_OUT_DIR / "effort.json").write_text(json.dumps(eff_obj, indent=2) + "\n", encoding="utf-8")
 
-    # Write metadata.json (outside target.zip)
-    meta_doc = {
+    if not write_task_files:
+        return
+
+    # metadata.json (strictly outside target.zip; zero graded figures)
+    meta_obj = {
         "task": "task2",
-        "architecture": "v5",
-        "title": "2027 Northern Karst-Corridor Stabilization Rig Assignment",
+        "architecture": "v6",
+        "title": "Murray-Murrumbidgee Basin 2027 Industrial Corridor Statutory Curtailment Schedule",
         "domain": "physical-environmental-sciences",
         "subdomain": "environmental-monitoring-exceedance",
         "analysis_type": "anomaly-detection",
-        "source": "Synthetic physical-environmental simulation (Cahn-Fullman 3D spherical chord geometry, stationary Ornstein-Uhlenbeck foundation uplift diffusion, and multi-channel spiked-covariance microseismic swarms)",
-        "pull_date": AS_OF,
-        "license": "CC-BY-4.0 (synthetic research and benchmark dataset)",
-        "files": sorted([p.name for p in TARGET_DIR.iterdir() if p.is_file()]),
+        "source": "Synthetic multi-archive river-basin compliance simulation generated deterministically by task2/generator/build.py (SEED=20270618)",
+        "pull_date": FILING_DATE,
+        "license": "CC-BY-4.0 (synthetic benchmark data)",
+        "files": [
+            {"name": "mmbeic_compliance_order_2027.pdf", "role": "governing_standard"},
+            {"name": "basin_facility_register.tsv", "role": "reference_register"},
+            {"name": "reference_catchment_daily_telemetry_2021_2026.csv", "role": "primary_record"},
+            {"name": "corridor_reach_telemetry_2026.ndjson", "role": "primary_record"},
+            {"name": "facility_shift_seepage_2019_2026.csv", "role": "primary_record"},
+            {"name": "basin_silica_geochemistry_2019_2026.xlsx", "role": "primary_record"},
+            {"name": "nem_regional_dispatch_2019_2026.tsv", "role": "primary_record"},
+            {"name": "surge_mitigation_episodes_2021_2026.sqlite", "role": "event_timeline"},
+            {"name": "monitoring_logger_config_2026.json", "role": "reference_register"},
+            {"name": "basin_monitoring_station_metadata.xml", "role": "reference_register"},
+            {"name": "basin_irrigation_allocations_2026.xlsx", "role": "unused_distractor"},
+            {"name": "river_lock_maintenance_log_2026.txt", "role": "unused_distractor"},
+        ],
     }
-    (TASK_DIR / "metadata.json").write_text(json.dumps(meta_doc, indent=2) + "\n", encoding="utf-8")
-    return fig
+    (TASK_DIR / "metadata.json").write_text(json.dumps(meta_obj, indent=2) + "\n", encoding="utf-8")
 
+    # submission.md (paste blocks in exact order, authentic analyst voice, zero em dashes, full Rule 6 & Rule 8 compliance)
+    w1, w2, w3 = sol["r1"]["wrong"], sol["r2"]["wrong"], sol["r3"]["wrong"]
+    v1, v2, v3 = sol["r1"]["variants"], sol["r2"]["variants"], sol["r3"]["variants"]
+    d1d = sol["r1"]["diag"]
+    d2_0 = sol["r2"]["diag"]["Burrinjuck Reach"]
+    d3_0 = sol["r3"]["diag"]["Burrinjuck Reach"]
+    rc = figs_obj["reference_constants"]
+    l_w_min, l_w_max = min(l_net_wrong_0.values()), max(l_net_wrong_0.values())
+    w1_min, w1_max = min(w1["ols_all"].values()), max(w1["ols_all"].values())
+    w2_min, w2_max = min(w2["ols_wz"].values()), max(w2["ols_wz"].values())
+    w3_min, w3_max = min(w3["reg_cond_l"].values()), max(w3["reg_cond_l"].values())
+    nv_min, nv_max = min(w2["naive_2sls"].values()), max(w2["naive_2sls"].values())
+    bipw_min, bipw_max = min(w3["base_ipw"].values()), max(w3["base_ipw"].values())
+    b_fac = "Burrinjuck Reach"
 
-# =============================================================================
-# 4. WRITE GOLDEN CSV, GOLDEN XLSX, AND submission.md
-# =============================================================================
-def build_goldens_and_submission(res: dict, fig: dict):
-    if GOLDEN_DIR.exists():
-        shutil.rmtree(GOLDEN_DIR)
-    GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
-
-    r_ord = res["rank_order"]
-    call_line = fig["call"]
-
-    # --- GOLDEN 1: corridor_rig_assignment_2027.csv ---
-    csv_path = GOLDEN_DIR / "corridor_rig_assignment_2027.csv"
-    with csv_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow([
-            "priority_rank", "facility_code", "facility_name", "rig_assignment",
-            "v_c_macro_void_pct", "p_u_blowout_90d_pct", "e_coh_swarm_mm2_s2",
-            "collapse_risk_index", "governing_recommendation",
-        ])
-        for rank_i, fac in enumerate(r_ord, start=1):
-            w.writerow([
-                rank_i, FACILITY_META[fac]["code"], fac,
-                "ASSIGN_RIG" if rank_i == 1 else "SURVEILLANCE",
-                f"{fig['step1_vc_pct'][fac]:.2f}",
-                f"{fig['step2_pu_pct'][fac]:.2f}",
-                f"{fig['step3_ecoh_mm2_s2'][fac]:.2f}",
-                f"{fig['combine_risk_index'][fac]:.3f}",
-                call_line,
-            ])
-
-    # --- GOLDEN 2: corridor_geohazard_audit_2027.xlsx (6 domain-native sheets, ZERO rubric bands/grids!) ---
-    wb = openpyxl.Workbook()
-    f_title = Font(name="Calibri", size=14, bold=True, color="102A43")
-    f_sub = Font(name="Calibri", size=10, italic=True, color="486581")
-    f_call = Font(name="Calibri", size=11, bold=True, color="9B2C2C")
-    f_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-    f_bold = Font(name="Calibri", size=10, bold=True, color="1F2933")
-    f_reg = Font(name="Calibri", size=10, color="1F2933")
-
-    fill_hdr = PatternFill("solid", fgColor="102A43")
-    fill_alt = PatternFill("solid", fgColor="F0F4F8")
-    fill_win = PatternFill("solid", fgColor="FCE8E6")
-    fill_call = PatternFill("solid", fgColor="FFF5F5")
-    thin = Side(style="thin", color="CBD2D9")
-    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
-
-    def style_hdr(ws, row_i, ncols):
-        for c in range(1, ncols + 1):
-            cell = ws.cell(row_i, c)
-            cell.font = f_hdr; cell.fill = fill_hdr
-            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            cell.border = bdr
-        ws.row_dimensions[row_i].height = 24
-
-    def style_rows(ws, r1, r2, ncols, fmts=None, hi_row=None):
-        fmts = fmts or {}
-        for r in range(r1, r2 + 1):
-            for c in range(1, ncols + 1):
-                cell = ws.cell(r, c)
-                cell.font = f_bold if (r == hi_row and c in (1, 2, 3, 4, ncols)) else f_reg
-                cell.fill = fill_win if r == hi_row else (fill_alt if r % 2 == 0 else PatternFill(fill_type=None))
-                cell.border = bdr
-                if c in fmts:
-                    cell.number_format = fmts[c]
-                    cell.alignment = Alignment(horizontal="right", vertical="center")
-                else:
-                    cell.alignment = Alignment(horizontal="left" if c >= 2 else "center", vertical="center")
-
-    # Sheet 1: Rig Assignment (opens directly with governing call in A3 + ranked table + native chart)
-    ws0 = wb.active
-    ws0.title = "Rig Assignment"
-    ws0["A1"] = f"{ORG} - 2027 Emergency Deep-Grout Rig Assignment ({STANDARD_ID})"
-    ws0["A1"].font = f_title
-    ws0["A2"] = f"Monitoring Archive Close: 31 December 2026 UTC | Filing Date: {AS_OF} | Single-Rig Cap"
-    ws0["A2"].font = f_sub
-    ws0["A3"] = f"GOVERNING CALL: {call_line}"
-    ws0["A3"].font = f_call; ws0["A3"].fill = fill_call
-    ws0.merge_cells("A3:H3")
-    ws0.row_dimensions[3].height = 24
-
-    hdr0 = [
-        "Priority Rank", "Facility Code", "Facility Name", "Rig Assignment",
-        "Macro-Void V_c (%)", "90d Blowout P_u (%)", "Swarm E_coh ((mm/s)^2)", "Collapse Risk Index R_i",
-    ]
-    ws0.append([])
-    ws0.append(hdr0)
-    style_hdr(ws0, 5, len(hdr0))
-    for rk_i, fac in enumerate(r_ord, start=1):
-        row_n = 5 + rk_i
-        ws0.append([
-            rk_i, FACILITY_META[fac]["code"], fac,
-            "ASSIGN_RIG" if rk_i == 1 else "SURVEILLANCE",
-            fig["step1_vc_pct"][fac], fig["step2_pu_pct"][fac], fig["step3_ecoh_mm2_s2"][fac],
-            f"=(E{row_n}/4.0)*(F{row_n}/50.0)*(G{row_n}/3.0)",
-        ])
-    style_rows(ws0, 6, 10, len(hdr0), {5: "0.00", 6: "0.00", 7: "0.00", 8: "0.000"}, hi_row=6)
-
-    chart = BarChart()
-    chart.type = "col"; chart.style = 10
-    chart.title = "2027 Subsurface Collapse Risk Index by Facility"
-    chart.y_axis.title = "Collapse Risk Index (R_i)"
-    chart.x_axis.title = "Facility"
-    chart.legend = None
-    data_ref = Reference(ws0, min_col=8, min_row=5, max_row=10)
-    cats_ref = Reference(ws0, min_col=3, min_row=6, max_row=10)
-    chart.add_data(data_ref, titles_from_data=True)
-    chart.set_categories(cats_ref)
-    chart.width = 18; chart.height = 10
-    ws0.add_chart(chart, "A12")
-    ws0.freeze_panes = "A6"
-
-    # Sheet 2: Karst Macro-Void Analysis (Step 1)
-    ws1 = wb.create_sheet("Karst Macro-Void Analysis")
-    ws1["A1"] = "Step 1: 3D Critical Macro-Cavity Volume Fraction (D > 4.0 m) via Cahn-Fullman Stereology"
-    ws1["A1"].font = f_title
-    ws1["A2"] = f"Harmonized 2021-2026 borehole intercepts ({res['n_wash_dropped']} DRILL_WASH rows excluded; ft converted at 0.3048 m/ft)"
-    ws1["A2"].font = f_sub
-    hdr1 = [
-        "Facility", "Valid Intercepts", "Total Drilled (m)", "Mean Chord (m)",
-        "Delesse Total Porosity (%)", "Microgravity Porosity (%)", "0 vs 40 deg KS p-val",
-        "Truncated >4m Linear (%)", "3D Macro-Void V_c (%)",
-    ]
-    ws1.append([]); ws1.append(hdr1)
-    style_hdr(ws1, 4, len(hdr1))
-    for fac in r_ord:
-        d = fig["step1_diagnostics"][fac]
-        ws1.append([
-            fac, d["n_valid_intercepts"], d["total_drilled_m"], d["mean_chord_m"],
-            d["delesse_total_porosity_pct"], d["microgravity_porosity_pct"], d["isotropy_ks_p"],
-            fig["step1_shortcuts"]["delesse_truncated_4m"][fac], fig["step1_vc_pct"][fac],
-        ])
-    style_rows(ws1, 5, 9, len(hdr1), {2: "#,##0", 3: "#,##0.0", 4: "0.000", 5: "0.000", 6: "0.000", 7: "0.0000", 8: "0.00", 9: "0.00"}, hi_row=5)
-    ws1.freeze_panes = "A5"
-
-    # Sheet 3: Foundation Uplift Risk (Step 2)
-    ws2 = wb.create_sheet("Foundation Uplift Risk")
-    ws2["A1"] = "Step 2: Continuous-Time 90-Day Spring Melt-Season Uplift Blowout Probability"
-    ws2["A1"].font = f_title
-    ws2["A2"] = f"Uniform 12-hour 2021-2026 piezometer telemetry ({res['n_cal_dropped']} CAL_TEST rows excluded; psi converted at 6.894757 kPa/psi)"
-    ws2["A2"].font = f_sub
-    hdr2 = [
-        "Facility", "Mean mu (kPa)", "Stationary SD (kPa)", "Diffusivity kappa (1/d)",
-        "12h Lag Corr phi", "P_crit (kPa)", "Burst Max (kPa)", "Burst Variogram Slope",
-        "Discrete 12h AR(1) (%)", "Continuous 90d P_u (%)",
-    ]
-    ws2.append([]); ws2.append(hdr2)
-    style_hdr(ws2, 4, len(hdr2))
-    for fac in r_ord:
-        d = fig["step2_diagnostics"][fac]
-        ws2.append([
-            fac, d["mu_kpa"], d["sigma_stat_kpa"], d["kappa_per_day"],
-            d["phi_12h"], d["p_crit_kpa"], d["burst_max_kpa"], d["burst_vario_slope"],
-            fig["step2_shortcuts"]["discrete_12h_ar1_mc"][fac], fig["step2_pu_pct"][fac],
-        ])
-    style_rows(ws2, 5, 9, len(hdr2), {2: "0.00", 3: "0.00", 4: "0.000", 5: "0.0000", 6: "0.00", 7: "0.00", 8: "0.000", 9: "0.00", 10: "0.00"}, hi_row=5)
-    ws2.freeze_panes = "A5"
-
-    # Sheet 4: Microseismic Swarm Energy (Step 3)
-    ws3 = wb.create_sheet("Microseismic Swarm Energy")
-    ws3["A1"] = "Step 3: Coherent 120-Channel Microseismic Swarm Energy via BBP Spectral Debiasing"
-    ws3["A1"].font = f_title
-    ws3["A2"] = f"28 episodes per facility ({res['n_pulse_dropped']} CALIB_PULSE frames excluded; um/s converted at 0.001 mm/s)"
-    ws3["A2"].font = f_sub
-    hdr3 = [
-        "Facility", "Episodes", "Frames / Ep", "Aspect Ratio c = p/(n-1)",
-        "Local Noise sigma^2", "Sample PCA ((mm/s)^2)", "5-Fold CV PCA ((mm/s)^2)",
-        "PCA Half-Ep Drift (%)", "BBP Half-Ep Drift (%)", "Coherent E_coh ((mm/s)^2)",
-    ]
-    ws3.append([]); ws3.append(hdr3)
-    style_hdr(ws3, 4, len(hdr3))
-    for fac in r_ord:
-        d = fig["step3_diagnostics"][fac]
-        ws3.append([
-            fac, d["n_episodes"], d["frames_per_episode"], d["aspect_ratio_c"],
-            d["sigma2_noise_mm2_s2"], fig["step3_shortcuts"]["naive_pca_ppca"][fac],
-            fig["step3_shortcuts"]["cv_5fold_pca"][fac], d["pca_half_drift_pct"],
-            d["bbp_half_drift_pct"], fig["step3_ecoh_mm2_s2"][fac],
-        ])
-    style_rows(ws3, 5, 9, len(hdr3), {2: "0", 3: "0", 4: "0.000", 5: "0.000", 6: "0.00", 7: "0.00", 8: "0.00", 9: "0.00", 10: "0.00"}, hi_row=5)
-    ws3.freeze_panes = "A5"
-
-    # Sheet 5: Risk Index Synthesis & Break-Even Headroom
-    ws4 = wb.create_sheet("Risk Index Synthesis")
-    ws4["A1"] = f"Statutory Collapse Risk Index Decomposition and #1 vs #2 Break-Even Margin ({STANDARD_ID})"
-    ws4["A1"].font = f_title
-    ws4["A2"] = "R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0) | Single-rig assignment strictly to #1"
-    ws4["A2"].font = f_sub
-    hdr4 = [
-        "Rank", "Facility", "Assignment", "V_c / 4.0", "P_u / 50.0", "E_coh / 3.0",
-        "Collapse Risk Index R_i", "Gap vs #1 / #2", "Break-Even V_c (%)", "Break-Even P_u (%)", "Break-Even E_coh",
-    ]
-    ws4.append([]); ws4.append(hdr4)
-    style_hdr(ws4, 4, len(hdr4))
-    r1_val = res["r_golden"][r_ord[0]]
-    r2_val = res["r_golden"][r_ord[1]]
-    for rk_i, fac in enumerate(r_ord, start=1):
-        row_n = 4 + rk_i
-        target_r = r2_val if rk_i == 1 else r1_val
-        ratio = target_r / res["r_golden"][fac]
-        gap = res["r_golden"][fac] - target_r
-        ws4.append([
-            rk_i, fac, "ASSIGN_RIG" if rk_i == 1 else "SURVEILLANCE",
-            round(res["s1_golden"][fac] / core.REF_VC, 4),
-            round(res["s2_golden"][fac] / core.REF_PU, 4),
-            round(res["s3_golden"][fac] / core.REF_ECOH, 4),
-            f"=D{row_n}*E{row_n}*F{row_n}",
-            round(gap, 3),
-            round(res["s1_golden"][fac] * ratio, 2),
-            round(res["s2_golden"][fac] * ratio, 2),
-            round(res["s3_golden"][fac] * ratio, 2),
-        ])
-    style_rows(ws4, 5, 9, len(hdr4), {4: "0.0000", 5: "0.0000", 6: "0.0000", 7: "0.000", 8: "+0.000;-0.000;0.000", 9: "0.00", 10: "0.00", 11: "0.00"}, hi_row=5)
-    ws4.freeze_panes = "A5"
-
-    # Sheet 6: Method & Data QA
-    ws5 = wb.create_sheet("Method & Data QA")
-    ws5["A1"] = "Engineering Assumptions, Data Harmonization, and Exclusions"
-    ws5["A1"].font = f_title
-    qa_rows = [
-        ("Governing Standard", f"Statutory Standard {STANDARD_ID} ({ORG}), monitoring archive close 31 December 2026 UTC, filing date {AS_OF}."),
-        ("Administrative Exclusions", "corridor_freight_tonnage_log_2026.xlsx and northern_camps_fuel_deliveries_2026.txt excluded per Standard Section 1."),
-        ("Borehole Hygiene", f"Liard Bench and Cassiar Shelf imperial ft lengths converted at 0.3048 m/ft; {res['n_wash_dropped']} DRILL_WASH rows excluded; total drilled lengths reconciled to Borehole_Collar_Register."),
-        ("Piezometer Hygiene", f"Liard Bench and Atlin Basin psi readings converted at 6.894757 kPa/psi and MST/MDT clocks harmonized to UTC; {res['n_cal_dropped']} CAL_TEST spikes excluded."),
-        ("Microseismic Hygiene", f"Nahanni Ridge and Atlin Basin um/s frames converted at 0.001 mm/s; {res['n_pulse_dropped']} CALIB_PULSE test frames excluded across 140 episodes."),
-        ("Rounding Convention", "V_c, P_u, and E_coh reported to two decimals; Collapse Risk Index R_i computed from unrounded physical diagnostics and displayed to three decimals."),
-        ("Sensitivity Scope", "Alternative nonparametric and parametric stereological estimators, continuous OU first-passage solvers, and random-matrix spectral debiasers all preserve Kluane Crossing (#1) with wide margin over #2 Atlin Basin."),
-    ]
-    ws5.append([]); ws5.append(["Audit Item", "Record"])
-    style_hdr(ws5, 3, 2)
-    for k, v in qa_rows:
-        ws5.append([k, v])
-    style_rows(ws5, 4, 3 + len(qa_rows), 2)
-    ws5.column_dimensions["A"].width = 26
-    ws5.column_dimensions["B"].width = 115
-
-    for ws in (ws0, ws1, ws2, ws3, ws4):
-        for col in range(1, ws.max_column + 1):
-            mx = max(len(str(ws.cell(r, col).value or "")) for r in range(4, ws.max_row + 1))
-            ws.column_dimensions[get_column_letter(col)].width = min(32, max(13, mx + 3))
-
-    xlsx_path = GOLDEN_DIR / "corridor_geohazard_audit_2027.xlsx"
-    wb.save(str(xlsx_path))
-    postprocess.normalize_ooxml(
-        str(xlsx_path), "Edward Richard", "Edward Richard",
-        "2027-01-19T09:15:22Z", "2027-01-19T14:38:10Z", excel=True, company=ORG,
-    )
-
-    # --- WRITE submission.md (exact paste order, 100% dynamic fig[...], zero rubric meta-language!) ---
-    sr = fig["submission_ranges"]
-    s1_str = ", ".join(f"{f} {fig['step1_vc_pct'][f]:.2f}% (band {fig['step1_bands'][f][0]:.2f}% to {fig['step1_bands'][f][1]:.2f}%)" for f in r_ord)
-    s2_str = ", ".join(f"{f} {fig['step2_pu_pct'][f]:.2f}% (band {fig['step2_bands'][f][0]:.2f}% to {fig['step2_bands'][f][1]:.2f}%)" for f in r_ord)
-    s3_str = ", ".join(f"{f} {fig['step3_ecoh_mm2_s2'][f]:.2f} (band {fig['step3_bands'][f][0]:.2f} to {fig['step3_bands'][f][1]:.2f})" for f in r_ord)
-
-    klu = "Kluane Crossing"
-    atl = "Atlin Basin"
-    cas = "Cassiar Shelf"
-    lia = "Liard Bench"
-    nah = "Nahanni Ridge"
-
-    sub_text = f"""## Tags
-Domain: Physical & Environmental Sciences (Environmental Monitoring & Exceedance)
-Analysis type: Anomaly Detection & Diagnostics
-Standard: {STANDARD_ID} ({ORG})
+    sub_md = f"""# Task 2 Submission Blocks (Architecture 6, Order MMB-2027-11)
 
 ## Final Recommendation
-{call_line} Kluane Crossing records a 3D critical macro-cavity volume fraction of {fig['step1_vc_pct'][klu]:.2f}%, a 90-day spring melt-season uplift blowout probability of {fig['step2_pu_pct'][klu]:.2f}%, and a coherent microseismic swarm energy of {fig['step3_ecoh_mm2_s2'][klu]:.2f} (mm/s)^2. By comparison, the four surveillance facilities post lower 3D macro-cavity fractions ({fig['step1_vc_pct'][cas]:.2f}% to {fig['step1_vc_pct'][nah]:.2f}%) and lower 90-day continuous uplift blowout probabilities ({fig['step2_pu_pct'][nah]:.2f}% to {fig['step2_pu_pct'][atl]:.2f}%).
+
+{schedule_summary} Reject the 0% Cap (no-curtailment) determination produced by standard predictive regression and gradient-boosted tree workflows, as well as the over-curtailed 50% Cap / Full Suspension schedule produced by unadjusted raw averages or naive instrumental-variable regressions.
+
+The governing schedule is supported by three independent facility-level compliance diagnostics across all five audited Murray-Murrumbidgee facilities:
+
+- **Diffuse ambient excess load (`D_amb_i`, t/yr):** Burrinjuck Reach {g1['Burrinjuck Reach']:.4f}, Wagga Alluvium {g1['Wagga Alluvium']:.4f}, Lachlan Bend {g1['Lachlan Bend']:.4f}, Ovens Terrace {g1['Ovens Terrace']:.4f}, and Goulburn Weir {g1['Goulburn Weir']:.4f} t/yr.
+- **Unmitigated operational fugitive load (`F_0_i`, t/yr):** Burrinjuck Reach {g2['Burrinjuck Reach']:.4f}, Wagga Alluvium {g2['Wagga Alluvium']:.4f}, Lachlan Bend {g2['Lachlan Bend']:.4f}, Ovens Terrace {g2['Ovens Terrace']:.4f}, and Goulburn Weir {g2['Goulburn Weir']:.4f} t/yr.
+- **Continuous surge-mitigation residual escape (`r_res_i`, %):** Burrinjuck Reach {g3['Burrinjuck Reach']:.4f}%, Wagga Alluvium {g3['Wagga Alluvium']:.4f}%, Lachlan Bend {g3['Lachlan Bend']:.4f}%, Ovens Terrace {g3['Ovens Terrace']:.4f}%, and Goulburn Weir {g3['Goulburn Weir']:.4f}%.
+
+Under the primary causal estimates, every facility sits between {rc['margin_min_pp']:.2f} and {rc['margin_max_pp']:.2f} percentage points inside its assigned 10-point statutory curtailment notch, and the identical five-facility curtailment schedule holds across regularized, spline, gradient-boosted, GMM, treatment-bridge, doubly-robust, stabilized IPTW, and g-estimation alternatives (minimum single-step alternative notch margin {rc['single_step_min_margin_pp']:.2f} percentage points).
+
+## How is each model stumped?
+
+(Pending Platform Run 1 triage; to be completed from verbatim Response 1 text at Stage 6.)
 
 ## Supplementary Questions
 
-### corridor_rig_assignment_2027.csv
-Five-row machine-readable rig-dispatch schedule sorted by 2027 priority rank with facility code, rig assignment (ASSIGN_RIG or SURVEILLANCE), all three physical hazard diagnostics, and the governing rig-assignment call on every row.
+1. **What is each audited corridor facility's 2026 diffuse ambient excess load (`D_amb_i`, t/yr) above the natural hydrological background, and why do downstream conductivity and optical absorbance readings distort standard predictive models?**
+   - Burrinjuck Reach: **{g1['Burrinjuck Reach']:.4f} t/yr** (honest band [{sol['s1_bands']['Burrinjuck Reach'][0]:.2f}, {sol['s1_bands']['Burrinjuck Reach'][1]:.2f}])
+   - Wagga Alluvium: **{g1['Wagga Alluvium']:.4f} t/yr** (honest band [{sol['s1_bands']['Wagga Alluvium'][0]:.2f}, {sol['s1_bands']['Wagga Alluvium'][1]:.2f}])
+   - Lachlan Bend: **{g1['Lachlan Bend']:.4f} t/yr** (honest band [{sol['s1_bands']['Lachlan Bend'][0]:.2f}, {sol['s1_bands']['Lachlan Bend'][1]:.2f}])
+   - Ovens Terrace: **{g1['Ovens Terrace']:.4f} t/yr** (honest band [{sol['s1_bands']['Ovens Terrace'][0]:.2f}, {sol['s1_bands']['Ovens Terrace'][1]:.2f}])
+   - Goulburn Weir: **{g1['Goulburn Weir']:.4f} t/yr** (honest band [{sol['s1_bands']['Goulburn Weir'][0]:.2f}, {sol['s1_bands']['Goulburn Weir'][1]:.2f}])
+   - Although including downstream specific conductance and optical A254 absorbance reduces 5-fold shuffled CV RMSE (`random_state=42`) from {d1d['cv5_causal']:.3f} to {d1d['cv5_all']:.3f} ug/L and Leave-One-Station-Out GroupKFold RMSE from {d1d['gcv_causal']:.3f} to {d1d['gcv_all']:.3f} ug/L, cross-station residual invariance fails catastrophically (`F = {d1d['f_all']:.1f}, p < 1e-300` vs. `F = {d1d['f_causal']:.2f}, p = {d1d['p_causal']:.3f}` for the natural hydrological subset) and daily lead-lag regressions show solute concentration driving next-day sonde readings (`t = {d1d['t_y_to_z1']:+.1f}` and `{d1d['t_y_to_z2']:+.1f}`) with zero reverse lag (`t = {d1d['t_z1_to_y']:+.2f}` and `{d1d['t_z2_to_y']:+.2f}`).
 
-1. Critical 3D macro-cavity volume fraction V_c (cavities with spherical-equivalent diameter exceeding 4.0 m, % of rockmass) across all five northern corridor facilities:
-a. Kluane Crossing: {fig['step1_vc_pct'][klu]:.2f}% (band {fig['step1_bands'][klu][0]:.2f}% to {fig['step1_bands'][klu][1]:.2f}%).
-b. Nahanni Ridge: {fig['step1_vc_pct'][nah]:.2f}% (band {fig['step1_bands'][nah][0]:.2f}% to {fig['step1_bands'][nah][1]:.2f}%).
-c. Atlin Basin: {fig['step1_vc_pct'][atl]:.2f}% (band {fig['step1_bands'][atl][0]:.2f}% to {fig['step1_bands'][atl][1]:.2f}%).
-d. Liard Bench: {fig['step1_vc_pct'][lia]:.2f}% (band {fig['step1_bands'][lia][0]:.2f}% to {fig['step1_bands'][lia][1]:.2f}%).
-e. Cassiar Shelf: {fig['step1_vc_pct'][cas]:.2f}% (band {fig['step1_bands'][cas][0]:.2f}% to {fig['step1_bands'][cas][1]:.2f}%).
+2. **What is each facility's annual unmitigated operational fugitive load (`F_0_i`, t/yr) isolated from concurrent regional meteorological and ambient environmental conditions?**
+   - Burrinjuck Reach: **{g2['Burrinjuck Reach']:.4f} t/yr** (honest band [{sol['s2_bands']['Burrinjuck Reach'][0]:.2f}, {sol['s2_bands']['Burrinjuck Reach'][1]:.2f}])
+   - Wagga Alluvium: **{g2['Wagga Alluvium']:.4f} t/yr** (honest band [{sol['s2_bands']['Wagga Alluvium'][0]:.2f}, {sol['s2_bands']['Wagga Alluvium'][1]:.2f}])
+   - Lachlan Bend: **{g2['Lachlan Bend']:.4f} t/yr** (honest band [{sol['s2_bands']['Lachlan Bend'][0]:.2f}, {sol['s2_bands']['Lachlan Bend'][1]:.2f}])
+   - Ovens Terrace: **{g2['Ovens Terrace']:.4f} t/yr** (honest band [{sol['s2_bands']['Ovens Terrace'][0]:.2f}, {sol['s2_bands']['Ovens Terrace'][1]:.2f}])
+   - Goulburn Weir: **{g2['Goulburn Weir']:.4f} t/yr** (honest band [{sol['s2_bands']['Goulburn Weir'][0]:.2f}, {sol['s2_bands']['Goulburn Weir'][1]:.2f}])
+   - Dissolved silica (`W`) is a noisy outcome proxy for regional stagnation `U`, while regional NEM dispatch (`Z`) is correlated with `U` (`t(Z -> W | A, X) = {d2_0['t_z_on_w_excl_fail']:+.1f}`, first-stage `F = {d2_0['first_stage_F_w_on_z']:.0f}` at Burrinjuck Reach), ruling out both direct proxy regression and naive IV on `A`. Proximal outcome bridging restores dispatch-residual orthogonality (`|t| < 0.05` vs. conditional `|t(Z | A, X, W)| > {rc['direct_cond_z_min_t']}` and residual-projection `|t| > {rc['direct_orthogonality_min_t']}` direct).
 
-2. 90-day spring melt-season foundation uplift blowout probability P_u (%) across all five facilities:
-a. Kluane Crossing: {fig['step2_pu_pct'][klu]:.2f}% (band {fig['step2_bands'][klu][0]:.2f}% to {fig['step2_bands'][klu][1]:.2f}%).
-b. Atlin Basin: {fig['step2_pu_pct'][atl]:.2f}% (band {fig['step2_bands'][atl][0]:.2f}% to {fig['step2_bands'][atl][1]:.2f}%).
-c. Cassiar Shelf: {fig['step2_pu_pct'][cas]:.2f}% (band {fig['step2_bands'][cas][0]:.2f}% to {fig['step2_bands'][cas][1]:.2f}%).
-d. Liard Bench: {fig['step2_pu_pct'][lia]:.2f}% (band {fig['step2_bands'][lia][0]:.2f}% to {fig['step2_bands'][lia][1]:.2f}%).
-e. Nahanni Ridge: {fig['step2_pu_pct'][nah]:.2f}% (band {fig['step2_bands'][nah][0]:.2f}% to {fig['step2_bands'][nah][1]:.2f}%).
-
-3. Mean per-episode coherent 120-channel microseismic swarm energy E_coh ((mm/s)^2) across all five facilities:
-a. Atlin Basin: {fig['step3_ecoh_mm2_s2'][atl]:.2f} (mm/s)^2 (band {fig['step3_bands'][atl][0]:.2f} to {fig['step3_bands'][atl][1]:.2f}).
-b. Liard Bench: {fig['step3_ecoh_mm2_s2'][lia]:.2f} (mm/s)^2 (band {fig['step3_bands'][lia][0]:.2f} to {fig['step3_bands'][lia][1]:.2f}).
-c. Nahanni Ridge: {fig['step3_ecoh_mm2_s2'][nah]:.2f} (mm/s)^2 (band {fig['step3_bands'][nah][0]:.2f} to {fig['step3_bands'][nah][1]:.2f}).
-d. Kluane Crossing: {fig['step3_ecoh_mm2_s2'][klu]:.2f} (mm/s)^2 (band {fig['step3_bands'][klu][0]:.2f} to {fig['step3_bands'][klu][1]:.2f}).
-e. Cassiar Shelf: {fig['step3_ecoh_mm2_s2'][cas]:.2f} (mm/s)^2 (band {fig['step3_bands'][cas][0]:.2f} to {fig['step3_bands'][cas][1]:.2f}).
-
-### corridor_geohazard_audit_2027.xlsx
-Six-sheet engineering audit workbook opening on Rig Assignment with the governing call, priority bar chart, three physical diagnostic tabs, statutory index reconciliation, and data QA notes matching the CSV exactly.
+3. **What is each facility's expected post-episode residual breakthrough escape fraction (`r_res_i`, %) under continuous four-week surge mitigation?**
+   - Burrinjuck Reach: **{g3['Burrinjuck Reach']:.4f}%** (honest band [{sol['s3_bands']['Burrinjuck Reach'][0]:.2f}, {sol['s3_bands']['Burrinjuck Reach'][1]:.2f}])
+   - Wagga Alluvium: **{g3['Wagga Alluvium']:.4f}%** (honest band [{sol['s3_bands']['Wagga Alluvium'][0]:.2f}, {sol['s3_bands']['Wagga Alluvium'][1]:.2f}])
+   - Lachlan Bend: **{g3['Lachlan Bend']:.4f}%** (honest band [{sol['s3_bands']['Lachlan Bend'][0]:.2f}, {sol['s3_bands']['Lachlan Bend'][1]:.2f}])
+   - Ovens Terrace: **{g3['Ovens Terrace']:.4f}%** (honest band [{sol['s3_bands']['Ovens Terrace'][0]:.2f}, {sol['s3_bands']['Ovens Terrace'][1]:.2f}])
+   - Goulburn Weir: **{g3['Goulburn Weir']:.4f}%** (honest band [{sol['s3_bands']['Goulburn Weir'][0]:.2f}, {sol['s3_bands']['Goulburn Weir'][1]:.2f}])
+   - Prior mitigation strongly depresses subsequent weekly surge indices (`t(A_1 -> L_2) = {d3_0['t_a1_to_l2']:.1f}` at Burrinjuck Reach) while unobserved episode severity drives both weekly surge indices and final escape, causing `L_t`-conditioned regressions (`R^2 = {d3_0['r2_cond_l']:.3f}`) to suffer severe collider attenuation on early-week mitigation (`b_A1 = {d3_0['b_a1_cond_l']:.2f}` vs. week-4 `b_A4 = {d3_0['b_a4_cond_l']:.2f}`).
 
 ## Step-by-Step
 
-### Independent step 1: 3D critical macro-cavity volume fraction by facility (%)
-1. Harmonized `borehole_karst_intercepts_2021_2026.csv` ({fig['n_bh_total']} total rows) by converting imperial ft intervals at Liard Bench and Cassiar Shelf at 0.3048 m per ft, excluding {fig['conformed_wash_dropped']} DRILL_WASH rows per Standard {STANDARD_ID} Section 2, and summing exact unique borehole lengths from `Borehole_Collar_Register` in `microgravity_porosity_surveys.xlsx`.
-2. Checked 3D cavity geometry and bulk porosity: comparing 0 deg vertical against 40 deg inclined borehole intercept distributions gives two-sample KS p-values of at least {sr['iso_ks_min']:.2f} across all five facilities (confirming isotropic 3D spherical cavities rather than flat horizontal seams), and total linear borehole void fraction matches `Porosity_Surveys` microgravity bulk porosity at every site (e.g., Kluane Crossing {fig['step1_diagnostics'][klu]['delesse_total_porosity_pct']:.3f}% vs {fig['step1_diagnostics'][klu]['microgravity_porosity_pct']:.3f}%).
-3. Evaluated standard truncated Delesse summation `sum(ell > 4.0 m) / L_total`: this files Kluane Crossing at {fig['step1_shortcuts']['delesse_truncated_4m'][klu]:.2f}% vs Nahanni Ridge at {fig['step1_shortcuts']['delesse_truncated_4m'][nah]:.2f}%, omitting all off-center glancing chords with length <= 4.0 m that pierce 3D cavities with true diameter exceeding 4.0 m.
-4. Applied the exact nonparametric Cahn-Fullman stereological volume identity V_V(D > D_c) = int_{{D_c}}^inf ell n_L(ell) d_ell + (1/3) D_c^2 n_L(D_c) with D_c = 4.0 m and Silverman Gaussian KDE (1.06 * s * n^(-1/5) / scipy silverman rule) for the linear chord density n_L(4.0), cross-checked against local quadratic density estimation, symmetric 0.20 m histogram density, and 2-component LogNormal and Weibull chord-kernel MLE.
-5. Result: Critical 3D macro-cavity volume fractions V_c are {s1_str}.
+### Data Conformation (Prerequisite)
+1. Read `mmbeic_compliance_order_2027.pdf`, `basin_facility_register.tsv`, `monitoring_logger_config_2026.json`, and `basin_monitoring_station_metadata.xml`; exclude the two non-industrial records (`basin_irrigation_allocations_2026.xlsx` and `river_lock_maintenance_log_2026.txt`) outside Order Section 1 scope.
+2. Align `AEST` (`UTC+10`) and `AEDT` (`UTC+11`) timestamps to UTC across daily catchment and 12-hour shift archives; convert `mg/L` solute readings to `ug/L` (`x 1000`), `lbs` seepage loads to `kg` (`x 0.45359237`), and decimal escape fractions to `%` (`x 100`).
+3. Drop QA-flagged anomalies: {qa['n_ref_drop']} reference and {qa['n_aud_drop']} corridor `SENSOR_DRIFT` rows (leaving {qa['n_ref_valid']} reference and {qa['n_aud_valid']} corridor daily rows), {qa['n_s2_drop']} `MAINT_BYPASS` shifts (leaving {qa['n_s2_valid']} valid shifts), and {qa['n_ep_drop']} `SENSOR_FAULT` episodes (leaving {qa['n_ep_valid']} valid episodes across {qa['n_ep_valid'] * 4} weekly stages).
 
-### Independent step 2: 90-day spring melt-season foundation uplift blowout probability by facility (%)
-1. Harmonized `piezometer_uplift_2021_2026.csv` ({fig['n_pz_total']} total rows) by converting gauge psi records at Liard Bench and Atlin Basin to kPa at 6.894757 kPa per psi, aligning MST/MDT local timestamps to UTC, and excluding {fig['conformed_cal_dropped']} CAL_TEST spikes per Standard {STANDARD_ID} Section 3, alongside exact blowout thresholds in `piezometer_blowout_thresholds.json`.
-2. Verified continuous-time rough diffusion dynamics on the embedded 10-day 5-minute calm bursts in `piezometer_commissioning_bursts.ndjson`: all bursts sit strictly below P_crit (e.g., Kluane Crossing max {fig['step2_diagnostics'][klu]['burst_max_kpa']:.2f} kPa vs P_crit {fig['step2_diagnostics'][klu]['p_crit_kpa']:.2f} kPa) and exhibit linear short-lag variogram log-log slopes of {sr['vario_slope_min']:.2f} to {sr['vario_slope_max']:.2f} across lags of 5, 15, 30, and 60 minutes, confirming Holder-1/2 Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls.
-3. Audited discrete-polling models: fitting stationary AR(1) to uniform 12-hour logs yields white-noise innovations across all five facilities, yet simulating discrete 12-hour AR(1) paths over 90 days (80,000 stationary paths over 180 12-hour ticks, one seed per facility in register order, seeds 99 to 103) assigns Kluane Crossing only {fig['step2_shortcuts']['discrete_12h_ar1_mc'][klu]:.2f}% vs Cassiar Shelf {fig['step2_shortcuts']['discrete_12h_ar1_mc'][cas]:.2f}% (and 24 non-overlapping 90-day block-maxima GEV gives {fig['step2_shortcuts']['gev_block_maxima'][klu]:.2f}% vs {fig['step2_shortcuts']['gev_block_maxima'][cas]:.2f}%), missing inter-tick threshold breaches on fast-diffusivity karst bedrock (Kluane kappa = {fig['step2_diagnostics'][klu]['kappa_per_day']:.3f} per day vs Cassiar {fig['step2_diagnostics'][cas]['kappa_per_day']:.3f} per day).
-4. Fitted exact Gaussian stationary OU parameters (mu, sigma_stat, kappa) per facility and solved the continuous-time Kolmogorov backward first-passage PDE via Crank-Nicolson (500-node grid on [-5.5, z_crit], 180 time steps, absorbing boundary at P_crit, reflecting lower boundary) integrated over the stationary initial distribution across 90 days.
-5. Result: 90-day melt-season uplift blowout probabilities P_u are {s2_str}.
+### Independent step 1: Diffuse ambient excess load (`D_amb_i`, t/yr)
+1. Test candidate predictor subsets across the 12 unimpacted reference catchments (`{qa['n_ref_valid']}` daily rows) for cross-station residual invariance and daily temporal lead-lag direction.
+2. Confirm that including `specific_conductance_us_cm` (`Z1`) and `optical_a254_abs` (`Z2`) wins 5-fold shuffled CV (`random_state=42`, {d1d['cv5_all']:.3f} vs. {d1d['cv5_causal']:.3f}) and Leave-One-Station-Out GroupKFold CV ({d1d['gcv_all']:.3f} vs. {d1d['gcv_causal']:.3f}), yet violates cross-station residual ANOVA (`F = {d1d['f_all']:.1f}, p < 1e-300`; even dropping `Z1` alone leaves `F = {d1d['f_drop_z1']:.1f}`). In pooled daily lead-lag regressions (computing lags within each station, common intercept), forward `Z_k(t) ~ 1 + S*(t) + Y(t) + Y(t-1)` shows massive lagged response to `Y(t-1)` (`t = {d1d['t_y_to_z1']:+.1f}, {d1d['t_y_to_z2']:+.1f}`), whereas reverse `Y(t) ~ 1 + S*(t) + Y(t-1) + Z_1(t-1) + Z_2(t-1)` shows zero lagged effect of `Z_1(t-1)` or `Z_2(t-1)` (`t = {d1d['t_z1_to_y']:+.2f}, {d1d['t_z2_to_y']:+.2f}`).
+3. Retain the natural hydrological subset `S* = {{log(flow_m3s), runoff_mm, water_temp_c, ph_su, baseflow_index}}` (`F = {d1d['f_causal']:.2f}, p = {d1d['p_causal']:.3f}`), fit the natural baseline on all 12 reference catchments, predict natural concentration at each corridor reach's 2026 daily hydrology, average the daily excess `Delta_i = mean(Y_i - Y_hat_nat_i)`, and scale by `Q_ann_i * 0.001`.
+4. **Result:** Burrinjuck Reach **{g1['Burrinjuck Reach']:.4f}**, Wagga Alluvium **{g1['Wagga Alluvium']:.4f}**, Lachlan Bend **{g1['Lachlan Bend']:.4f}**, Ovens Terrace **{g1['Ovens Terrace']:.4f}**, Goulburn Weir **{g1['Goulburn Weir']:.4f} t/yr**.
 
-### Independent step 3: Coherent 120-channel microseismic swarm energy by facility ((mm/s)^2)
-1. Conformed `microseismic_swarm_frames.sqlite` ({fig['n_fr_total']} total frame rows across 28 episodes per facility) by converting um/s velocity vectors at Nahanni Ridge and Atlin Basin at 0.001 mm/s per um/s using `seismic_array_calibration.json` and excluding {fig['conformed_pulse_dropped']} CALIB_PULSE test frames per Standard {STANDARD_ID} Section 4.
-2. Audited standard spectral estimators on per-episode demeaned 120-channel sample covariance matrices S = (1/(n-1)) Y_c^T Y_c with aspect ratio c = p/(n-1): 1-factor sample PCA/PPCA excess variance (lam_1 - sigma_res^2) leaves clean white-noise residuals while inflating high aspect-ratio Atlin Basin (c = {fig['step3_diagnostics'][atl]['aspect_ratio_c']:.3f}) to {fig['step3_shortcuts']['naive_pca_ppca'][atl]:.2f} (mm/s)^2 vs Kluane Crossing {fig['step3_shortcuts']['naive_pca_ppca'][klu]:.2f} (mm/s)^2, whereas 5-fold chronological cross-validated PCA deflates Kluane Crossing to {fig['step3_shortcuts']['cv_5fold_pca'][klu]:.2f} (mm/s)^2 below Liard Bench {fig['step3_shortcuts']['cv_5fold_pca'][lia]:.2f} (mm/s)^2 (and Ledoit-Wolf linear shrinkage excess compresses Kluane to {fig['step3_shortcuts']['ledoit_wolf_linear'][klu]:.2f}). First-half (`[:n//2]`) episode subsampling confirms severe finite-aspect-ratio drift of {sr['pca_drift_min']:.1f}% to {sr['pca_drift_max']:.1f}% under sample PCA.
-3. Applied exact iterative Baik-Ben Arous-Peche (BBP) spiked-covariance spectral inversion per episode using S = (1/(n-1)) Y_c^T Y_c and c = p/(n-1), solving lam_1 / sigma^2 = (1 + ell)(1 + c / ell) jointly with the trace identity p * sigma^2 + sigma^2 * ell = tr(S) while flooring negative quadratic discriminants at zero (`ell = max(0, (lam_1/sigma^2 - 1 - c)/2)`) on the {fig['reference_constants']['atlin_subedge_episodes']} Atlin Basin episodes near the Marchenko-Pastur edge, and averaging coherent variance across all 28 episodes per facility; first-half (`[:n//2]`) episode subsampling drift drops to at most {sr['bbp_drift_max']:.1f}%.
-4. Result: Mean per-episode coherent swarm energies E_coh in (mm/s)^2 are {s3_str}.
+### Independent step 2: Unmitigated operational fugitive load (`F_0_i`, t/yr)
+1. Align the {qa['n_s2_valid']} valid 12-hour shifts in `facility_shift_seepage_2019_2026.csv` to UTC and join 1:1 on `(facility_code, utc_timestamp)` to `basin_silica_geochemistry_2019_2026.xlsx` (`Silica_Assays_2019_2026`, `dissolved_silica_mg_l` as `W`) and `nem_regional_dispatch_2019_2026.tsv` (`scheduled_dispatch_mw` as `Z`).
+2. Diagnose unmeasured regional stagnation confounding: direct regression `Y ~ A + X + W + Z` attains `R^2 = {d2_0['r2_direct_wz']:.3f}` at Burrinjuck Reach with a massive spurious coefficient on `Z` (`t = {d2_0['t_z_spurious_direct']:+.1f}`), while `Z` strongly predicts dissolved silica `W` conditional on `(A, X)` (`t = {d2_0['t_z_on_w_excl_fail']:+.1f}`, `F = {d2_0['first_stage_F_w_on_z']:.0f}`), proving `Z` violates IV exclusion for `A`.
+3. Fit the proximal outcome bridge per facility via two-stage least squares across the 2019-2026 shift archive (Stage 1: `W ~ 1 + A + X + Z`; Stage 2: `Y ~ 1 + A + X + W_hat`), verify residual orthogonality against `Z` (`|t| < 0.05`), and annualize `F_0_i = beta_hat_i * mean(A_i) * 730 / 1000`.
+4. **Result:** Burrinjuck Reach **{g2['Burrinjuck Reach']:.4f}**, Wagga Alluvium **{g2['Wagga Alluvium']:.4f}**, Lachlan Bend **{g2['Lachlan Bend']:.4f}**, Ovens Terrace **{g2['Ovens Terrace']:.4f}**, Goulburn Weir **{g2['Goulburn Weir']:.4f} t/yr**.
 
-### Combine
-Excluded `corridor_freight_tonnage_log_2026.xlsx` and `northern_camps_fuel_deliveries_2026.txt` per Standard {STANDARD_ID} Section 1, then combined unrounded physical diagnostics via R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0). This ranks Kluane Crossing #1 ({fig['combine_risk_index'][klu]:.3f}) cleanly ahead of Atlin Basin ({fig['combine_risk_index'][atl]:.3f}), Cassiar Shelf ({fig['combine_risk_index'][cas]:.3f}), Liard Bench ({fig['combine_risk_index'][lia]:.3f}), and Nahanni Ridge ({fig['combine_risk_index'][nah]:.3f}), clearing #2 Atlin Basin by +{sr['margin_1_2']:.3f} index points. Kluane Crossing remains #1 across alternative stereological estimators, continuous OU first-passage solvers, and random-matrix spectral debiasers.
+### Independent step 3: Continuous surge-mitigation residual escape (`r_res_i`, %)
+1. Join `episodes` and `weekly_stages` (weeks 1 to 4) in `surge_mitigation_episodes_2021_2026.sqlite` across all {qa['n_ep_valid']} valid episodes (`{core.N_EPISODES_S3}` per facility across {core.N_SUBCELLS_S3} retention sub-cells), converting fraction units to percentages.
+2. Confirm dynamic time-varying operational feedback (`A_{{t-1}} -> L_t`, `t = {d3_0['t_a1_to_l2']:.1f}` at Burrinjuck Reach; `L_t -> A_t` strongly positive) and collider attenuation when regressing `Y` directly on `L_1..L_4` (`R^2 = {d3_0['r2_cond_l']:.3f}`, early-week `b_A1 = {d3_0['b_a1_cond_l']:.2f}` vs. unattenuated final-week `b_A4 = {d3_0['b_a4_cond_l']:.2f}`).
+3. Estimate the counterfactual continuous-mitigation expectation `r_res_i = E[Y^(1,1,1,1)]` per facility via backward Bang-Robins iterated conditional expectations (`Q_4 = Y`; for `t = 4, 3, 2, 1`, regress `Q_t` on `C_0, L_1..L_t, A_1..A_t` and set `A_t = 1` to obtain `Q_{{t-1}}`; average `Q_0`), corroborated by quadratic ICE, `C_0`-stabilized sequential IPTW MSM, sequential DR-AIPW, and Robins SNMM g-estimation.
+4. **Result:** Burrinjuck Reach **{g3['Burrinjuck Reach']:.4f}%**, Wagga Alluvium **{g3['Wagga Alluvium']:.4f}%**, Lachlan Bend **{g3['Lachlan Bend']:.4f}%**, Ovens Terrace **{g3['Ovens Terrace']:.4f}%**, Goulburn Weir **{g3['Goulburn Weir']:.4f}%**.
+
+### Combine (Ungraded Arithmetic into Statutory Curtailment Schedule)
+Evaluate `L_net_i(c_i) = (r_res_i / 100) * (D_amb_i + (1 - c_i / 100) * F_0_i) <= L_cap_i` from unrounded step outputs:
+- Burrinjuck Reach (`L_cap = {sol['l_cap']['Burrinjuck Reach']:.2f}`): `c_req = {sol['c_golden']['Burrinjuck Reach']:.2f}%` -> **30% Cap** (`L_net(30%) = {sol['l_net_cap']['Burrinjuck Reach']:.2f} t/yr`, headroom `+{sol['headroom']['Burrinjuck Reach']:.2f}`).
+- Wagga Alluvium (`L_cap = {sol['l_cap']['Wagga Alluvium']:.2f}`): `c_req = {sol['c_golden']['Wagga Alluvium']:.2f}%` -> **20% Cap** (`L_net(20%) = {sol['l_net_cap']['Wagga Alluvium']:.2f} t/yr`, headroom `+{sol['headroom']['Wagga Alluvium']:.2f}`).
+- Lachlan Bend (`L_cap = {sol['l_cap']['Lachlan Bend']:.2f}`): `c_req = {sol['c_golden']['Lachlan Bend']:.2f}%` -> **40% Cap** (`L_net(40%) = {sol['l_net_cap']['Lachlan Bend']:.2f} t/yr`, headroom `+{sol['headroom']['Lachlan Bend']:.2f}`).
+- Ovens Terrace (`L_cap = {sol['l_cap']['Ovens Terrace']:.2f}`): `c_req = {sol['c_golden']['Ovens Terrace']:.2f}%` -> **20% Cap** (`L_net(20%) = {sol['l_net_cap']['Ovens Terrace']:.2f} t/yr`, headroom `+{sol['headroom']['Ovens Terrace']:.2f}`).
+- Goulburn Weir (`L_cap = {sol['l_cap']['Goulburn Weir']:.2f}`): `c_req = {sol['c_golden']['Goulburn Weir']:.2f}%` -> **30% Cap** (`L_net(30%) = {sol['l_net_cap']['Goulburn Weir']:.2f} t/yr`, headroom `+{sol['headroom']['Goulburn Weir']:.2f}`).
 
 ## Alternative Answers / Paths
 
-Valid routes:
-1. Replacing Silverman KDE in Cahn-Fullman inversion with Scott KDE, 0.8x/1.25x scaled bandwidths, local quadratic density estimation, symmetric 0.20 m histogram density, or 2-component parametric LogNormal and Weibull chord-kernel MLE shifts Kluane Crossing V_c across {sr['s1_klu_alt_min']:.2f}% to {sr['s1_klu_alt_max']:.2f}% (all inside band) and preserves Kluane Crossing as #1.
-2. Estimating stationary OU parameters via OLS, Yule-Walker, or joint 6-year plus 5-minute burst Gaussian MLE and solving continuous-time survival via refined 850-node Crank-Nicolson PDE, matrix-exponential generator (`expm`), or fine-grid Brownian-bridge Monte Carlo (40,000 paths, 1-hour steps, one seed per facility in register order, seeds 17 to 21) gives Kluane Crossing P_u of {sr['s2_klu_alt_min']:.2f}% to {sr['s2_klu_alt_max']:.2f}% (all inside band) and keeps Kluane Crossing #1.
-3. Replacing iterative BBP inversion with Benaych-Georges-Nadakuditi empirical Stieltjes inversion, pooled unbiased Frobenius second-moment U-statistics (averaging per-episode theta^2 across all 28 episodes before taking the square root, Atlin {sr['s3_atl_frob_pool']:.2f}), pooled 4-fold all-pairs cross-covariance U-statistics (Atlin {sr['s3_atl_cross_pool']:.2f}), 10%-trimmed BBP, or per-episode hard-thresholded BBP and per-episode Frobenius U-statistics (Atlin {sr['s3_atl_hard_bbp']:.2f} to {sr['s3_atl_frob_ep']:.2f}) spans Atlin Basin {sr['s3_atl_alt_min']:.2f} to {sr['s3_atl_alt_max']:.2f} and Kluane Crossing {sr['s3_klu_alt_min']:.2f} to {sr['s3_klu_alt_max']:.2f} (mm/s)^2 (all inside band) and leaves Kluane Crossing #1.
+### Valid alternative routes
+Every defensible causal route across all three analytical stages lands on the identical five-facility curtailment schedule (`30% / 20% / 40% / 20% / 30%`):
+1. *Step 1 Regularized / Nonparametric Hydrological Estimators on `S*`:* Ridge (`alpha=25.0`, Burrinjuck {v1['ridge'][b_fac]:.4f} t/yr), Huber robust regression (`max_iter=300`, {v1['huber'][b_fac]:.4f}), Cubic-Spline GAM (`SplineTransformer(n_knots=5, degree=3, include_bias=False)` with `Ridge(alpha=10.0)`, {v1['gam_spline'][b_fac]:.4f}), Causal HistGBT (`max_iter=120, max_depth=4, learning_rate=0.06, random_state=42`, {v1['hgb_causal'][b_fac]:.4f}), and 2024-2026 recent-window OLS (`utc_year >= 2024`, `n = 13,152`, {v1['recent_3yr'][b_fac]:.4f}) stay within `{rc['step1_max_variant_bound_t_yr']:.2f} t/yr` of pooled OLS across all five facilities.
+2. *Step 2 Alternative Proximal Causal Estimators:* Two-step over-identified Proximal GMM using centered `(Z, (Z - mean(Z))^2, (Z - mean(Z)) * (wind - mean(wind)))` (Burrinjuck {v2['pgmm'][b_fac]:.4f} t/yr), Dual Treatment-Bridge weighting (`X`-residualized `q = a_perp + theta * z_perp` orthogonal to `w_perp`, `beta = (q^T y_perp) / (q^T a_perp)`, {v2['tipw'][b_fac]:.4f}), deterministic chronological 2-fold (first-half / second-half) cross-fitted Doubly-Robust Proximal AIPW (using full-sample `X`-residualized `(a_perp, z_perp, w_perp)`, training Proximal 2SLS `b_h` and treatment-bridge `theta` on one half and averaging fold scores `b_h[1] + (q_te^T (y_te - D_te b_h)) / (q_te^T a_perp_te)`, {v2['draipw'][b_fac]:.4f}), and Cubic-Spline-X Proximal 2SLS (`SplineTransformer(n_knots=4, degree=3, include_bias=False)` on weather covariates `X`, {v2['pspline'][b_fac]:.4f}) agree with Proximal 2SLS within `{rc['step2_max_variant_bound_t_yr']:.2f} t/yr` (`< {rc['step2_rel_agreement_pct']:.1f}%`) across all five facilities.
+3. *Step 3 Alternative Robins G-Methods:* Quadratic Bang-Robins ICE adding squared surge terms `(L_k - 40)^2` at each stage (Burrinjuck {v3['ice_quad'][b_fac]:.4f}%), `C_0`-stabilized sequential IPTW cumulative-exposure Marginal Structural Model (weighted OLS `Y ~ 1 + C_0 + sum(A_t)` evaluated at `mean(C_0)` and `sum(A_t) = 4`, using `LogisticRegression(max_iter=500)` propensities clipped to `[0.01, 0.99]`, {v3['iptw_msm'][b_fac]:.4f}%), non-Hajek Doubly-Robust sequential Bang-Robins AIPW (mean of `Q_set_0 + sum_{{t=1..4}} [1(A_{{1..t}}=1) / max(prod_{{k=1..t}} p_hat_k, 0.01)] * (Q_next - Q_obs_t)`, {v3['dr_aipw'][b_fac]:.4f}%), and Robins Structural Nested Mean Model (SNMM) G-Estimation (backward blip removal `psi_t = (a_cent_t^T y_res_t) / (a_cent_t^T A_t)`, {v3['snmm_g'][b_fac]:.4f}%) all converge within `{rc['step3_max_variant_bound_pp']:.2f} pp` of Linear ICE across all five facilities. (Unstabilized single-cell IPW restricted solely to observed `A=(1,1,1,1)` episodes is not used because it discards roughly 95% of episode records and inflates finite-sample variance fivefold.)
 
-Tempting wrong approaches:
-1. Standard single-domain workflows (truncated Delesse borehole sum `sum(ell > 4.0)/L`, discrete 12-hour AR(1) Monte Carlo or block-maxima GEV, and 1-factor sample PCA/PPCA) file Kluane Crossing at {fig['step1_shortcuts']['delesse_truncated_4m'][klu]:.2f}%, {fig['step2_shortcuts']['discrete_12h_ar1_mc'][klu]:.2f}%, and {fig['step3_shortcuts']['naive_pca_ppca'][klu]:.2f} (mm/s)^2 while inflating Atlin Basin to {fig['step3_shortcuts']['naive_pca_ppca'][atl]:.2f} (mm/s)^2, assigning the stabilization rig to Atlin Basin ({fig['combine_routes']['reflex']['risk'][atl]:.3f} vs Kluane {fig['combine_routes']['reflex']['risk'][klu]:.3f}); ruled out because truncated chords omit off-center glancing hits on isotropic 3D spheres, discrete 12-hour polling misses Holder-1/2 inter-tick diffusion crossings verified on 5-minute bursts, and sample PCA exhibits {sr['pca_drift_min']:.1f}% to {sr['pca_drift_max']:.1f}% half-episode subsampling drift.
-2. Disciplined out-of-sample cross-validation and shrinkage workflows (truncated Delesse borehole sum, discrete 12-hour AR(1) Monte Carlo, and 5-fold CV-PCA or linear Ledoit-Wolf shrinkage) depress Kluane Crossing coherent swarm energy to {fig['step3_shortcuts']['cv_5fold_pca'][klu]:.2f} or {fig['step3_shortcuts']['ledoit_wolf_linear'][klu]:.2f} (mm/s)^2 due to BBP eigenvector de-alignment and linear spike compression, assigning the rig to Cassiar Shelf ({fig['combine_routes']['cv_pca_route']['risk'][cas]:.3f} or {fig['combine_routes']['ledoit_wolf_route']['risk'][cas]:.3f}); ruled out by continuous inter-tick diffusion and random-matrix subsampling invariance.
+### Tempting wrong approaches
+1. *CV-Winning Standard Regression / Frontier ML (`OLS_all + OLS_WZ + Reg_cond_L` or `HistGBT` on all cleaned columns):* Files `D_amb` from `{w1_min:.2f}` to `{w1_max:.2f} t/yr`, `F_0` from `{w2_min:.2f}` to `{w2_max:.2f} t/yr`, and `r_res` from `{w3_min:.2f}%` to `{w3_max:.2f}%`, yielding uncurtailed net loads from `{l_w_min:.2f}` to `{l_w_max:.2f} t/yr` (falsely below every facility license ceiling) and assigning **0% Cap to all five facilities**. Ruled out by Compliance Order MMB-2027-11 Sections 2-4 ("excess dissolved solute concentration attributable to corridor activity above the natural catchment background expected under that reach's observed 2026 catchment hydrology", "causal marginal perimeter seepage load generated per additional tonne of facility throughput across the 2019-2026 archive, isolated from concurrent regional meteorological and ambient environmental conditions", "expected post-episode breakthrough escape percentage ... under a statutory operating policy enforcing continuous surge mitigation across weeks 1, 2, 3, and 4") and by empirical checks that only the causal models pass: cross-station reference ANOVA (`F = {d1d['f_all']:.1f}` vs. `{d1d['f_causal']:.2f}`), temporal lag direction (`Y -> Z`), dispatch-residual orthogonality (conditional `|t| > {rc['direct_cond_z_min_t']}` and residual-projection `|t| > {rc['direct_orthogonality_min_t']}` vs. `< 0.05`), and dynamic feedback collider attenuation.
+2. *Naive Causal One-Step Fixes (`drop_Z1_only`, `Naive_2SLS`, `Base_IPW`):* Dropping only conductivity still leaves optical absorbance violating station invariance (`F = {d1d['f_drop_z1']:.1f}`, Burrinjuck `D_amb = {w1['drop_z1_only']['Burrinjuck Reach']:.2f} t/yr`); naive 2SLS using `Z` for `A` explodes `F_0` from `{nv_min:.1f}` to `{nv_max:.1f} t/yr` (`Full Suspension` everywhere); baseline-only Hajek IPW (`LogisticRegression(max_iter=500)` estimating `p_b = clip(P_hat(A_1=...=A_4=1 | C_0, L_1), 0.02, 0.98)` with weights `1(A=(1,1,1,1)) / p_b`) leaves `r_res` from `{bipw_min:.2f}%` to `{bipw_max:.2f}%`. Ruled out by Compliance Order MMB-2027-11 Sections 2-4 and empirical diagnostic tests: optical absorbance fails cross-station invariance (`F = {d1d['f_drop_z1']:.1f}`), dispatch `Z` fails IV exclusion (`t(Z -> W | A, X) = {d2_0['t_z_on_w_excl_fail']:+.1f}`), and baseline-only IPW ignores intermediate surge feedback (`t(A_1 -> L_2) = {d3_0['t_a1_to_l2']:.1f}`).
 """
-    (TASK_DIR / "submission.md").write_text(sub_text.strip() + "\n", encoding="utf-8")
-
-
-# =============================================================================
-# 5. APPLY DISTINCT STAMPS & CUT DETERMINISTIC ZIPS
-# =============================================================================
-def stamp_and_zip():
-    pack_times = {
-        "corridor_facility_register.tsv":            dt.datetime(2027, 1, 2, 8, 14, 22, tzinfo=dt.timezone.utc),
-        "corridor_freight_tonnage_log_2026.xlsx":    dt.datetime(2027, 1, 4, 15, 18, 45, tzinfo=dt.timezone.utc),
-        "northern_camps_fuel_deliveries_2026.txt":   dt.datetime(2027, 1, 4, 17, 42, 10, tzinfo=dt.timezone.utc),
-        "microgravity_porosity_surveys.xlsx":        dt.datetime(2027, 1, 5, 14, 44, 22, tzinfo=dt.timezone.utc),
-        "borehole_karst_intercepts_2021_2026.csv":   dt.datetime(2027, 1, 6, 11, 30, 18, tzinfo=dt.timezone.utc),
-        "piezometer_blowout_thresholds.json":        dt.datetime(2027, 1, 7, 9, 5, 44, tzinfo=dt.timezone.utc),
-        "piezometer_uplift_2021_2026.csv":           dt.datetime(2027, 1, 8, 16, 22, 30, tzinfo=dt.timezone.utc),
-        "piezometer_commissioning_bursts.ndjson":    dt.datetime(2027, 1, 9, 13, 10, 52, tzinfo=dt.timezone.utc),
-        "seismic_array_calibration.json":            dt.datetime(2027, 1, 10, 10, 48, 14, tzinfo=dt.timezone.utc),
-        "microseismic_swarm_frames.sqlite":          dt.datetime(2027, 1, 11, 15, 25, 36, tzinfo=dt.timezone.utc),
-        "ncgisd_karst_corridor_standard_2027.pdf":   dt.datetime(2027, 1, 12, 10, 24, 15, tzinfo=dt.timezone.utc),
-    }
-    postprocess.own_mtimes(str(TARGET_DIR), pack_times)
-    postprocess.zip_folder(str(TARGET_DIR), str(TASK_DIR / "target.zip"))
-
-    golden_times = {
-        "corridor_rig_assignment_2027.csv":   dt.datetime(2027, 1, 19, 11, 12, 20, tzinfo=dt.timezone.utc),
-        "corridor_geohazard_audit_2027.xlsx": dt.datetime(2027, 1, 19, 14, 38, 10, tzinfo=dt.timezone.utc),
-    }
-    postprocess.own_mtimes(str(GOLDEN_DIR), golden_times)
-    postprocess.zip_folder(str(GOLDEN_DIR), str(TASK_DIR / "karst_corridor_rig_golden.zip"))
+    (TASK_DIR / "submission.md").write_text(sub_md.strip() + "\n", encoding="utf-8")
 
 
 def main():
     global TASK_DIR, TARGET_DIR, GOLDEN_DIR, GEN_OUT_DIR
-    ap = argparse.ArgumentParser(description="Build task2 Arch 5 pack, goldens, figures, effort, and ZIPs.")
-    ap.add_argument("--out", type=str, default=None, help="Optional scratch output root for deterministic rebuild tests.")
+    ap = argparse.ArgumentParser(description="Build task2 Arch 6 pack, goldens, figures, effort, and ZIPs.")
+    ap.add_argument("--out", type=str, default=None, help="Optional scratch output root for byte-identical rebuild verification.")
     args = ap.parse_args()
+
+    write_task_files = True
     if args.out:
-        TASK_DIR = Path(args.out).resolve()
-        TARGET_DIR = TASK_DIR / "target"
-        GOLDEN_DIR = TASK_DIR / "golden"
-        GEN_OUT_DIR = TASK_DIR / "generator"
-        TASK_DIR.mkdir(parents=True, exist_ok=True)
-        GEN_OUT_DIR.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(SEED)
-    print(f"[1/5] Generating 11 physical-environmental input files in {TARGET_DIR} ...")
-    counts = generate_pack(rng)
-    print(f"      Generated borehole rows={counts['n_bh_rows']}, piezometer rows={counts['n_pz_rows']}, swarm frame rows={counts['n_fr_rows']}")
-    print(f"[2/5] Running full golden + 19-variant + rival inversions directly off {TARGET_DIR} ...")
-    res = solve_from_target()
-    print("[3/5] Writing figures.json, effort.json, metadata.json ...")
-    fig = write_json_artifacts(res)
-    print("[4/5] Writing golden CSV, XLSX, and submission.md ...")
-    build_goldens_and_submission(res, fig)
-    print("[5/5] Stamping per-file mtimes and cutting deterministic ZIP archives ...")
-    stamp_and_zip()
-    print(f"BUILD COMPLETE: Winner = {res['winner']} | R_i = {fig['combine_risk_index']}")
+        out_root = Path(args.out).resolve()
+        TASK_DIR = out_root
+        TARGET_DIR = out_root / "target"
+        GOLDEN_DIR = out_root / "golden"
+        GEN_OUT_DIR = out_root / "generator"
+        write_task_files = False
+
+    gen_info = generate_pack(core.SEED)
+    sol = solve_from_disk(TARGET_DIR)
+    schedule_summary = build_goldens(sol)
+    write_outputs(sol, schedule_summary, write_task_files=write_task_files)
+
+    print("BUILD COMPLETE (task2 Arch 6):")
+    print(f"  Schedule: {schedule_summary}")
+    print(f"  QA dropped: drift={gen_info['drift_ref_count']}+{gen_info['drift_aud_count']}, bypass={gen_info['bypass_count']}, fault={gen_info['fault_ep_count']}")
+    for f in core.FACILITIES:
+        print(f"  {f:18s}: D_amb={sol['r1']['golden'][f]:.4f} | F_0={sol['r2']['golden'][f]:.4f} | "
+              f"r_res={sol['r3']['golden'][f]:.4f}% | c_req={sol['c_golden'][f]:.2f}% -> {sol['notches_golden'][f]}")
 
 
 if __name__ == "__main__":

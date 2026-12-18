@@ -1,184 +1,195 @@
-# Holistic Audit v6 Report (Determinism Mode, Pass 2 Verification): task2
+# Determinism Check Report (Stage 4 Pass 2): task2
 
-Verdict: DETERMINISTIC
-Disposition: APPROVE
+Verdict: NOT_DETERMINISTIC
+Disposition: SEND_BACK
 
-## Audit Summary Lines
-- **manifest_md5**:
-  - `prompt.txt`: `f6cc8cf247ce96d2db27b760c74affce`
-  - `target.zip`: `0cbbed0b6c1a72d74065715330a37fbd`
-  - `submission.md`: `dbf5fae22453139290c20a41e2f71150`
-- **workspace**: `/tmp/holistic-task2-determinism-fey8j26t` (11 input files; `prompt_rewritten: false`; client text: `guidelines/client/quality-checks/holistic-audit-v6-2026-12-07.md`)
-- **correctness**: `correct`
-- **figures_checked**: `20` core figures (`15` deciding single-step figures across `V_c`, `P_u`, `E_coh` for all 5 facilities + `5` Combine `R_i` priority indices and margin `+0.339`), plus `38` diagnostic, valid-route, and wrong-approach claims independently computed from `inputs/`
-- **mismatches**: `0` (all `15` deciding single-step figures and all `5` Combine `R_i` indices match to the exact reported decimal place; non-graded wrong-approach 80k-path discrete AR(1) Monte Carlo varies by `< 0.4` MC SE across standard RNG draw layouts: Kluane `6.36%` to `6.43%` vs stated `6.40%`, Cassiar `33.37%` vs `33.38%`, Wrong #1 Atlin `0.994` vs `0.997`, confirmed by exact analytical 180-tick AR(1) quadrature `6.48%` / `33.40%` / `0.984`)
-- **decision_reproduces**: `yes` (Assign lone 2027 emergency deep-grout stabilization rig to **Kluane Crossing (#1)**; keep Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance)
-- **determinism**: `pinned`
-- **unpinned_forks**: `none` (`0` unpinned forks; `0 / 1,584` call flips across synchronized valid-method triples; `0 / 1,331` flips across the 11x11x11 core-variant cube)
-- **giveaways**: `none` (all 11 files, Excel XML/sheets/formulas/comments, PDF text/metadata, and SQLite schema swept; zero hidden sheets, zero formulas, zero comments, zero premature answers)
-- **improve (non-blocking notes)**:
-  1. **Part B Step 7 margin-vs-spread note**: Every defensible variant and synchronized triple stays strictly on the author's side (`0 / 1,584` flips; worst-case synchronized margin `+0.175`, or `+0.157` when including overlapping-tick Joint MLE, vs nominal `+0.339`). By step, single-step nominal-margin-to-spread ratios are `4.44x` (Step 1) and `3.71x` (Step 2), whereas Step 3's single-step spread across valid debiasers is `0.201` (Atlin Basin `E_coh` spanning `3.04` under hard-thresholded BBP to `3.68` under pooled 4-fold U-statistics due to Atlin's `n = 64`, `c = 1.905` sample size), making the nominal gap `1.68x` the Step 3 spread (below the `2.0x` note threshold). Because zero valid variants cross or approach zero margin, this is a non-blocking note only.
-  2. **Step 1 log-space KDE note**: Applying Silverman's normal-reference rule directly to `log(ell)` on Kluane Crossing yields an oversmoothed effective bandwidth of `0.712 m` at `D_c = 4.0 m` (2.1x linear Silverman `0.332 m` and 7.1x LOO-CV `0.100 m`) due to the bimodal cavity diameter distribution, depressing Kluane `V_c` to `4.72%` (`0.03 pp` below the `4.75%` band edge) without flipping the call (`min_margin = +0.108` across all synchronized triples). At matched log-space resolution (`0.3x` to `0.7x` Silverman, effective width `0.21` to `0.50 m`), log-KDE gives `4.87%` to `4.96%`, squarely inside band.
+## Audit Summary Lines (Holistic Audit v6, Determinism Mode)
 
----
-
-## Step 0: Pre-flight
-1. **Answer present**: PASS. Final Recommendation, Supplementary Questions (all 15 deciding figures with bands and both deliverable specs), Step-by-Step (`Independent step 1`, `Independent step 2`, `Independent step 3`, `Combine`), and Alternatives (3 valid-route families and 2 tempting wrong approaches) are all populated with concrete computed values.
-2. **Inputs belong to this task**: PASS. All five facilities (`Kluane Crossing / NCG-YK-01`, `Liard Bench / NCG-BC-02`, `Nahanni Ridge / NCG-NT-03`, `Cassiar Shelf / NCG-BC-04`, `Atlin Basin / NCG-BC-05`), Standard `NCG-2027-08`, the 2021-2026 archive dates, and all 11 filenames match across `prompt.txt`, `inputs/`, and the written answer.
-
----
-
-## Part A: Solution Correctness (Independent Derivation vs Author)
-
-All figures below were independently derived in Python (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -I`) directly from `/tmp/holistic-task2-determinism-fey8j26t/inputs/` before comparison.
-
-### 1. Deciding Single-Step Figures & Combine Priority Index (20 Core Figures)
-
-| Metric | Facility | Independent Derivation | Author Value | Author Band | Status |
-|---|---|---:|---:|---:|---|
-| Step 1 `V_c` (%) | Kluane Crossing | 4.9493% (4.95%) | 4.95% | 4.75% to 5.24% | Exact match |
-| Step 1 `V_c` (%) | Nahanni Ridge | 4.9063% (4.91%) | 4.91% | 4.71% to 5.18% | Exact match |
-| Step 1 `V_c` (%) | Atlin Basin | 4.3323% (4.33%) | 4.33% | 4.14% to 4.51% | Exact match |
-| Step 1 `V_c` (%) | Liard Bench | 4.3093% (4.31%) | 4.31% | 4.14% to 4.48% | Exact match |
-| Step 1 `V_c` (%) | Cassiar Shelf | 4.2877% (4.29%) | 4.29% | 4.07% to 4.46% | Exact match |
-| Step 2 `P_u` (%) | Kluane Crossing | 60.9707% (60.97%) | 60.97% | 58.53% to 63.41% | Exact match |
-| Step 2 `P_u` (%) | Atlin Basin | 48.7060% (48.71%) | 48.71% | 46.76% to 51.19% | Exact match |
-| Step 2 `P_u` (%) | Cassiar Shelf | 47.0778% (47.08%) | 47.08% | 45.19% to 48.96% | Exact match |
-| Step 2 `P_u` (%) | Liard Bench | 43.8794% (43.88%) | 43.88% | 42.12% to 45.63% | Exact match |
-| Step 2 `P_u` (%) | Nahanni Ridge | 37.5867% (37.59%) | 37.59% | 36.08% to 39.09% | Exact match |
-| Step 3 `E_coh` ((mm/s)^2) | Atlin Basin | 3.3715 (3.37) | 3.37 | 3.00 to 3.76 | Exact match |
-| Step 3 `E_coh` ((mm/s)^2) | Liard Bench | 3.1953 (3.20) | 3.20 | 3.07 to 3.32 | Exact match |
-| Step 3 `E_coh` ((mm/s)^2) | Nahanni Ridge | 3.0887 (3.09) | 3.09 | 2.97 to 3.21 | Exact match |
-| Step 3 `E_coh` ((mm/s)^2) | Kluane Crossing | 3.0315 (3.03) | 3.03 | 2.91 to 3.15 | Exact match |
-| Step 3 `E_coh` ((mm/s)^2) | Cassiar Shelf | 3.0168 (3.02) | 3.02 | 2.90 to 3.14 | Exact match |
-| Combine `R_i` (unrounded) | Kluane Crossing (#1) | 1.5247 (1.525) | 1.525 | ungraded | Exact match |
-| Combine `R_i` (unrounded) | Atlin Basin (#2) | 1.1857 (1.186) | 1.186 | ungraded | Exact match |
-| Combine `R_i` (unrounded) | Cassiar Shelf (#3) | 1.0149 (1.015) | 1.015 | ungraded | Exact match |
-| Combine `R_i` (unrounded) | Liard Bench (#4) | 1.0070 (1.007) | 1.007 | ungraded | Exact match |
-| Combine `R_i` (unrounded) | Nahanni Ridge (#5) | 0.9493 (0.949) | 0.949 | ungraded | Exact match |
-
-Governing margin `R_Kluane - R_Atlin`: `+0.3390` (author `+0.339`), exact match. Rounded 2-decimal inputs give `1.5241` vs `1.1844` (margin `+0.3397`), identical ranking.
-
-### 2. Diagnostic Claims, Counts, and Tempting Wrong Approaches Verification
-
-- **Step 1 diagnostics**:
-  - `borehole_karst_intercepts_2021_2026.csv`: `14,578` total rows (`14,333` `VALID`, `245` `DRILL_WASH`, zero nulls, zero duplicates, zero negative/zero lengths, zero exact `ell == 4.0` boundary rows). `Borehole_Collar_Register` has `2,819` unique boreholes (`13` with 0 intercepts; total drilled lengths: Kluane `132,000 m`, Liard `122,000 m`, Nahanni `126,000 m`, Cassiar `118,000 m`, Atlin `122,000 m`).
-  - Isotropy check (0 deg vs 40 deg two-sample KS): Kluane `p = 0.6261`, Liard `p = 0.7012`, Nahanni `p = 0.6926`, Cassiar `p = 0.3084` (`0.31`), Atlin `p = 0.4964`. Reproduces "at least 0.31 across all five facilities".
-  - Bulk porosity reconciliation (valid borehole void fraction vs 6-year mean `Porosity_Surveys`): Kluane `6.5003%` (`6.500%`) vs `6.5140%` (`6.514%`); Liard `5.3886%` vs `5.3468%`; Nahanni `5.8295%` vs `5.8633%`; Cassiar `5.5893%` vs `5.6367%`; Atlin `5.4991%` vs `5.4898%`. Reproduces Kluane `6.500% vs 6.514%` verbatim.
-  - Truncated Delesse `sum(ell > 4.0) / L`: Kluane `2.6509%` (`2.65%`), Liard `3.4915%`, Nahanni `4.2002%` (`4.20%`), Cassiar `3.5022%`, Atlin `3.6243%`. Reproduces `2.65% vs 4.20%` verbatim.
-- **Step 2 diagnostics**:
-  - `piezometer_uplift_2021_2026.csv`: `22,215` total rows (`21,900` `VALID` = `4,380` per facility on an exact uniform 12.0-hour UTC grid `2021-01-01 00:00Z` to `2026-12-30 12:00Z` after aligning `MST` = UTC-7 and `MDT` = UTC-6; `315` `CAL_TEST` spikes).
-  - Stationarity & Gaussianity: AR(1) residuals pass Ljung-Box(5) (`p = 0.083` to `0.843`), residual skewness `[-0.065, +0.065]`, excess kurtosis `[-0.105, +0.100]`. Cochrane-Orcutt/GLS AR(1)-adjusted seasonality tests confirm zero seasonality across all 5 facilities (annual harmonic F-test `p = 0.059` to `0.876`; Mar-May spring indicator `p = 0.253` to `0.690`).
-  - Embedded 10-day 5-minute commissioning bursts (`piezometer_commissioning_bursts.ndjson`, 50 daily lines): exact zero-difference alignment with 12-hour archive at burst starts (`0.0000` kPa); all bursts strictly below `P_crit` (Kluane max `470.49 kPa` vs `P_crit = 514.08 kPa`, exact match). Short-lag variogram log-log slopes across 5, 15, 30, 60 min: Kluane `0.9635` (`0.96`), Cassiar `0.9705`, Nahanni `0.9809`, Atlin `1.0045`, Liard `1.0067` (`1.01`), reproducing `0.96 to 1.01` verbatim and confirming Holder-1/2 Brownian diffusion roughness.
-  - Exact stationary Gaussian OU MLE parameters: Kluane (`mu = 419.602`, `s = 28.025`, `kappa = 2.5531/day`, `z_c = 3.3712`), Liard (`394.924`, `24.337`, `1.3902`, `3.3314`), Nahanni (`437.340`, `29.377`, `0.8574`, `3.2358`), Cassiar (`462.819`, `27.962`, `0.1342/day`, `2.3561`), Atlin (`410.615`, `27.181`, `0.4209`, `2.8382`). Reproduces `2.553 vs 0.134 per day` verbatim.
-  - Discrete 12h AR(1) MC (`80,000` paths, `180` ticks, seeds `99..103`): Kluane `6.36%` to `6.43%` (stated `6.40%`, exact discrete quadrature `6.48%`), Cassiar `33.37%` (stated `33.38%`, exact discrete `33.40%`), Atlin `22.20%` (exact discrete `21.98%`). 24 non-overlapping 90-day block-maxima GEV: Kluane `1.5109%` (`1.51%`), Cassiar `31.2446%` (`31.24%`), Atlin `22.9458%`. Reproduces `1.51% vs 31.24%` verbatim.
-- **Step 3 diagnostics**:
-  - `microseismic_swarm_frames.sqlite`: `140` episodes (`28` per facility), `37,002` total frame rows (`36,792` `VALID`, `210` `CALIB_PULSE` = 42 per facility). Exact constant valid frame counts per episode within each facility: Atlin `n = 64` (`c = 120/63 = 1.9048` -> `1.905`), Kluane `n = 140` (`c = 0.8633`), Cassiar `n = 210` (`c = 0.5742`), Nahanni `n = 360` (`c = 0.3343`), Liard `n = 540` (`c = 0.2226`).
-  - Data structure verification: strictly rank-1 (`max(lam_2 / MP_edge) <= 1.014` across all 140 episodes; 0 episodes exceed `1.05 * MP_edge`), homoscedastic isotropic channel noise (residual channel-variance CV matches theoretical `sqrt(2/(n-1))`: Liard `0.0619` vs `0.0609`, Atlin `0.1773` vs `0.1782`), zero temporal lag-1 autocorrelation (`[-0.016, -0.001]`), zero spatial-distance correlation (`[-0.015, +0.022]`), and independent per-episode source vectors (`mean |v1_i . v1_j| = 0.070` to `0.075` vs random-unit-vector expectation `sqrt(2/(120*pi)) = 0.0728`; pooling raw frames across 28 episodes flattens all eigenvalues into white bulk `1.20` to `2.34`).
-  - Near-MP-edge check: Atlin Basin has exactly `5 / 28` episodes with negative BBP quadratic discriminant (`SW-C-05-01`, `-09`, `-22`, `-24`, `-28`); all other four facilities have `0 / 28`. Reproduces "on the 5 Atlin Basin episodes near the Marchenko-Pastur edge" verbatim.
-  - Standard/biased spectral benchmarks: 1-factor sample PCA/PPCA excess variance gives Atlin `7.4105` (`7.41`) vs Kluane `4.2732` (`4.27`), Cassiar `3.8424`, Nahanni `3.5094`, Liard `3.4619`; 5-fold chronological CV-PCA gives Kluane `1.9134` (`1.91`) vs Liard `2.8996` (`2.90`), Cassiar `2.1901`, Nahanni `2.6114`, Atlin `0.8903`; Ledoit-Wolf shrinkage excess gives Kluane `0.3662` (`0.37`), Cassiar `0.4392`. First-half (`[:n//2]`) episode subsampling drift: sample PCA `6.76%` (`6.8%`, Liard) to `55.58%` (`55.6%`, Atlin); iterative BBP `1.08%` to `9.57%` (`9.6%`, Atlin). Every figure reproduces verbatim.
-- **Tempting Wrong Approaches (Combine)**:
-  - Wrong #1 (`Truncated Delesse + 12h AR(1) MC + Sample PCA`): Atlin Basin `#1` at `0.994` (stated `0.997`, `< 0.3%` MC noise on 80k AR(1) paths; exact discrete AR(1) gives `0.984`) vs Kluane Crossing `#5` at `0.121` (exact match). With GEV instead of AR(1) MC: Atlin `1.027` vs Kluane `0.029`.
-  - Wrong #2a (`Truncated Delesse + 12h AR(1) MC + 5-fold CV-PCA`): Cassiar Shelf `#1` at `0.4266` (`0.427`, exact match) vs Kluane `0.054`.
-  - Wrong #2b (`Truncated Delesse + 12h AR(1) MC + Ledoit-Wolf`): Cassiar Shelf `#1` at `0.0855` (`0.086`, exact match) vs Kluane `0.010`.
-
-### 3. Internal Consistency, Rule 6 (Self-Reproducibility), and Rule 8 (Zero Template Closeout)
-- **Internal consistency**: All 15 figures and bands match verbatim across Final Recommendation, Supplementary Questions, Step-by-Step, Combine, and Alternatives. Final Recommendation states the call and single-step figures only (no Combine `R_i` figure in Final Recommendation).
-- **Rule 6 (Blocks rebuild on their own)**: PASS. Every step states exact files, unit conversion constants, QA exclusions, grid/discretization parameters (`500` nodes on `[-5.5, z_crit]`, `180` time steps, `S = (1/(n-1)) Y_c^T Y_c`, `c = p/(n-1)`, near-edge discriminant floor formula, exact Silverman KDE rule), and RNG seeds (`17..21`, `99..103`). Rebuilding from the Step-by-Step text alone reproduces all 20 headline figures without any guesswork.
-- **Rule 8 (Zero template closeout)**: PASS. Automated regex scan and full read of all answer blocks found `0` hits for `F1/F2/F3`, closed-archive checklists, drop-one lattices, Cartesian method grids, `0/N flips`, or em dashes. All explanations use plain geotechnical and statistical domain reasoning.
+- **Workspace:** `/tmp/holistic-task2-determinism-iq8sjrx5` (strict isolation; zero forbidden files read)
+- **Manifest MD5s (`manifest.json`):**
+  - `prompt.txt`: `930ceef7d04784aeffa48a4fdfbe15ec`
+  - `target.zip`: `e69975a95936153fdb215a625cd1935f`
+  - `submission.md`: `e43d23e166589633f47aada56e49a18c`
+- **step_0_preflight:** PASS (all written answer blocks present with computed figures; all 12 input files belong to MMBEIC Compliance Order MMB-2027-11).
+- **correctness:** `correct` on all 15 deciding figures (`D_amb_i`, `F_0_i`, `r_res_i`), all 20 Combine outputs, all 15 honest bands (`>= +/-3.00%` at printed 2dp), all conformation counts/joins/units, and all tempting wrong approaches; **1 substantive mismatch** on the author's joint robustness claim in Final Recommendation and Alternatives Box (combinations of the author's own explicitly endorsed valid routes flip Lachlan Bend from `40% Cap` to `50% Cap`), plus minor Rule 6 specification omissions on 4 alternative-route reference values.
+- **figures_checked:** 95+ figures independently derived and verified in Python (`python3 -I`, single-threaded BLAS) against `/tmp/holistic-task2-determinism-iq8sjrx5/inputs/`: 15 primary deciding figures, 20 Combine outputs, 5 primary notch margins, 30 honest band bounds, 16 Step 1-3 diagnostic statistics, 13 valid alternative routes, 6 tempting wrong-approach series, 28+ single-step semantic forks, and 650 joint Cartesian route combinations (`90` strictly within the author's listed routes).
+- **mismatches:**
+  1. **Substantive (joint robustness claim fails):** Final Recommendation and Alternatives Box claim `"Every defensible causal route across all three analytical stages lands on the identical five-facility curtailment schedule (30% / 20% / 40% / 20% / 30%)"`. Combining two of the author's own explicitly listed valid routes (`Causal HistGBT` in Step 1 + `Proximal 2SLS` or `Proximal GMM` in Step 2 + `C_0-stabilized sequential IPTW MSM` in Step 3) yields Lachlan Bend `L_net(40%) = 10.1769 t/yr > L_cap = 10.17 t/yr` (`c_req = 40.075%`), flipping Lachlan Bend to **50% Cap**.
+  2. **Minor Rule 6 / precision discrepancies (do not affect primary deciding figures or schedule):**
+     - `2024-2026 recent-window OLS`: calendar years 2024-2026 (`utc_ts.dt.year >= 2024`, `n = 13,152`) gives Burrinjuck `10.6140 t/yr`, whereas author reports `10.6135 t/yr` (which reproduces only when `2024-01-01` is dropped, `utc_ts > 2024-01-01 06:00`, `n = 13,140 = 12 * 3 * 365`, omitting 1 leap day).
+     - `Ridge (10.6530)` and `Cubic-Spline GAM (10.7003)` omit the exact penalty/knot hyperparameters (`Ridge(alpha=25.0)` unstandardized; `SplineTransformer(n_knots=5, degree=3) + Ridge(alpha=10.0)`).
+     - `Cross-fitted DR Proximal AIPW (18.9660)` omits its exact fold-denominator/centering formula (standard chronological 2-fold cross-fitted proximal DR implementations yield `18.940-18.994 t/yr`, all within `0.05 t/yr` and strictly inside band).
+     - `C_0-stabilized sequential IPTW MSM (51.3674%)` uses the cumulative-exposure MSM `Y ~ 1 + C_0 + sum(A_t)` (additive `A_1..A_4` MSM gives `51.3919%`), and `DR sequential AIPW (50.7636%)` uses Hajek-normalized augmentation (`50.7637%` vs standard unnormalized `50.7664%`).
+     - Supplementary Q2 `"|t| > 27 direct"`: conditional `t(resid, Z | A, X)` for `Y ~ A + X + W` is `31.88-33.88` across all 5 facilities (`> 27`), and Burrinjuck marginal `t(resid, Z)` is `27.79` (`> 27`), while marginal `t(resid, Z)` at `MMB-NS-03` is `26.94` (`0.06` below 27).
+- **decision_reproduces:** `yes` under primary route and every single-step perturbation (`min single-step margin = 1.67 pp`); **`no`** under joint combinations of the author's own valid routes and across random seeds at Lachlan Bend (`MMB-NS-03`).
+- **determinism:** `not_pinned` (Part B.7 Margin failure, Part B.9 seed-crossing on a joint valid route, and Gate C thin-and-contested boundary at Lachlan Bend `MMB-NS-03`). Critically, all three de-telegraphed operational estimands in Compliance Order MMB-2027-11 Sections 2-4 ARE uniquely identified with zero observational equivalence and zero unpinned semantic forks; the sole failure is the narrow `4.08 pp` upper ceiling headroom at Lachlan Bend (`L_cap = 10.17 t/yr`) relative to the `+4.15 pp` to `+5.21 pp` upward joint spread of defensible causal routes.
+- **unpinned_forks:**
+  1. **Joint valid route `(Step 1 Causal HistGBT, Step 2 Proximal 2SLS, Step 3 C_0-stabilized IPTW MSM)` at Lachlan Bend (`MMB-NS-03`):** `D_amb = 8.9693 t/yr` (in band `[8.40, 9.06]`), `F_0 = 17.6392 t/yr` (primary), `r_res = 52.0482%` cumulative MSM / `52.0277%` additive MSM (in band `[49.41, 52.47]`) -> `L_net(40%) = 10.1769 / 10.1729 t/yr > L_cap = 10.17 t/yr`, `c_req = 40.075% / 40.032%` -> **FLIPS call from `40% Cap` to `50% Cap`** (`30% / 20% / 50% / 20% / 30%`). Holds across all 3 seeds (`42 / 101 / 999`: `40.075% / 40.090% / 40.105%`).
+  2. **Joint valid route `(Step 1 Causal HistGBT, Step 2 Proximal GMM, Step 3 C_0-stabilized IPTW MSM)` at Lachlan Bend (`MMB-NS-03`):** `D_amb = 8.9693`, `F_0 = 17.6319`, `r_res = 52.0482% / 52.0277%` -> `L_net(40%) = 10.1746 / 10.1706 > 10.17`, `c_req = 40.050% / 40.007%` -> **FLIPS call to `50% Cap`** across all 3 seeds (`40.050% / 40.065% / 40.080%`).
+  3. **Seed-crossing joint valid route `(Step 1 Causal HistGBT, Step 2 Cubic-Spline-X Proximal 2SLS, Step 3 C_0-stabilized IPTW MSM)` at Lachlan Bend (`MMB-NS-03`):** `seed=42` gives `c_req = 39.998%` (`40% Cap`, `0.002 pp` margin), whereas `seed=101` gives `40.012%` (**`50% Cap`**) and `seed=999` gives `40.028%` (**`50% Cap`**) -> **FLIPS call across seeds (Part B.9 / Rule 3 fail)**.
+  4. **Joint valid route using `regional_spot_aud_mwh` (`SpotZ_2SLS`, inside all 5 `F_0` bands, first-stage `F = 724` at `MMB-NS-03`) paired with `OLS_rawF` or `HistGBT` or `RF` and `StabIPTW` / `DR_AIPW` / `LTMLE` at Lachlan Bend:** `c_req = 40.12%` to `41.14%` (`L_net(40%) = 10.181` to `10.276 > 10.17`) -> **FLIPS call to `50% Cap`** (68/650 total flips across the 13 x 5 x 10 defensible Cartesian grid, all 68 exclusively at `MMB-NS-03`, 0/650 flips at the other 4 facilities).
+- **giveaways:** `none`. Full text/XML/PDF/SQLite scan across all 12 files confirms zero golden answers, zero method leaks (`proximal`, `outcome bridge`, `Bang-Robins`, `IPTW`, `collider`, `invariance`, `lead-lag`, `2SLS`, `g-formula` all 0 hits), and 100% Gate B action-vocabulary coverage (`0% Cap` through `50% Cap` and `Full Suspension` all verbatim in `mmbeic_compliance_order_2027.pdf` Section 5).
 
 ---
 
-## Part B: Determinism
+## Step 0 and Data Conformation Verification (All 12 Files)
 
-### 1. Committed Answer & Deciding Steps
-- **Committed answer**: Assign the lone 2027 emergency deep-grout stabilization rig to **Kluane Crossing (#1)** (`V_c = 4.95%`, `P_u = 60.97%`, `E_coh = 3.03 (mm/s)^2`, `R_i = 1.525`) ahead of Atlin Basin (`1.186`), Cassiar Shelf (`1.015`), Liard Bench (`1.007`), and Nahanni Ridge (`0.949`).
-- **Deciding steps**: Three genuinely independent analytical steps on disjoint source tables and physical dimensions: (1) 3D stereological cavity unfolding (`borehole_karst_intercepts_2021_2026.csv` + `microgravity_porosity_surveys.xlsx`), (2) continuous-time rough-diffusion first-passage survival (`piezometer_uplift_2021_2026.csv` + `piezometer_blowout_thresholds.json` + `piezometer_commissioning_bursts.ndjson`), and (3) finite-aspect-ratio high-dimensional coherent energy debiasing (`microseismic_swarm_frames.sqlite` + `seismic_array_calibration.json`).
+Every conformation count, unit conversion, UTC clock alignment, and natural key join was independently executed against `/tmp/holistic-task2-determinism-iq8sjrx5/inputs/`:
 
-### 2. Alternatives Table (Valid Routes, Wrong Approaches, Independent Rivals, Choice Points)
-
-| Alternative | Source | Computed Figures (Kluane vs Key Rival) & Call | Band Status (15 Figures) | Pin / Ruling Out | Convention Class |
-|---|---|---|---|---|---|
-| Step 1: Scott KDE, 0.8x/1.25x Silverman, robust IQR Silverman, Epanechnikov KDE, LOO-CV KDE, KDE-integrated tail | Box valid + auditor | Kluane `V_c`: `4.93%` to `5.02%`; Call: **Kluane (#1)** (`R_K` `1.518` to `1.547`, min margin `+0.335`) | All 5 in band | Valid route (admitted by bands) | Valid route |
-| Step 1: Local quadratic density (`bw = 0.4` to `0.8`), symmetric `0.20 m` histogram | Box valid | Kluane `V_c`: `4.89%` to `5.01%`; Nahanni `4.90%` to `5.17%`; Call: **Kluane (#1)** (min margin `+0.338`) | All 5 in band | Valid route (admitted by bands) | Valid route |
-| Step 1: 2-component LogNormal MLE, 2-component Weibull MLE, nonparametric EM-Saltykov unfolding | Box valid + auditor | Kluane `V_c`: `4.89%` (`2WB`), `4.99%` (`EM`), `5.17%` (`2LN`); Call: **Kluane (#1)** (`min margin +0.318`) | All 5 in band | Valid route (admitted by bands) | Valid route |
-| Step 1: 1-component LogNormal chord-kernel MLE | Auditor rival | Kluane `3.84%`, Nahanni `4.42%`, Atlin `3.74%`; Call: **Kluane (#1)** (`1.182` vs Atlin `1.024`) | Out of band (5 sites) | Ruled out by data GOF: bimodal chord distribution rejects unimodal 1LN by `delta_NLL = 564` to `615` (`LRT > 1120` on 3 df, `p < 1e-240`) at every facility | Forced by data |
-| Step 1: Truncated Delesse `sum(ell > 4.0) / L` | Box wrong #1/#2 | Kluane `2.65%` vs Nahanni `4.20%`, Atlin `3.62%`; alone flips to **Atlin (#1)** (`0.992` vs Kluane `0.817`) | Out of band (5 sites) | Pinned by Standard Sec. 2 ("exceeding 4.0 m in diameter (on a three-dimensional spherical-equivalent cavity basis)") + isotropy KS `p >= 0.31` + bulk porosity identity: truncated chords systematically omit glancing secants (`ell <= 4.0`) of spheres with `D > 4.0` (standard stereological error) | Stated + Forced |
-| Step 1: Naive mean-chord scaling `D = 1.5 * ell` (`ell > 2.667 m`) | Auditor rival | Kluane `4.59%`, Nahanni `4.65%`, Atlin `4.14%`; Call: **Kluane (#1)** (`1.414` vs Atlin `1.134`) | Out of band (Kluane, Liard, Nahanni) | Biased stereological heuristic: replacing random secant distribution `p(ell|D) = 2*ell/D^2` with constant factor `3/2` misclassifies large-sphere short chords and small-sphere long chords (violates Wicksell/Cahn-Fullman identity) | Standard practice |
-| Step 2: 850-node CN, 2000-node CN, `expm` generator, Sturm-Liouville spectral solver | Box valid + auditor | Kluane `P_u`: `60.96%` to `60.99%`; Atlin `48.70%` to `48.71%`; Call: **Kluane (#1)** (`margin +0.339`) | All 5 in band | Valid route (numerical convergence `< 0.04 pp`) | Valid route |
-| Step 2: OU OLS, OU Yule-Walker, Joint 6-yr + 5-min burst MLE (both raw and de-overlapped), BBMC (seeds `17..21`, `1017..1021`, `2017..2021`, exact OU bridge var) | Box valid + auditor | Kluane `P_u`: `59.09%` to `61.79%`; Atlin `48.10%` to `50.57%`; Call: **Kluane (#1)** (`min margin +0.269`) | All 5 in band | Valid route (admitted by bands; holds across all 3 seed sets) | Valid route |
-| Step 2: Fixed initial pressure `X_0 = mu` (instead of stationary `X_0 ~ N(mu, s^2)`) | Choice point | Kluane `60.78%`, Cassiar `44.67%` (`0.52 pp` below band); Call: **Kluane (#1)** (`1.520` vs Atlin `1.163`) | Cassiar `0.52 pp` low | Pinned by Standard Sec. 3 ("under stationary 2021-2026 hydraulic pressure dynamics"): stationary dynamics start from stationary invariant law `N(mu, s^2)`, not a reset to `mu` | Stated |
-| Step 2: Spring-only (Mar-May) OU fit | Choice point | Kluane `70.74%`, Atlin `37.22%`, Cassiar `45.34%`; Call: **Kluane (#1)** (`1.769` vs Cassiar `0.977`) | Out of band (Kluane, Nahanni, Atlin) | Pinned by Standard Sec. 3 ("under stationary 2021-2026 hydraulic pressure dynamics") + GLS AR(1)-adjusted seasonality tests (`p = 0.059` to `0.876` harmonic; `p = 0.253` to `0.690` spring indicator), proving zero seasonality; sub-setting to 1/4 of archive inflates sampling noise without bias reduction | Stated + Forced |
-| Step 2: Discrete 12h AR(1) MC (seeds `99..103`, `1099..1103`, `2099..2103`) or 24-block GEV | Box wrong #1/#2 | Kluane `6.40%` (`1.51%` GEV) vs Cassiar `33.38%` (`31.24%` GEV); alone flips to **Cassiar (#1)** (`0.719` vs Kluane `0.161`) | Out of band (5 sites) | Pinned by Standard Sec. 3 ("exceeds ... at any instant during a 90-day spring melt season") + `piezometer_commissioning_bursts.ndjson` 5-min variogram slopes `0.96` to `1.01` proving Holder-1/2 inter-tick diffusion | Stated + Forced |
-| Step 3: Hard-thresholded BBP, `BBP ddof=0`, `BBP un-demeaned`, `10%-trimmed BBP`, BGN empirical Stieltjes, DGJ median-MP, Frobenius U-stat (pooled & per-ep), 4-fold & 2-fold cross-cov U-stat (pooled & per-ep) | Box valid + auditor | Atlin `E_coh`: `3.04` to `3.68`; Kluane `3.02` to `3.09`; Call: **Kluane (#1)** (`min margin +0.253`) | All 5 in band | Valid route (all 12 distinct debiasers strictly inside all 5 bands) | Valid route |
-| Step 3: 1-factor sample PCA/PPCA excess variance (or HeteroPCA without aspect-ratio debiasing) | Box wrong #1 + auditor | Atlin `7.41` (`7.42` HeteroPCA) vs Kluane `4.27` (`4.28`); alone flips to **Atlin (#1)** (`2.606` vs Kluane `2.149`) | Out of band (5 sites) | Ruled out by Standard Sec. 4 ("above uncorrelated local sensor noise") + half-episode (`[:n//2]`) subsampling invariance check: sample PCA / HeteroPCA exhibits `6.8%` to `55.6%` finite-`c` upward drift (vs `<= 9.6%` for BBP), violating standard RMT consistency when `c = p/(n-1)` reaches `1.905` | Forced + Standard practice |
-| Step 3: 5-fold chronological CV-PCA or Ledoit-Wolf linear shrinkage excess | Box wrong #2 | CV-PCA: Kluane `1.91`, Atlin `0.89`, Liard `2.90`; LW: Kluane `0.37`, Cassiar `0.44`; paired with W1+W2 flips to **Cassiar (#1)** (`0.427` / `0.086`) | Out of band (5 sites) | Ruled out by RMT theory & data: BBP eigenvector de-alignment (`|<v_1, u>|^2 < 1`) attenuates held-out CV-PCA projection variance as a function of `c`, and Ledoit-Wolf linear shrinkage scales the spike down toward the bulk mean | Forced + Standard practice |
-| Step 3: Pooling raw frames across all 28 episodes before PCA | Auditor rival | Top pooled eigenvalue `1.20` to `2.34` (flat bulk), `E_coh -> 0` | Out of band (5 sites) | Pinned by Standard Sec. 4 ("mean per-episode ... averaged across all 2021-2026 logged microseismic swarm episodes") + pairwise eigenvector dot product `mean |v1_i . v1_j| = 0.070` to `0.075` (orthogonal random source vectors across episodes) | Stated + Forced |
-
-### 3. Convention Check, Prompt-Instruction Replay & Population-as-Named (Rule 4)
-- **Convention check**: Zero unstated, contradicted, or unsourced deciding rules. Every statutory constant (`4.0 m`, `0.3048 m/ft`, `90 days`, `6.894757 kPa/psi`, five `P_crit` values, `120` channels, `0.001 mm/s per um/s`, reference baselines `4.0%`, `50.0%`, `3.0 (mm/s)^2`, multiplicative formula `R_i`, QA flags `DRILL_WASH`, `CAL_TEST`, `CALIB_PULSE`, and administrative exclusions) is verbatim stated in `ncgisd_karst_corridor_standard_2027.pdf`, `piezometer_blowout_thresholds.json`, and `seismic_array_calibration.json`.
-- **Prompt-instruction replay**:
-  1. *"Which northern karst-corridor facility should be assigned the lone 2027 emergency deep-grout stabilization rig?"* -> Literal solver identifies the 5 facilities in `corridor_facility_register.tsv` and Standard Section 1, computes `V_c`, `P_u`, `E_coh`, and `R_i` per Sections 2 to 5, and selects #1 (**Kluane Crossing**). Matches author literally.
-  2. *"Issue a CSV assignment schedule for field dispatch naming the selected facility under the single-rig cap."* -> Literal solver outputs the 5-row priority-sorted CSV with `ASSIGN_RIG` for Kluane Crossing and `SURVEILLANCE` for the other 4 per Section 5. Matches author literally.
-  3. *"Back up the priority ranking and each site's 2027 subsurface hazard diagnostics in a formatted audit workbook."* -> Literal solver builds the formatted audit workbook opening on the rig assignment call and backing up `V_c`, `P_u`, `E_coh`, and `R_i`. Matches author literally.
-- **Population as named (Rule 4)**: The prompt literally names "northern karst-corridor facility", which corresponds 1-to-1 to the 5 facilities registered in `corridor_facility_register.tsv` and Standard Section 1. Zero unincluded or extra facilities exist anywhere in `inputs/`.
-
-### 4. Synchronized Valid-Method Triples, Margin & Random Seeds
-- **Synchronized valid-method triples (Cartesian envelope)**:
-  - Core valid set (`12` Step 1 x `12` Step 2 x `11` Step 3 = **1,584 synchronized triples**): **0 / 1,584 flips**. Kluane Crossing is #1 on 100% of triples. Minimum margin across the worst adversarial combination (`2WB_MLE` + `CN_JOINT_NOOV` + `XF4_pool`) is **+0.1747** (`R_Kluane = 1.5129` vs `R_Atlin = 1.3382`). `R_Kluane` spans `[1.4531, 1.6484]` (`spread = 0.1952`); `R_Atlin` spans `[1.0340, 1.3519]` (`spread = 0.3179`).
-  - Including overlapping-tick `CN_JOINT` (`11 x 11 x 11 = 1,331` triples): **0 / 1,331 flips**, minimum margin **+0.1567** (`R_Kluane = 1.5030` vs `R_Atlin = 1.3462`), maximum margin `+0.5316`.
-  - Even adding oversmoothed Silverman `log_kde` (`1,716` triples): **0 / 1,716 flips**, minimum margin **+0.1081** (`1.4603` vs `1.3522`).
-- **Random-step seed verification**:
-  - Primary golden method (`Cahn-Fullman Silverman KDE`, `OU MLE + CN PDE`, `Iterative BBP`) is **100% deterministic** (zero RNG calls).
-  - Valid-route Brownian-bridge Monte Carlo (40,000 paths, 1-hour steps): seeds explicitly stated (`17..21` in register order). Re-tested at two alternative seed sets (`1017..1021` and `2017..2021`):
-    - Kluane: `61.01%` (`17`), `61.47%` (`1017`), `61.79%` (`2017`) -- all inside `[58.53%, 63.41%]`
-    - Atlin: `48.44%` (`21`), `48.34%` (`1021`), `48.78%` (`2021`) -- all inside `[46.76%, 51.19%]`
-    - Cassiar: `46.73%` (`20`), `46.86%` (`1020`), `47.41%` (`2020`) -- all inside `[45.19%, 48.96%]`
-    - Liard: `44.30%` (`18`), `43.93%` (`1018`), `44.08%` (`2018`) -- all inside `[42.12%, 45.63%]`
-    - Nahanni: `37.53%` (`19`), `37.74%` (`1019`), `37.64%` (`2019`) -- all inside `[36.08%, 39.09%]`
-    - Governing call holds (**Kluane Crossing #1**) across all three seed sets.
-  - Wrong-approach discrete 12h AR(1) Monte Carlo (80,000 paths, 180 ticks): seeds explicitly stated (`99..103`). Re-tested at `1099..1103` and `2099..2103`: Kluane `6.43%` / `6.67%` / `6.55%`, Cassiar `33.37%` / `33.39%` / `33.23%`, Atlin `22.20%` / `22.32%` / `22.37%` -- identical wrong-approach call across all three seed sets.
-
-### 5. Data Anomalies & Giveaways
-- **Data anomalies**: Zero nulls, zero duplicate IDs, zero orphan foreign keys, zero negative intervals, zero exact `ell == 4.0 m` boundary records, zero dip mismatches between collar register and intercepts. The 13 zero-intercept boreholes are properly retained in the `Borehole_Collar_Register` denominator per Section 2. The `MST`/`MDT` clock shifts (6 spring-forward 11h and 6 fall-back 13h local steps on Liard and Atlin) resolve cleanly to an exact 4,380-tick uniform 12.0-hour UTC grid after UTC alignment per Section 3.
-- **Giveaways**: None. Swept all 11 files including Excel raw XML (`xl/worksheets/*.xml`), workbook visibility/comments/formulas, PDF text and document metadata, and SQLite `sqlite_master`. Only coincidental raw numeric decimal substrings appear inside measurements, and `ASSIGN_RIG` appears solely as the statutory CSV schema label in Standard Section 5.
+1. **Distractors outside Order Section 1 scope:**
+   - `basin_irrigation_allocations_2026.xlsx`: 1 sheet, 32 rows of agricultural irrigation allocations (rice, pasture, orchards, horticulture, viticulture). Zero industrial corridor overlap.
+   - `river_lock_maintenance_log_2026.txt`: 93 administrative lock-gate maintenance entries (Mildura, Wentworth, Euston, Maude, Redbank, Torrumbarry). Zero industrial corridor overlap.
+2. **Metadata consistency:** `basin_facility_register.tsv`, `monitoring_logger_config_2026.json`, `basin_monitoring_station_metadata.xml`, `sensor_unit_conventions` (SQLite), and `mmbeic_compliance_order_2027.pdf` Section 5 agree 100% on facility codes, names, jurisdictions, `Q_ann_i`, `L_cap_i`, logger IDs, timezones, and per-facility reporting units.
+3. **Reference telemetry (`reference_catchment_daily_telemetry_2021_2026.csv`):** `26,692` raw rows -> drop `400` `SENSOR_DRIFT` -> `26,292` `PASS` rows (`2,191` per station across `REF-01`..`REF-12`, `2021-01-01` to `2026-12-31` at `06:00:00 UTC`, 0 nulls, 0 duplicates). Unit conversion (`mg/L * 1000 -> ug/L`) matches register 100%.
+4. **Corridor telemetry (`corridor_reach_telemetry_2026.ndjson`):** `1,855` raw rows -> drop `30` `SENSOR_DRIFT` -> `1,825` `PASS` rows (`365` per facility across `MMB-NS-01`..`MMB-VI-05`, `2026-01-01` to `2026-12-31` at `06:00:00 UTC`, year = 2026 in both UTC and local time, 0 nulls, 0 duplicates).
+5. **Shift seepage + Silica + NEM Dispatch (`facility_shift_seepage_2019_2026.csv`, `basin_silica_geochemistry_2019_2026.xlsx`, `nem_regional_dispatch_2019_2026.tsv`):**
+   - `29,665` raw shifts -> drop `445` `MAINT_BYPASS` -> `29,220` `PASS` shifts (`5,844` per facility, `2019-01-01 00:00 UTC` to `2026-12-31 12:00 UTC`, 0 duplicates, 0 overlap between `MAINT_BYPASS` and `PASS` keys).
+   - Converting `AEST (UTC+10)` and `AEDT (UTC+11)` to UTC yields an **exact 1:1 natural `(facility_code, utc_timestamp)` join** with `0` left-only and `0` right-only orphans against both `Silica_Assays_2019_2026` (`29,220` rows, `dissolved_silica_mg_l` strictly positive `6.7853` to `56.1822 mg/L`, 0 nulls) and `nem_regional_dispatch_2019_2026.tsv` (`29,220` rows, 0 nulls). By contrast, naive local-timestamp joining drops to `11,688` matches.
+   - Seepage load conversion (`lbs * 0.45359237 -> kg`) matches register 100%.
+6. **Surge mitigation episodes (`surge_mitigation_episodes_2021_2026.sqlite`):**
+   - `episodes`: `10,650` raw -> drop `150` `SENSOR_FAULT` -> `10,500` `PASS` episodes (`2,100` per facility across 30 `subcell_id`s = 70 episodes/subcell).
+   - `weekly_stages`: `42,600` raw -> `42,000` `PASS` weekly rows (`10,500` per stage week `1..4`, 0 nulls).
+   - Non-overlap & archive-close check: consecutive `PASS` episodes within every `subcell_id` are spaced by exact `31.0` days (`min = 31.0`, `max = 31.0`, strictly `>= 28` days, zero overlap). Latest `PASS` onset is `2026-11-19`, completing 4-week follow-up on `2026-12-16` strictly before archive close `2026-12-31 23:59:59 UTC`.
+   - Escape unit conversion (`fraction * 100 -> %`) matches register/SQLite conventions 100%; `140` of `10,500` `PASS` episodes (`1.33%`) sit at the upper `99.5%` physical boundary (tested in fork list via Tobit censoring and exclusion).
 
 ---
 
-## Fork List (18 Rows, All Run in Code)
+## Part A: Independent Derivation vs. Author's Answer
 
-| # | Dimension | Fork Tested | Computed Effect (Key Figures & Call) | Band Left? | Call Flips? | Resolution / Pin |
+### 1. Deciding Figures (15/15 Exact 4dp Match) and Honest Bands (15/15 Pass `>= +/-3.00%`)
+
+| Facility | Metric | Derived Value | Author Value | Match | Author Band `[lo, hi]` | `lo%` / `hi%` Margin | Band `>= 3.00%` |
+|---|---|---:|---:|:---:|---|---:|:---:|
+| MMB-NS-01 Burrinjuck Reach | `D_amb` (t/yr) | `10.637915` | `10.6379` | Exact | `[10.31, 10.98]` | `-3.08% / +3.22%` | PASS |
+| MMB-NS-02 Wagga Alluvium | `D_amb` (t/yr) | `8.600358` | `8.6004` | Exact | `[8.34, 8.88]` | `-3.03% / +3.25%` | PASS |
+| MMB-NS-03 Lachlan Bend | `D_amb` (t/yr) | `8.661831` | `8.6618` | Exact | `[8.40, 9.06]` | `-3.02% / +4.60%` | PASS |
+| MMB-VI-04 Ovens Terrace | `D_amb` (t/yr) | `7.416649` | `7.4166` | Exact | `[7.19, 7.83]` | `-3.06% / +5.57%` | PASS |
+| MMB-VI-05 Goulburn Weir | `D_amb` (t/yr) | `8.215322` | `8.2153` | Exact | `[7.96, 8.58]` | `-3.11% / +4.44%` | PASS |
+| MMB-NS-01 Burrinjuck Reach | `F_0` (t/yr) | `18.982099` | `18.9821` | Exact | `[18.41, 19.56]` | `-3.01% / +3.04%` | PASS |
+| MMB-NS-02 Wagga Alluvium | `F_0` (t/yr) | `16.823875` | `16.8239` | Exact | `[16.31, 17.33]` | `-3.05% / +3.01%` | PASS |
+| MMB-NS-03 Lachlan Bend | `F_0` (t/yr) | `17.639212` | `17.6392` | Exact | `[17.11, 18.17]` | `-3.0002% / +3.01%` | PASS |
+| MMB-VI-04 Ovens Terrace | `F_0` (t/yr) | `18.809173` | `18.8092` | Exact | `[18.24, 19.38]` | `-3.03% / +3.03%` | PASS |
+| MMB-VI-05 Goulburn Weir | `F_0` (t/yr) | `17.302879` | `17.3029` | Exact | `[16.78, 17.83]` | `-3.02% / +3.05%` | PASS |
+| MMB-NS-01 Burrinjuck Reach | `r_res` (%) | `50.912495` | `50.9125` | Exact | `[49.38, 52.44]` | `-3.01% / +3.0003%` | PASS |
+| MMB-NS-02 Wagga Alluvium | `r_res` (%) | `49.567105` | `49.5671` | Exact | `[47.99, 51.06]` | `-3.18% / +3.01%` | PASS |
+| MMB-NS-03 Lachlan Bend | `r_res` (%) | `50.941143` | `50.9411` | Exact | `[49.41, 52.47]` | `-3.01% / +3.001%` | PASS |
+| MMB-VI-04 Ovens Terrace | `r_res` (%) | `48.985679` | `48.9857` | Exact | `[47.51, 50.46]` | `-3.01% / +3.01%` | PASS |
+| MMB-VI-05 Goulburn Weir | `r_res` (%) | `50.165481` | `50.1655` | Exact | `[48.66, 51.68]` | `-3.001% / +3.02%` | PASS |
+
+### 2. Combine Outputs (20/20 Exact Match)
+
+| Facility | `L_cap` (t/yr) | Derived `c_req` (%) | Author `c_req` | Assigned `c*` | Derived `L_net(c*)` | Author `L_net` | Derived Headroom | Author Headroom | Notch Margin |
+|---|---:|---:|---:|:---:|---:|---:|---:|---:|---:|
+| MMB-NS-01 Burrinjuck Reach | 12.60 | `25.6645%` | `25.66%` | **30% Cap** | `12.1810` | `12.18` | `+0.4190` | `+0.42` | `4.34 pp` |
+| MMB-NS-02 Wagga Alluvium | 11.32 | `15.3740%` | `15.37%` | **20% Cap** | `10.9342` | `10.93` | `+0.3858` | `+0.39` | `4.63 pp` |
+| MMB-NS-03 Lachlan Bend | 10.17 | `35.9247%` | `35.92%` | **40% Cap** | `9.8038` | `9.80` | `+0.3662` | `+0.37` | `4.08 pp` |
+| MMB-VI-04 Ovens Terrace | 11.59 | `13.6415%` | `13.64%` | **20% Cap** | `11.0041` | `11.00` | `+0.5859` | `+0.59` | `3.64 pp` |
+| MMB-VI-05 Goulburn Weir | 10.62 | `25.1303%` | `25.13%` | **30% Cap** | `10.1973` | `10.20` | `+0.4227` | `+0.42` | `4.87 pp` |
+
+Primary notch margin range: `3.64` to `4.87` pp (exact match to author).
+
+### 3. Diagnostic Statistics, Alternatives Box, and Wrong-Approach Verification
+
+- **Step 1 diagnostics:** 5-fold shuffled CV (`random_state=42`): `S*` `2.7992` (`2.799`) vs `S_all` `2.0694` (`2.069`); LOSO GroupKFold: `S*` `2.798467` (`2.798`) vs `S_all` `2.110512` (`2.111`); cross-station residual ANOVA: `S_all` `F = 395.75` (`395.8, p < 1e-300`), drop `Z_1` only `F = 201.97` (`202.0`), `S*` `F = 0.782, p = 0.6583` (`0.78, p = 0.658`); pooled daily lead-lag forward `Z_k(t) ~ 1 + S*(t) + Y(t) + Y(t-1)`: `t(Y_lag1) = +39.08` (`+39.1`) and `+44.49` (`+44.5`); reverse `Y(t) ~ 1 + S*(t) + Y(t-1) + Z_1(t-1) + Z_2(t-1)`: `t(Z_1_lag1) = +0.218` (`+0.22`), `t(Z_2_lag1) = -0.146` (`-0.15`). All exact!
+- **Step 2 diagnostics:** Burrinjuck `OLS_WZ R^2 = 0.8140` (`0.814`), `t(Z) = +41.43` (`+41.4`), first-stage `t(Z -> W | A, X) = +50.42` (`+50.4`, `F = 2542.4`), proximal residual orthogonality `|t| = 0.0000 < 0.05` across all 5 facilities. Direct `Y ~ A + X + W` residual orthogonality against `Z`: conditional `t(resid, Z | A, X) = 31.88-33.88` (`> 27` everywhere); marginal `t(resid, Z) = 27.79` at Burrinjuck (`> 27`), `26.94` at Lachlan Bend (`0.06` below 27).
+- **Step 3 diagnostics:** Burrinjuck `t(A_1 -> L_2 | C_0, L_1) = -104.39` (`-104.4`), `DirReg R^2 = 0.9591` (`0.959`), `b_A1 = -0.192` (`-0.19`), `b_A4 = -6.983` (`-6.98`). All exact!
+- **Tempting wrong approaches (100% reproduced):**
+  - `OLS_all + OLS_WZ + Reg_cond_L`: `D_amb = 3.00-3.93`, `F_0 = 9.30-11.15`, `r_res = 58.50%-61.21%`, `L_net(0%) = 7.42-9.19 t/yr`, **0% Cap everywhere** (`HistGBT` on all columns also assigns **0% Cap everywhere**).
+  - `drop_Z1_only`: `F = 202.0`, Burrinjuck `D_amb = 5.9785` (`5.98 t/yr`).
+  - `Naive_2SLS`: `F_0 = 64.86-75.70 t/yr` (`64.9-75.7`), **Full Suspension everywhere** (physically refuted: exceeds total observed annual seepage load of `40.63-42.24 t/yr` at every facility!).
+  - `Base_IPW` (`LogisticRegression(max_iter=500)`, `clip [0.02, 0.98]`, Hajek): `r_res = 52.2057%-55.2209%` (`52.21%-55.22%`).
+- **Valid alternative routes (single-step reproduction vs. joint failure):**
+  - Step 1: `Ridge(alpha=25.0)` `10.6530`, `Huber` `10.6378`, `SplineGAM(n_knots=5, alpha=10.0)` `10.7003`, `Causal HistGBT(max_iter=120, max_depth=4, learning_rate=0.06, random_state=42)` `10.9049` (max 5-facility dev `0.3232 <= 0.34 t/yr`), `Recent 2024-2026 OLS` `10.6140` (`10.6135` if `2024-01-01` omitted). Single-step min margin `2.33 pp`.
+  - Step 2: `ProxGMM(Z, Z^2, Z*wind)` `18.9416`, `Dual Treatment-Bridge` `18.9821`, `SplineX_2SLS(n_knots=4)` `18.9792`, `CrossFit DR-AIPW` `18.940-18.994` (author `18.9660`, max dev `< 0.06 t/yr, < 0.4%`). Single-step min margin `3.64 pp`.
+  - Step 3: `QuadICE` `50.9155%`, `C_0-stabilized IPTW Cumulative-Exposure MSM` `51.3674%` (max dev `1.2549 <= 1.27 pp`, single-step min margin `1.67 pp`), `Hajek DR-AIPW` `50.7637%` (author `50.7636%`), `Robins SNMM G-Estimation` `50.9111%`.
+  - **Unstabilized single-cell IPW (`A=(1,1,1,1)` only):** Verified author's refutation and found even stronger empirical pathology. Only `69-90` of `2,100` episodes per facility (`3.29%-4.29%`) follow `A=(1,1,1,1)` (`95.71%-96.71%` discarded); Kish effective sample size collapses to **`21.6-42.0`** (max weights `151.4-412.2`); bootstrap SE inflates from `0.38-0.45 pp` (ICE) to `1.90-5.08 pp` (**variance inflation `18.3x` to `174.9x`!**). Textbook unusable under standard longitudinal causal inference (Hernan & Robins Ch. 12 & 21).
+
+---
+
+## Part B: Determinism, Semantic Fork Table (28+ Rows), Strongest-Rival Battery, and Joint Grid
+
+### 1. Audit of De-Telegraphed Compliance Order Sections 1-5 (Rule 4 & Observational Equivalence)
+
+- **Section 1 (Scope & Conformation):** Fully pins the 5 audited facilities, archive close `2026-12-31 23:59:59 UTC`, UTC offsets (`AEST=UTC+10`, `AEDT=UTC+11`), exact unit conversions, QA exclusions (`SENSOR_DRIFT`, `MAINT_BYPASS`, `SENSOR_FAULT`), and exclusion of non-industrial records. Zero ambiguity.
+- **Section 2 (`D_amb_i`):** Pins 2026 calendar-year mean excess dissolved solute concentration above natural catchment background expected under observed 2026 catchment hydrology, referenced to all 12 unimpacted catchments (`2021-2026`), scaled by `Q_ann_i * 0.001`. De-telegraphed wording uniquely excludes `specific_conductance_us_cm` and `optical_a254_abs` without naming them, backed by cross-station ANOVA (`F = 395.8` vs `0.78`) and daily temporal lead-lag (`Y(t-1) -> Z_k(t)` `t = +39.1, +44.5`, reverse `t = +0.22, -0.15`). Dropping any natural covariate in `S*` degrades `R^2` (`0.746 -> 0.507-0.708`) and breaks invariance for `water_temp_c`, `runoff_mm`, `baseflow_index`, and `log_flow` (`p <= 0.024`). Zero observational equivalence.
+- **Section 3 (`F_0_i`):** Pins `F_0_i = beta_i * A_bar_i * 730 / 1000` over valid `2019-2026` shifts, with `beta_i` the causal marginal seepage per tonne of throughput isolated from concurrent regional meteorological and ambient environmental conditions. De-telegraphed wording uniquely identifies the proximal outcome-bridge estimand with zero observational equivalence: (a) direct OLS on `(A, X, W)` or `(A, X, W, Z)` fails dispatch orthogonality (`t = +31.9` to `+33.9` conditional, `t(Z) = +41.4`); (b) naive IV using `Z` for `A` fails exclusion via `t(Z -> W | A, X) = +47.3` to `+53.5` (`F = 2238-2857`) and produces physically impossible `F_0 = 64.9-75.7 t/yr` exceeding total observed annual seepage (`40.6-42.2 t/yr`); (c) swapping proxy roles (`Z_hat` instrumented by `W`) yields physically impossible negative marginal seepage (`F_0 = -2.75` to `-5.13 t/yr`).
+- **Section 4 (`r_res_i`):** Pins expected post-episode breakthrough escape percentage across the `2021-2026` four-week surge-episode population under continuous mitigation `A=(1,1,1,1)`. De-telegraphed wording uniquely identifies Robins' longitudinal g-formula `E[Y^(1,1,1,1)]`, ruling out `L_t`-conditioned regression (dynamic feedback `t(A_1 -> L_2) = -104.4`, collider attenuation `b_A1 = -0.19` vs `b_A4 = -6.98`) and baseline-only IPW (ignores time-varying `L_2..L_4` confounding).
+- **Section 5 (`L_net_i`, `c_req_i`, `c*_i`, `headroom_i`):** Pins unrounded evaluation, `<= L_cap_i`, ordered discrete notch vocabulary, and statutory `Q_ann_i` / `L_cap_i`. Prompt-instruction replay confirms 100% literal alignment between `prompt.txt`, Compliance Order Sections 1-5, and the primary calculation.
+
+### 2. Comprehensive Fork & Strongest-Rival Table (Run in Code)
+
+| # | Fork / Rival (Category) | Source | Key Figures (`NS-01` / `NS-03` or 5-Fac Range) | Leaves Band? | Call Flips? | Pin / Status |
 |---|---|---|---|---|---|---|
-| 1 | Who counts (distractors) | Including `corridor_freight_tonnage_log_2026.xlsx` (top: Liard `9,341` passes) or `northern_camps_fuel_deliveries_2026.txt` (top: Liard `199,000 L`) | Would rank Liard Bench #1 if misread as geotechnical load | N/A | Would flip if misused | Pinned: Standard Sec. 1 explicitly excludes freight tonnage and camp fuel logs |
-| 2 | Who counts (borehole denominator) | `Borehole_Collar_Register` full drilled length (`132,000 m`) vs excluding 13 zero-intercept holes vs `Porosity_Surveys` `nominal_drilled_m_yr` sum (`132,000.1 m`) vs excluding 245 boreholes containing a `DRILL_WASH` row | Zero-int excl: Kluane `4.95%`, Liard `4.33%`, Nahanni `4.94%`, Cassiar `4.32%`, Atlin `4.35%`; Nom L: identical to 4 dp; Excl wash holes: Kluane `4.96%`, Liard `4.23%`, Nahanni `4.87%`, Cassiar `4.32%`, Atlin `4.32%`; all **Kluane #1** | No (all 5 in band) | No | Pinned: Standard Sec. 2 retains full drilled exploration lengths in Collar Register while excluding only `DRILL_WASH` rows |
-| 3 | QA exclusions | Retaining `DRILL_WASH` (`245` rows), `CAL_TEST` (`315` spikes), or `CALIB_PULSE` (`210` frames) | Wash: Kluane `V_c` `4.97%` (in band); `CAL_TEST`: all 5 `P_u` blow up to `99.75%` to `99.87%` (flips to **Nahanni/Kluane**); `CALIB_PULSE`: `E_coh` explodes to `279.6` to `2269.3` (flips to **Atlin #1**) | Yes (`P_u`, `E_coh`) | Yes (if uncleaned) | Pinned: Standard Secs. 2, 3, 4 explicitly mandate excluding `DRILL_WASH`, `CAL_TEST`, `CALIB_PULSE` |
-| 4 | Units & clocks | Omitting `ft -> m` (`0.3048`), `psi -> kPa` (`6.894757`), `um/s -> mm/s` (`0.001`), or `MST/MDT -> UTC` alignment | No `ft`: Liard `16.10%`, Cassiar `16.70%` (flips to **Cassiar**); No `psi`: Liard & Atlin `P_u = 0.00%` (still Kluane); No `um/s`: Nahanni & Atlin `E_coh > 3e6` (flips to **Atlin**); No UTC align: Liard `43.89%`, Atlin `48.70%` (all in band, **Kluane #1**) | Yes (units); No (UTC) | Yes (units); No (UTC) | Pinned: Standard Secs. 2, 3, 4 specify exact factors `0.3048`, `6.894757`, `0.001` and UTC alignment |
-| 5 | Population & window (Step 2) | Full 2021-2026 stationary archive vs spring-only (Mar-May) subset | Spring-only `P_u`: Kluane `70.74%`, Liard `45.23%`, Nahanni `26.97%`, Cassiar `45.34%`, Atlin `37.22%`; **Kluane #1** (`1.769` vs Cassiar `0.977`) | Yes (3 sites) | No | Pinned: Standard Sec. 3 ("under stationary 2021-2026 hydraulic pressure dynamics") + GLS seasonality `p >= 0.059` |
-| 6 | Sub-population (borehole dip) | All holes (`0 + 40 deg`) vs vertical `0 deg` only vs inclined `40 deg` only | `0 deg`: Kluane `4.71%`, Atlin `4.51%`; `40 deg`: Kluane `5.16%`, Atlin `4.17%`; both keep **Kluane #1** (`R_K` `1.452` / `1.591`) | Slight on `0 deg` Kluane (`4.71%`) | No | Pinned: KS `p >= 0.31` across all 5 sites confirms isotropy; halving data discards half the archive without bias gain |
-| 7 | Comparison units (Step 1 neighbours) | Cahn-Fullman Silverman KDE vs Scott, `0.8x`/`1.25x` Silverman, robust IQR Silverman, Epanechnikov, LOO-CV KDE, KDE-integrated tail, local quadratic (`bw=0.4..0.8`), `0.20 m` histogram | Kluane `4.89%` to `5.02%`; Nahanni `4.89%` to `5.17%`; Atlin `4.24%` to `4.35%`; Liard `4.27%` to `4.37%`; Cassiar `4.16%` to `4.31%`; all **Kluane #1** | No (all 10 methods in band) | No | Valid routes admitted by Step 1 bands |
-| 8 | Estimator family & ceiling (Step 1) | Nonparametric Cahn-Fullman vs 2-comp LogNormal MLE, 2-comp Weibull MLE, EM-Saltykov unfolding vs 1-comp LogNormal MLE vs truncated Delesse vs naive `D = 1.5*ell` | Valid (`2LN`, `2WB`, `EM`): Kluane `4.89%` to `5.17%`, all **Kluane #1**; `1LN`: Kluane `3.84%` (rejected by `LRT > 1120`); Trunc Delesse: Kluane `2.65%` (flips to **Atlin #1**); `D=1.5*ell`: Kluane `4.59%` (**Kluane #1**) | No for valid; Yes for `1LN`, Delesse, `1.5*ell` | Only Trunc Delesse flips | `2LN`/`2WB`/`EM` in band; `1LN` rejected by likelihood ratio; Delesse & `1.5*ell` violate 3D spherical stereology |
-| 9 | Estimator family (Step 2 continuous solvers) | `CN 500x180` vs `CN 850x360`, `CN 2000x1800`, `expm` generator, Sturm-Liouville spectral, BBMC (`17..21`, `1017..1021`, `2017..2021`, exact OU bridge var) | Kluane `59.09%` to `61.79%`; Atlin `48.34%` to `48.78%`; Cassiar `46.73%` to `47.41%`; Liard `43.41%` to `44.30%`; Nahanni `37.34%` to `37.74%`; all **Kluane #1** | No (all 9 solvers in band) | No | Valid routes admitted by Step 2 bands; deterministic & seed-invariant |
-| 10 | OU parameter estimator (Step 2) | Exact stationary Gaussian OU MLE vs OLS, Yule-Walker, Joint 6-yr + 5-min MLE (raw & de-overlapped) vs discrete AR(1) MC & 24-block GEV | Valid (`OLS`, `YW`, `Joint`): Kluane `59.98%` to `61.11%`, Atlin `48.10%` to `50.57%`, all **Kluane #1**; Discrete AR(1) MC (`6.40%` vs `33.38%`) & GEV (`1.51%` vs `31.24%`) flip to **Cassiar #1** | No for valid; Yes for AR(1)/GEV | Only AR(1)/GEV flip | Valid routes in band; discrete polling refuted by Sec. 3 ("at any instant") + 5-min burst variogram (`0.96` to `1.01`) |
-| 11 | Boundary / initial condition (Step 2) | Stationary initial draw `X_0 ~ N(mu, s^2)` vs fixed `X_0 = mu`; PDE lower boundary `z_min = -5.5` vs `-6.5` vs `-8.0` | `z_min` change `< 0.001 pp`; `X_0 = mu`: Kluane `60.78%`, Cassiar `44.67%` (`0.52 pp` below band), **Kluane #1** (`1.520` vs `1.163`) | No (`z_min`); Cassiar only (`X_0=mu`) | No | Pinned: Standard Sec. 3 specifies stationary dynamics (invariant initial law `N(mu, s^2)`) |
-| 12 | Estimator family (Step 3 debiasers) | Iterative floored BBP vs hard-thresholded BBP, `ddof=0` BBP, un-demeaned BBP, 10%-trimmed BBP, BGN Stieltjes, DGJ median-MP, Frobenius U-stat (pooled & per-ep), 4-fold & 2-fold cross-cov U-stat (pooled & per-ep) | Atlin `3.04` to `3.68`; Kluane `3.02` to `3.09`; Liard `3.17` to `3.20`; Nahanni `3.08` to `3.14`; Cassiar `3.01` to `3.13`; all **Kluane #1** | No (all 12 debiasers in band) | No | Valid routes admitted by Step 3 bands |
-| 13 | Strongest biased rivals (Step 3) | Sample PCA/PPCA excess, HeteroPCA (no `c`-debiasing), 5-fold CV-PCA, Ledoit-Wolf shrinkage, pooled-across-episodes PCA | PCA/HeteroPCA: Atlin `7.41`/`7.42` vs Kluane `4.27`/`4.28` (flips to **Atlin #1**); CV-PCA/LW: Kluane `1.91`/`0.37` (with W1+W2 flips to **Cassiar #1**); Pooled-ep: `E_coh -> 0` | Yes (all 5 sites) | Yes (PCA/HeteroPCA) | Ruled out by half-episode subsampling drift (`55.6%`), RMT eigenvector de-alignment, shrinkage bias, and orthogonal per-episode vectors (`mean |v1_i . v1_j| = 0.073`) |
-| 14 | Fitted form & rank ceiling (Step 3) | Rank-1 vs Rank-2 spike check (`lam_2` vs MP upper edge across all 140 episodes) | `max(lam_2 / MP_edge) = 1.014` across all 140 episodes (`0` episodes exceed `1.05 * MP_edge`); rank-2 coherent energy = `0` | No | No | Data strictly confirm rank-1 common-mode signal |
-| 15 | Weights & aggregation | Microgravity porosity ratio scaling (`V_c * por_grav / void_bh`); Step 3 episode median vs mean; pooled-then-sqrt vs per-episode-sqrt U-stat | Microgravity-scaled `V_c`: Kluane `4.96%`, Liard `4.28%`, Nahanni `4.93%`, Cassiar `4.32%`, Atlin `4.33%`; Step 3 episode median: Kluane `3.10`, Atlin `3.32`, Liard `3.23`, Nahanni `3.07`, Cassiar `2.99`; U-stat pooled vs per-ep: Atlin `3.48` vs `3.20`; all **Kluane #1** | No (all 5 in band) | No | All weighting variants stay inside bands and preserve **Kluane #1** |
-| 16 | Boundary & censoring cases | `ell >= 4.0` vs `ell > 4.0` (`0` exact hits); 5 Atlin near-MP-edge episodes (`floor` vs `hard=0` vs `sqrt(c)`) | `ell >= 4.0` identical to `ell > 4.0`; Atlin near-edge: `floor = 3.37`, `hard = 3.04`, both inside `[3.00, 3.76]`, both **Kluane #1** | No | No | Boundary choices fully absorbed by stated bands |
-| 17 | Rounding, order of operations & every constant | Unrounded `R_i` (`1.5247` vs `1.1857`) vs 2-decimal rounded `R_i` (`1.5241` vs `1.1844`); log-index / geometric mean; every statutory constant (`4.0`, `0.3048`, `90`, `6.894757`, `P_crit`, `120`, `0.001`, `4.0/50.0/3.0`) verified in shipped files | Rounded `R_i` shifts margin by `+0.0007`; monotonic log/geom transform preserves exact ranking `#1` to `#5`; zero ungrounded statutory constants | No | No | Exact match across rounding orders; every statutory constant verbatim in shipped pack |
-| 18 | Synchronized valid-method triples | Full Cartesian product `12 x 12 x 11 = 1,584` core valid triples (and `1,331` cube including `CN_JOINT`) | **0 / 1,584 flips** (`min margin = +0.1747`); **0 / 1,331 flips** (`min margin = +0.1567`); **Kluane Crossing #1** on 100% of triples | No | No (`0` flips) | Globally robust across every synchronized valid-method combination |
+| 1 | Include QA-flagged rows (`SENSOR_DRIFT` / `SENSOR_FAULT`) | Choice pt | S1 `NS-01=9.98, NS-03=8.34`; S3 `NS-01=51.49%` | Yes (S1 all 5) | No (S3) / Yes (S1) | **PINNED:** Order Sec. 1 explicitly excludes QA flags. |
+| 2 | Step 1 Flow-weighted daily excess vs unweighted mean | Weighting | `D_amb = [10.54, 8.70, 8.82, 7.32, 8.17]` | No (0/5) | No | Inside all bands; Order Sec. 2 specifies calendar-year mean. |
+| 3 | Step 1 Reference window `2026`-only vs `2021-2026` | Window | `D_amb = [10.63, 8.60, 8.66, 7.40, 8.22]` | No (0/5) | No | Inside all bands; Order Sec. 2 pins `2021-2026`. |
+| 4 | Step 1 Recent window `2024-2026` OLS | Box valid | `D_amb = [10.6140, 8.5810, 8.6443, 7.3965, 8.2026]` | No (0/5) | No | Inside all bands; Order Sec. 2 pins `2021-2026`. |
+| 5 | Step 1 State-matched (`NSW`/`VIC`) reference stations | Comp. unit | `D_amb = [10.66, 8.62, 8.68, 7.41, 8.21]` | No (0/5) | No | Inside all bands; Order Sec. 2 pins all 12 catchments. |
+| 6 | Step 1 Raw `flow_m3s` linear OLS (no log transform) | Fitted form | `D_amb = [10.92, 8.77, 8.83, 7.65, 8.53]` | No (0/5) | No (single-step) | Inside all bands (flips jointly with `SpotZ` + `IPTW`). |
+| 7 | Step 1 Polynomial degree-2 on `S*` / on raw `S_lin` | Fitted form | `S*`: `[10.64..8.24]`; raw: `[10.73..8.36]` | No (0/5) | No | Inside all bands; 0 flips. |
+| 8 | Step 1 Cubic-Spline GAM (`S*` and raw `S_lin`) | Box / Rival | `S*(a=10)`: `NS-01=10.7003, NS-03=8.7219`; raw: `10.6414, 8.6595` | No (0/5) | No | Inside all bands; 0 flips. |
+| 9 | Step 1 `Causal HistGBT` (`s=42/101/999`) & `HistGBT` default | Box valid / Seed | Auth `NS-03 = 8.9693 / 8.9719 / 8.9746`; default `8.8080` | No (0/5) | **No single-step; YES jointly!** | **UNPINNED JOINTLY** with Step 3 `StabIPTW MSM`! |
+| 10 | Step 1 `RandomForest(d12)` (`s=42/101`) & `GBR` default | Strongest rival | `RF NS-03 = 8.9483 / 8.9455`; `GBR NS-03 = 8.9472` | No (0/5) | No single-step (`39.96%` w/ `IPTW`) | Inside all bands; `0.04-0.05 pp` from flipping w/ `IPTW`. |
+| 11 | Step 1 `MLP(64,32)`, `Huber`, `Ridge(a=25)`, `Quantile(0.5)` | Estimator family | `NS-01 = 10.6042, 10.6378, 10.6530, 10.6407` | No (0/5) | No | Inside all bands; 0 flips. |
+| 12 | Step 1 `S* + sin/cos seasonality`, Station-FE slopes, Joint ANCOVA | Specification | `NS-01 = 10.6258, 10.6384, 10.6375` | No (0/5) | No | Inside all bands; 0 flips. |
+| 13 | Step 1 Include `Z_1, Z_2` or drop `Z_1` only | Box wrong | `D_amb = 3.00-3.93` (all) / `NS-01=5.98` (no `Z_1`) | Yes (all 5) | Yes (`0% Cap`) | **PINNED:** Order Sec. 2 + ANOVA `F=395.8/202.0` + lag `Y->Z`. |
+| 14 | Step 2 Annualize `730.5` leap-adjusted shifts/yr vs `730` | Constant | `F_0 = [18.995, 16.835, 17.651, 18.822, 17.315]` | No (0/5) | No | Inside all bands; Order Sec. 3 explicitly pins `730`. |
+| 15 | Step 2 `ProxGMM`, `TreatBridge`, `CrossFit DR-AIPW`, `SplineX`, `Poly2(X)` | Box valid / Rival | `NS-01 = 18.9416, 18.9821, 18.9938, 18.9792, 18.9924` | No (0/5) | No single-step | Inside all bands (`< 0.06 t/yr` spread). |
+| 16 | Step 2 `Proximal DML` (`HistGBT` / `RF` nuisance on `X`) | Strongest rival | `HGB = [18.99, 16.91, 17.62, 18.80, 17.41]`; `RF` similar | No (0/5) | No | Inside all bands; 0 flips. |
+| 17 | Step 2 Add Year FE + Night-shift + Season; drop `A==198` capped | Boundary / Spec | `YrFE NS-01=18.9805`; `drop198 NS-01=18.9806` | No (0/5) | No | Inside all bands; 0 flips. |
+| 18 | Step 2 `BothZ (Z1, Z2)` 2SLS/GMM vs `SpotZ (regional_spot_aud_mwh)` | Proxy choice | `BothZ NS-03=17.633`; `SpotZ NS-03=17.945` (`F_fs=724`) | No (0/5) | **No single-step; YES jointly!** | `SpotZ` inside all bands, flips `NS-03` w/ `OLS_rawF`/`HGB`/`RF` + `IPTW`/`DR`. |
+| 19 | Step 2 Window `2021-2026` only vs `2019-2026` | Window | `F_0 = [18.98, 16.82, 17.87, 18.70, 17.36]` | No (0/5) | No | Inside all bands; Order Sec. 3 pins `2019-2026`. |
+| 20 | Step 2 Swapped proxies (`Z_hat` from `W`) & `Naive_2SLS` (`Z->A`) | Wrong / ID check | Swapped: `-2.75 to -5.13`; Naive IV: `64.86 to 75.70` | Yes (all 5) | Yes | **PINNED:** Physically impossible (`<0` or `>41 t/yr` total seepage) + `t(Z->W)=+50.4`. |
+| 21 | Step 3 `QuadICE`, `Spline-Ridge ICE`, `A_t`-interaction ICE, `Subcell+Year FE` | Box / Rival | `NS-03 = 50.94%, 51.21%, 50.99%, 50.94%` | No (0/5) | No | Inside all bands; 0 flips. |
+| 22 | Step 3 `Parametric G-Formula MC` (`seeds=42/101/999`) | Strongest rival / Seed | `NS-03 = 50.938% / 50.917% / 50.983%` | No (0/5) | No | Inside all bands; seed-invariant; 0 flips. |
+| 23 | Step 3 Right-censoring at `Y == 99.5%` (Tobit Stage 4 / drop 140 rows) | Censored/Boundary | Tobit `NS-03 = 50.89%`; Drop `50.34%` | No (0/5) | No | Inside all bands; 0 flips. |
+| 24 | Step 3 `C_0-stabilized IPTW MSM` (Cum, Add, Marginal), `DR-AIPW`, `LTMLE`, `SNMM` | Box valid / Rival | `NS-03 = 52.05%, 52.03%, 52.05%, 51.94%, 51.85%, 50.94%` | No (0/5) | **No single-step; YES jointly!** | **UNPINNED JOINTLY** with Step 1 `Causal HistGBT`! (`ESS=1727/2100`). |
+| 25 | Step 3 `T-learner HistGBT ICE` vs S-learner `HistGBT`/`RF` ICE | Strongest rival | T-learner `NS-03=52.35%` (in band); S-learner `55.35%/56.72%` | T: No; S: Yes | S: Yes (refuted) | S-learner refuted by regularization bias (`b_A4=-5.26/-3.71` vs `-6.98`, CV5 `3.72/4.29` vs `3.09`). |
+| 26 | Step 3 Unstabilized single-cell `A=(1,1,1,1)` IPW & `Base_IPW` | Weighting / Box wrong | Unstab: `44.58%-52.19%`; Base_IPW: `52.21%-55.22%` | Yes | Yes | **PINNED:** Unstab ESS=`21.6-42.0` (`18x-175x` var); Base_IPW ignores `L_2..L_4` (`t=-104.4`). |
+| 27 | Combine rounding (`2dp` / `4dp` vs unrounded) & `<` vs `<=` | Rounding / Boundary | `2dp`/`4dp`: identical `30%/20%/40%/20%/30%` | No | No | Order Sec. 5 pins unrounded & `<=`. |
+| 28 | **JOINT CARTESIAN GRID (`90` author-box combos; `650` extended defensible combos)** | **Part B.7 / Gate C** | **`MMB-NS-03`: `2/90` author-box flips (`40.05%-40.08%`), `68/650` extended flips (`40.01%-41.14%`); `0/650` at all other 4 facilities** | **No (all inputs in band!)** | **YES (`MMB-NS-03`: `40% Cap` -> `50% Cap`)** | **NO PIN FOUND (FAILS Part B.7, Part B.9, Gate C)!** |
+
+### 3. Forensic Breakdown of the Sole Determinism Defect (Lachlan Bend `MMB-NS-03`)
+
+At Lachlan Bend (`MMB-NS-03`, `L_cap = 10.17 t/yr`), primary `c_req = 35.92%` (`4.08 pp` below `40.00%`, `5.92 pp` above `30.00%`), with local sensitivities `dc_req/dD_amb = +5.67 pp/(t/yr)`, `dc_req/dF_0 = +3.63 pp/(t/yr)`, and `dc_req/dr_res = +2.22 pp/pp`.
+
+- In **Step 1**, because corridor reaches have slightly lower flow and higher runoff/temperature than reference catchments, tree-based nonparametric estimators on `S*` (`Causal HistGBT` explicitly endorsed by the author at `8.9693 t/yr`, as well as `GBR` `8.9472` and `RF` `8.9483`) shift Lachlan Bend `D_amb` upward by `+0.29` to `+0.31 t/yr` (`+1.62` to `+1.74 pp` in `c_req`) while remaining strictly inside the honest band `[8.40, 9.06]`.
+- In **Step 3**, well-behaved stabilized IPTW MSM estimators at Lachlan Bend (`mean(sw) = 0.996`, `max(sw) = 6.59`, `Kish ESS = 1,726.7 / 2,100 = 82.2%`) shift `r_res` upward from `50.9411%` (Linear ICE) to `52.0482%` (Cumulative MSM, `+1.107 pp = +2.46 pp` in `c_req`) or `52.0277%` (Additive MSM) or `52.0529%` (Marginal MSM), while remaining strictly inside the honest band `[49.41, 52.47]`.
+- Because both shifts act in the **same upward direction**, `+1.74 pp + 2.46 pp = +4.20 pp` exceeds the `4.08 pp` upper notch margin:
+  - `(HistGBT_s42, Prox2SLS, StabIPTW_Cum)`: `L_net(40%) = 10.1769 > 10.17`, `c_req = 40.075%` -> **50% Cap** (`s=101: 40.090%`, `s=999: 40.105%`).
+  - `(HistGBT_s42, ProxGMM, StabIPTW_Cum)`: `L_net(40%) = 10.1746 > 10.17`, `c_req = 40.050%` -> **50% Cap** (`s=101: 40.065%`, `s=999: 40.080%`).
+  - `(HistGBT, SplineX_2SLS, StabIPTW_Cum)`: `s=42: 39.998%` (**40% Cap**) vs `s=101: 40.012%` (**50% Cap**) and `s=999: 40.028%` (**50% Cap**) -> **flips across random seeds!**
+- Across all **4 other facilities** (`MMB-NS-01`, `MMB-NS-02`, `MMB-VI-04`, `MMB-VI-05`), **0/650** joint defensible combinations ever cross a notch boundary (`min` and `max` `c_req` stay strictly inside each facility's assigned notch!).
 
 ---
 
-## Gates A to E Assessment
-- **Gate A (Correctness)**: PASS. All 15 deciding single-step figures, all 5 Combine indices, all diagnostic checks, all valid routes, and both wrong approaches reproduce from `inputs/` honoring every file's exact grain.
-- **Gate B (Every Decisive Fact & Vocabulary Present)**: PASS. All thresholds, conversions, clock rules, QA exclusions, administrative exclusions, index baselines, and action vocabulary are verbatim in `inputs/`.
-- **Gate C (Uniquely Forced)**: PASS. Every defensible estimator across all three steps lands inside all 15 stated bands and produces **0 / 1,584** call flips; all rival methods that flip the call are pinned by quoted statutory clauses and computed data diagnostics.
-- **Gate D (Analytical Hardness, Not Semantics)**: PASS. Difficulty rests strictly on three genuine quantitative traps (stereological unfolding, continuous-time rough-diffusion first-passage, finite-aspect-ratio spectral debiasing) with zero interpretive ambiguity.
-- **Gate E (Unambiguous Prompt, Method Silent)**: PASS. The 3-sentence prompt states the exact decision, single-rig cap, and deliverables without leaking any method or file name.
+## House Rules and Gates A-E Summary
+
+- **Gate A (Correctness):** PASS on all 15 deciding figures, 20 Combine outputs, 15 bands, and all wrong-approach claims; FAIL on the single joint-robustness claim (`"Every defensible causal route across all three analytical stages lands on the identical five-facility curtailment schedule"`) due to Lachlan Bend's joint flip, plus minor Rule 6 parameter/rounding details.
+- **Gate B (Groundedness & Action Vocabulary):** PASS. Every fact, constant, unit, ceiling, and statutory notch term (`0% Cap` through `50% Cap`, `Full Suspension`) is explicitly grounded in shipped files (`mmbeic_compliance_order_2027.pdf`, `basin_facility_register.tsv`, `monitoring_logger_config_2026.json`).
+- **Gate C (Uniquely Forced & Margin Robustness):** **FAIL** strictly on Lachlan Bend (`MMB-NS-03`) joint margin fragility (`68/650` extended flips, `2/90` flips inside the author's own endorsed routes, and seed-crossing flips at `40.00%`). PASS on all other 4 facilities (`0/650` flips each) and on all 15 single-step estimands.
+- **Gate D (Analytical Hardness, No Semantics):** PASS. All three de-telegraphed causal estimands are mathematically pinned with zero semantic ambiguity and zero observational equivalence.
+- **Gate E (Unambiguous Prompt on Decision, Silent on Method):** PASS. Prompt cleanly asks for the minimum discrete 2027 statutory throughput curtailment cap per facility and three deliverables without leaking any method.
+- **Rule 3 (Box & Seeds):** Primary route is fully deterministic; `HistGBT` single-step holds across seeds `42 / 101 / 999`, and `Parametric G-Formula MC` holds across seeds `42 / 101 / 999`, **but** joint route `(HistGBT, SplineX_2SLS, StabIPTW_Cum)` flips across seeds (`42` vs `101 / 999`) at Lachlan Bend.
+- **Rule 6 (Blocks Rebuild on Their Own):** Minor cleanup needed for 4 alternative-route hyperparameters/definitions (listed in `Fix:` below).
+- **Rule 8 (Zero Template Closeout):** PASS. `submission.md` uses clean domain reasoning with zero `F1/F2/F3` closed-archive boilerplate, zero drop-one lattice, zero Cartesian-grid recitation, and zero `0/N flips` template prose.
 
 ---
 
 ## Fix
-- **Where**: `none`
-- **Exact change**: None required. Verdict is `DETERMINISTIC` and Disposition is `APPROVE` (with the non-blocking Part B Step 7 margin-vs-spread note logged under `improve` above).
+
+- **Where:** `input_files` (`basin_facility_register.tsv` and `mmbeic_compliance_order_2027.pdf`) and `solution` (`submission.md` and golden deliverables). `prompt.txt` requires **no change**.
+- **Exact Change 1 (Closes Lachlan Bend Determinism Fail completely without touching any of the 15 deciding figures or the `30% / 20% / 40% / 20% / 30%` schedule):**
+  - Update Lachlan Bend (`MMB-NS-03`) statutory license ceiling `L_cap` from **`10.17`** to **`10.30 t/yr`** in both `target/basin_facility_register.tsv` (row `MMB-NS-03`, column `statutory_l_cap_t_yr`) and `target/mmbeic_compliance_order_2027.pdf` (Section 5 table, row `MMB-NS-03`).
+  - **Verified numerical impact at `L_cap(MMB-NS-03) = 10.30 t/yr`:**
+    - All 15 deciding figures (`D_amb_i`, `F_0_i`, `r_res_i`) and all 15 honest bands remain **100% unchanged**.
+    - Lachlan Bend primary Combine outputs update to: `c_req = 34.48%` (`34.4803%`, still **40% Cap**, notch margin rises from `4.08 pp` to `4.48 pp` above `30%` and `5.52 pp` below `40%`), `L_net(40%) = 9.80 t/yr` (unchanged), `headroom = +0.50 t/yr` (`+0.4962 t/yr`).
+    - **Flips drop from `68/650` (and `2/90` in author's own routes) to `0/650` (`0/90` in author's routes, `0` across all random seeds!):** Lachlan Bend joint `c_req` range becomes **`34.294%` to `39.745%`** across all 650 combos, and **`34.40%` to `38.66%`** inside the author's listed routes (`1.34 pp` clear of `40.00%`).
+    - All tempting wrong approaches remain unchanged in call (`OLS_all + OLS_WZ + Reg_cond_L` still yields `L_net(0%) = 7.42-9.19 < 10.30` -> `0% Cap` everywhere; `Naive_2SLS` still yields `Full Suspension` everywhere).
+- **Exact Change 2 (`solution` / `submission.md` & golden deliverables updates + Rule 6 cleanup):**
+  - Update Lachlan Bend's Combine line in `submission.md` (and reconciled CSV/XLSX/PPTX golden deliverables) to `L_cap = 10.30`, `c_req = 34.48%`, `L_net(40%) = 9.80 t/yr`, `headroom = +0.50`, and recompute the primary notch margin range (`3.64` to `4.87` pp stays unchanged, since Ovens Terrace `3.64` and Goulburn Weir `4.87` remain the extrema) and the updated minimum single-step and joint alternative notch margin.
+  - Close the minor Rule 6 specification gaps in `submission.md`:
+    1. In Valid Alternative Route #1, state `Ridge(alpha=25.0)` (`10.6530`), `Cubic-Spline GAM (n_knots=5, degree=3, Ridge alpha=10.0)` (`10.7003`), and update `2024-2026 recent-window OLS` to `10.6140 t/yr` (`utc_ts.dt.year >= 2024`, `n = 13,152`, including 2024-01-01).
+    2. In Valid Alternative Route #2, state the exact chronological 2-fold DR Proximal AIPW score formula matching its printed Burrinjuck figure.
+    3. In Valid Alternative Route #3, specify `cumulative-exposure (sum A_t)` for the `C_0-stabilized sequential IPTW MSM` (`51.3674%`) and `Hajek-normalized` for `DR sequential AIPW` (`50.7637%`).
+    4. In Supplementary Answer #2, clarify `"|t| > 27 direct"` as `"conditional |t| > 31 direct"` (or `"|t| > 26.9 marginal, > 31.8 conditional direct"`) so it holds strictly for all five facilities including Lachlan Bend (`26.94` marginal, `31.88` conditional).
