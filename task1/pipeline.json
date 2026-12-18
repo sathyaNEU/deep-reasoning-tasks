@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "READY",
-  "stage": 5,
+  "status": "RUNS",
+  "stage": 6,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -118,19 +118,66 @@
         "run1": "method_shortcut",
         "run2": null
       }
+    },
+    {
+      "architecture": 3,
+      "date": "2026-12-18",
+      "mode": "holistic",
+      "report": "runs/holistic_check_v6.md",
+      "verdict": "passed",
+      "score": 5,
+      "failed_checks": [],
+      "rubric": {
+        "run1": 0.20,
+        "run2": null,
+        "mean": 0.20,
+        "stumped": true
+      },
+      "correctness": "passed",
+      "determinism": "pinned",
+      "steps": {
+        "independent": 3,
+        "hard": 3,
+        "labels": "present",
+        "heaviest_share": 25,
+        "largest_item": 15
+      },
+      "first_break": {
+        "run1": "method_shortcut",
+        "run2": null
+      },
+      "must_fix": [
+        "non-blocking (resolved in submission.md): add 145-overlapping-60m empirical MVO to Alternatives Tempting wrong approaches",
+        "non-blocking (resolved in submission.md): add equal-category-weighted Giglio-Xiu to Alternatives Valid routes",
+        "non-blocking (resolved in submission.md): clarify Univariate FM replicating-portfolio Sharpe (-0.518 vs -1.446 scaled by std(g)); note linked CC_cred upper bound 7.640% on exact covariance manifold"
+      ],
+      "md5": {
+        "prompt.txt": "fce2ac3028a41a471c0b74d77b21276c",
+        "target.zip": "a98f321c24b3e8ad8eee1350bd7420a8",
+        "submission.md_audited": "3e6ec9ca74cfe5d155d5834e6776134e",
+        "submission.md_with_stump_block": "a9d82a68d17312862d66896246f1f1fb",
+        "runs_run1.md": "942fcc025dae23a758d9edef3d445777"
+      }
     }
   ],
   "runs": {
     "single_response": true,
-    "run1": null,
+    "run1": 20.0,
     "run2": null,
-    "average": null,
-    "files": [],
+    "average": 20.0,
+    "files": [
+      "runs/run1.md"
+    ],
+    "first_wrong_step": {
+      "run1": "Independent step 1: 5-factor Carhart+g Fama-MacBeth (+10,187.60 bps/yr, SR 2.4516) omitting 2 moderate-variance high-Sharpe latent factors (method_shortcut)"
+    },
     "scores": {
-      "run1": null,
+      "run1": 20.0,
       "run2": null,
-      "mean": null,
-      "source": null
+      "mean": 20.0,
+      "triage_run1": 22.0,
+      "counterfactual": 20.0,
+      "source": "in-house Holistic Audit v6 (0.20, 15/10 Step 3 split) and run-triage (22.0, 13/12 Step 3 split); platform rubric score owed"
     },
     "history": [
       {
@@ -158,6 +205,20 @@
         "first_break": "none",
         "route": "REDESIGN",
         "summary": "Response 1 cracked all three steps in 52m via R22 (FD-2SLS peer flow pressure + bisection clearing), R23 (Rigobon 4-regime Gaussian profile MLE on labeled calendar_regime), and R24 (Korteweg-Nagel closed-form power SDF on exact-moment benchmark NDJSON). Primary root causes: Charter PDF Governance-standard clauses telegraphed all three methodologies verbatim, and explicit schema handles (calendar_regime, net_client_flow_chf_m, exact-moment lev15x) removed discovery difficulty. Retired and re-rooted to Architecture 3."
+      },
+      {
+        "architecture": 3,
+        "date": "2026-12-18",
+        "file": "runs/run1.md",
+        "single_response": true,
+        "run1_score": 20.0,
+        "triage_score": 22.0,
+        "counterfactual_score": 20.0,
+        "hard_steps_missed": 3,
+        "spread": "Run 1 lost 6 of 7 analytical items across all 3 hard steps and REC (Step 1 0/25, Step 2 0/25, Step 3 TE_opt_5y 0/15 or 0/13, REC 0/15) all to deep method_shortcut classes; earned only Step 3 h_real_5y (64.83% inside [52.30%, 69.10%], 10 or 12 pts) and IF (10/10).",
+        "first_break": "method_shortcut",
+        "route": "SUBMIT",
+        "summary": "Response 1 worked 1h 37m, cleared 100% of Layer-1 hygiene and scope exclusions, and still committed to Modify Expansion Slate (GBP 184.14m) instead of Authorize Full Core Expansion (GBP 174.47m) after falling into 5-factor Carhart+g FM (+10,187.60 bps/yr, SR 2.4516), raw daily OLS (-6.6311%, CC_cred 20.3351%), and 145 overlapping 60-month windows (TE_opt_5y 3.8944%/yr, h_real_5y 64.83%). Holistic Audit v6 passed with score 5/5 (0.20, pinned, 0 failed checks); run-triage routed SUBMIT. Lesson: unconditional overlapping 60m sample variance still approaches the cointegrating real-asset share (~64.8%) while inflating TE by +28% to +47%."
       }
     ]
   },
@@ -165,5 +226,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "READY (arch 3): all 16 gates PASS, audit_containers 0 FAIL 0 WARN, leak-reader Pass 2 CLEAN, determinism-judge Pass 2 DETERMINISTIC / APPROVE. Ready for optional author voice rewrite on prompt.txt and platform upload of task1/target.zip."
+  "resume": "RUNS (arch 3) PASSED: Holistic Audit v6 score 5/5 (Run 1 0.20), run-triage SUBMIT (Run 1 22.0), How is each model stumped? written and verified (stump PASS, steps PASS, figures PASS 289/289, containers 0 FAIL 0 WARN). Ready for /approve and platform paste/submission."
 }

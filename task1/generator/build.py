@@ -17,6 +17,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -2348,6 +2349,95 @@ def write_figures_and_effort(out_dir, spec, aux, pack_stats):
     # Live-compute reproducible Wrong Approach #2 (5-factor Carhart+g FM + structural CC_cred & TE_opt_5y)
     lam_fm5 = s1["rivals"]["fm5_ols"][0]
     sl_fm5, cum_fm5, _, eff_fm5, sc_fm5 = core.approved_slate(lam_fm5, cc_cred, te_5y)
+
+    # Live-compute Univariate FM replicating-portfolio Sharpe and equal-category-weighted Giglio-Xiu K=6
+    d1, d3 = aux["d1"], aux["d3"]
+    R1, g1 = d1["R"], d1["g"]
+    T1_n, N1_n = R1.shape
+    B_univ = np.linalg.lstsq(np.column_stack([np.ones(T1_n), g1]), R1, rcond=None)[0][1]
+    W_univ = np.linalg.pinv(np.column_stack([np.ones(N1_n), B_univ]))[1]
+    r_rep_univ = R1 @ W_univ
+    univ_fm_rep_sr = float((r_rep_univ.mean() / r_rep_univ.std(ddof=1)) * np.sqrt(12.0))
+
+    sqlite_path = os.path.join(out_dir, "target", "portfolio_universe_registry.sqlite")
+    if not os.path.exists(sqlite_path):
+        sqlite_path = os.path.join(TASK_DIR, "target", "portfolio_universe_registry.sqlite")
+    conn_cat = sqlite3.connect(sqlite_path)
+    cat_rows = [r[0] for r in conn_cat.execute("SELECT mandate_bucket FROM portfolios ORDER BY rowid").fetchall()]
+    conn_cat.close()
+    cat_counts = {}
+    for c_name in cat_rows:
+        cat_counts[c_name] = cat_counts.get(c_name, 0) + 1
+    w_cat = np.array([1.0 / (len(cat_counts) * cat_counts[c_name]) for c_name in cat_rows], dtype=float)
+    w_cat /= w_cat.sum()
+    sqw = np.sqrt(w_cat)
+    Rc = R1 - R1.mean(axis=0, keepdims=True)
+    rbar1 = R1.mean(axis=0)
+    gc1 = g1 - g1.mean()
+    U_eq, _, _ = np.linalg.svd(Rc, full_matrices=False)
+    V6_eq = U_eq[:, :6] * np.sqrt(T1_n)
+    B6_eq = (Rc.T @ V6_eq) / T1_n
+    gam_wls = np.linalg.lstsq(B6_eq * sqw[:, None], rbar1 * sqw, rcond=None)[0]
+    eta6_eq = np.linalg.lstsq(V6_eq, gc1, rcond=None)[0]
+    cat_gx_wls_lam = float(eta6_eq @ gam_wls) * 1200.0
+    W_gx_wls = (np.diag(w_cat) @ B6_eq) @ np.linalg.inv(B6_eq.T @ np.diag(w_cat) @ B6_eq) @ eta6_eq
+    r_rep_wls = R1 @ W_gx_wls
+    cat_gx_wls_sr = float((r_rep_wls.mean() / r_rep_wls.std(ddof=1)) * np.sqrt(12.0))
+
+    U_wp, _, _ = np.linalg.svd(Rc * sqw[None, :], full_matrices=False)
+    V6_wp = U_wp[:, :6] * np.sqrt(T1_n)
+    B6_wp = (Rc.T @ V6_wp) / T1_n
+    gam_wp = np.linalg.lstsq(B6_wp * sqw[:, None], rbar1 * sqw, rcond=None)[0]
+    eta6_wp = np.linalg.lstsq(V6_wp, gc1, rcond=None)[0]
+    cat_gx_wpca_lam = float(eta6_wp @ gam_wp) * 1200.0
+    W_gx_wp = (np.diag(w_cat) @ B6_wp) @ np.linalg.inv(B6_wp.T @ np.diag(w_cat) @ B6_wp) @ eta6_wp
+    r_rep_wp = R1 @ W_gx_wp
+    cat_gx_wpca_sr = float((r_rep_wp.mean() / r_rep_wp.std(ddof=1)) * np.sqrt(12.0))
+
+    # Live-compute 145-overlapping-60-month empirical MVO shortcut + Law-of-Total-Variance R^2 + 60m OOS TE
+    P3 = d3["P"]
+    dP60 = P3[60:] - P3[:-60]
+
+    def _solve_ov60(dA, dL):
+        S_ov = np.cov(dA.T, ddof=1)
+        c_ov = np.cov(dA.T, dL, ddof=1)[:4, 4]
+        invS_ov = np.linalg.inv(S_ov)
+        ones4 = np.ones(4)
+        lm = (1.0 - ones4 @ (invS_ov @ c_ov)) / (ones4 @ (invS_ov @ ones4))
+        w_sol = invS_ov @ (c_ov + lm * ones4)
+        s_sol = dA @ w_sol - dL
+        te_sol = float(np.sqrt(np.var(s_sol, ddof=1) / 5.0) * 100.0)
+        hr_sol = float((w_sol[2] + w_sol[3]) * 100.0)
+        return w_sol, te_sol, hr_sol, s_sol
+
+    w_ov60, te_ov60, hr_ov60, s60_ov = _solve_ov60(dP60[:, :4], dP60[:, 4])
+    sl_ov60, cum_ov60, _, eff_ov60, _ = core.approved_slate(lam_g, cc_cred, te_ov60)
+    _, _, _, _, Pi_full, _ = core.s3_johansen(P3, r_rank=2, p_lags=1)
+    _, _, Vt_pi = np.linalg.svd(Pi_full)
+    z_ov60 = P3[:-60] @ Vt_pi[:2].T
+    Xz_ov = np.column_stack([np.ones(len(z_ov60)), z_ov60])
+    bh_ov = np.linalg.lstsq(Xz_ov, s60_ov, rcond=None)[0]
+    r2_ltv_ov60 = float(1.0 - np.sum((s60_ov - Xz_ov @ bh_ov) ** 2) / np.sum((s60_ov - s60_ov.mean()) ** 2)) * 100.0
+
+    P3_tr = P3[:121]
+    dP60_tr = P3_tr[60:] - P3_tr[:-60]
+    w_ov60_tr, _, _, _ = _solve_ov60(dP60_tr[:, :4], dP60_tr[:, 4])
+    _, w_vecm_tr, _, _, _, _ = core.s3_johansen(P3_tr, r_rank=2, p_lags=1)
+    dP60_te = P3[180:] - P3[120:145]
+    oos60_ov60 = float(np.sqrt(np.mean((dP60_te[:, :4] @ w_ov60_tr - dP60_te[:, 4]) ** 2) / 5.0) * 100.0)
+    oos60_vecm = float(np.sqrt(np.mean((dP60_te[:, :4] @ w_vecm_tr - dP60_te[:, 4]) ** 2) / 5.0) * 100.0)
+
+    figures["step1_detail"]["univ_fm_rep_sr"] = round(univ_fm_rep_sr, 4)
+    figures["step1_detail"]["cat_gx_eqpca_wls"] = [round(cat_gx_wls_lam, 2), round(cat_gx_wls_sr, 4)]
+    figures["step1_detail"]["cat_gx_wpca_wls"] = [round(cat_gx_wpca_lam, 2), round(cat_gx_wpca_sr, 4)]
+    figures["step3_detail"]["overlap_60m_n_windows"] = int(len(dP60))
+    figures["step3_detail"]["overlap_60m_te"] = round(te_ov60, 4)
+    figures["step3_detail"]["overlap_60m_hr"] = round(hr_ov60, 2)
+    figures["step3_detail"]["overlap_60m_ltv_r2_pct"] = round(r2_ltv_ov60, 2)
+    figures["step3_detail"]["overlap_60m_nonoverlap_blocks"] = round(core.T3 / 60.0, 1)
+    figures["step3_detail"]["oos60_ov60"] = round(oos60_ov60, 2)
+    figures["step3_detail"]["oos60_vecm"] = round(oos60_vecm, 2)
+
     # Live-compute exact per-category cross-estimator hurdle margins across all 14x15x14 combinations
     min_core_gap = 999.0
     min_gilt_gap = 999.0
@@ -2375,6 +2465,12 @@ def write_figures_and_effort(out_dir, spec, aux, pack_stats):
         "fm5_tactical_eff": round(eff_fm5["Tactical_Credit_Overlay"], 2),
         "fm5_cum_sc_gbp_m": round(cum_fm5, 2),
         "fm5_slate": list(sl_fm5),
+        "ov60_te_5y": round(te_ov60, 4),
+        "ov60_h_real_5y": round(hr_ov60, 2),
+        "ov60_real_eff": round(eff_ov60["Real_Asset_Overlay"], 2),
+        "ov60_gilt_eff": round(eff_ov60["Core_Gilt_Plus"], 2),
+        "ov60_cum_sc_gbp_m": round(cum_ov60, 2),
+        "ov60_slate": list(sl_ov60),
         "min_core_hurdle_gap": round(min_core_gap, 2),
         "min_gilt_hurdle_gap": round(min_gilt_gap, 2),
         "min_tactical_below_hurdle": round(min_tact_below, 2),
@@ -2692,6 +2788,65 @@ def write_figures_and_effort(out_dir, spec, aux, pack_stats):
     b_te_lo, b_te_hi = figures["graded"]["S3_te_opt_5y_band"]
     b_hr_lo, b_hr_hi = figures["graded"]["S3_h_real_5y_band"]
 
+    # Build validated "How is each model stumped?" block when runs/run1.md is on file (Stage 6+)
+    run1_path = os.path.join(out_dir, "runs", "run1.md")
+    if not os.path.exists(run1_path):
+        run1_path = os.path.join(TASK_DIR, "runs", "run1.md")
+    stump_section = ""
+    if os.path.exists(run1_path):
+        def _norm_q(txt):
+            return re.sub(r"\s+", " ", txt.replace("\u2019", "'").replace("\u2018", "'")).strip()
+
+        run1_norm = _norm_q(open(run1_path, encoding="utf-8").read())
+        stump_quotes = [
+            "Modify Expansion Slate: approve Macro-Funding Premia Sleeve, Real-Asset Liability Overlay and Core Gilt-Plus Anchor Sleeve; reject Sterling Corporate Carry Sleeve and Tactical Credit-Macro Sleeve.",
+            "Stage 1 used, for every portfolio, an intercept plus the UK market excess, SMB, HML and momentum factors and the Macro-Funding Liquidity Factor, all on the common monthly percentage-point scale",
+            "Stage 2 was monthly weighted least-squares Fama-MacBeth cross-sectional regression with an intercept and the Appendix category weights.",
+            "Equal-portfolio Fama-MacBeth gives \u03bbG 10,152.93 bps/yr and SRG 2.4634; category-averaged Fama-MacBeth gives 10,159.98 and 2.4713; weighted without an intercept gives 10,114.27 and 2.4457.",
+            "Ordinary least squares of the composite daily percentage-point NAV return on the normalised spread change returned intercept \u2248 0.0000, \u03b2cred = -6.6311, standard error 0.0445, t = -149.14",
+            "Credit-attributable NAV volatility was |\u03b2cred| \u00d7 0.4169 = 2.7642% NAV/day, with all independent non-credit shocks set to zero. CCcred = 2.326348 \u00d7 \u221a10 \u00d7 2.7642 = 20.3351% of NAV.",
+            "Sterling Corporate Carry: efficiency 33.66 < 58.00, driven by 0.72 \u00d7 20.3351 = 14.64% credit-shock term inside 15.4191% total capital",
+            "holding independent non-credit balance-sheet return shocks fixed",
+            "This produced 145 overlapping 60-month windows, first dates 31 December 2009 through 31 December 2021",
+            "the objective was annualised volatility of the 60-month log total-return surplus over the liability benchmark, sqrt(Var of 145 window surpluses \u00f7 5)",
+            "The solution was 34.0209% conventional gilts, 1.1512% credit, 39.7134% linkers and 25.1145% infrastructure; real assets linkers + infrastructure = 64.8279%. Minimum tracking error was 3.8944%/yr",
+            "Windows overlap by 59 months, so dispersion is overlapping-window dispersion, not 145 independent trials, and not out-of-sample validation.",
+        ]
+        for q_str in stump_quotes:
+            assert _norm_q(q_str) in run1_norm, f"Stump quote missing from runs/run1.md: {q_str!r}"
+
+        stump_section = f"""
+## How is each model stumped?
+
+Note: Single-response mode (Response 1 only; no Response 2 was supplied by the platform). Response 1 worked for 1 hour 37 minutes, cleared 100% of Layer-1 data reconciliation (GBP currency and unit alignment, UK bank-holiday filtering, the 2021 basis-point feed cutover, and monthly coupon/RPI total-return reconstruction), properly excluded all four out-of-scope regulatory and collateral schedules, and applied the Charter sleeve formulas accurately, yet still issued the wrong recommendation ("{stump_quotes[0]}") instead of Authorize Full Core Expansion (Macro-Funding Premia Sleeve, Sterling Corporate Carry Sleeve, and Real-Asset Liability Overlay) because it took textbook analytical shortcuts on all three independent hard steps.
+
+### Independent step 1: Macro-Funding Liquidity Factor annualized risk premium and replicating Sharpe ratio
+
+**Where it fails:** Response 1 reconciled all {pack_stats['n_rows_csv1']:,} portfolio-month records cleanly, then stopped at textbook five-factor Carhart-plus-funding Fama-MacBeth cross-sectional pricing: "{stump_quotes[1]}" and "{stump_quotes[2]}" This omitted the two unlisted moderate-variance, high-Sharpe latent factors driving UK institutional portfolio returns and ignored heavy factor measurement noise, blowing up the estimated risk premium by 19x to +10,187.60 bps/yr (versus golden +{lam_g:.2f} bps/yr, band {b_lam_lo:.1f} to {b_lam_hi:.1f} bps/yr) and inflating the replicating-portfolio Sharpe ratio to 2.4516 (versus golden {sr_g:.4f}, band {b_sr_lo:.4f} to {b_sr_hi:.4f}). Response 1 reinforced its own error with a self-confirming check across three Fama-MacBeth weighting variants ("{stump_quotes[3]}") and accepted a 101.88%/yr implied factor premium without inspecting the five-factor residual covariance spectrum.
+
+**Why it's fair:** All 240 institutional portfolios across 228 months sit cleanly in `uk_portfolio_monthly_returns_2008_2026.csv`, `portfolio_universe_registry.sqlite`, and `uk_benchmark_equity_factors_2008_2026.tsv`, and Charter Section 3.2 defines the exact economic targets (annualized cross-sectional risk premium and replicating-portfolio Sharpe ratio across all 240 portfolios) without prescribing a model. A standard diagnostic on the five-factor return residuals immediately exposes two massive eigenvalue spikes at {s1['diag']['res_e5_over_mp']:.2f}x and 7.70x above the Marchenko-Pastur bulk edge (dropping to {s1['diag']['res_e6_over_mp']:.2f}x at six latent factors under Bai-Ng IC), directly falsifying the five-factor specification. Applying Charter Appendix A.1 equal-category weights inside six-factor Giglio-Xiu three-pass pricing yields +{cat_gx_wpca_lam:.2f} to +{cat_gx_wls_lam:.2f} bps/yr and Sharpe {cat_gx_wpca_sr:.4f} to {cat_gx_wls_sr:.4f}, squarely inside the golden bands, confirming the failure comes solely from omitted latent factors and measurement error.
+
+**Why it takes reasoning:** Detecting omitted pricing factors and measurement error requires testing the full 240-by-228 return covariance spectrum against random-matrix bounds rather than trusting cross-sectional R^2 ({s1['diag']['r2_cs_fm5']:.3f}) or Fama-MacBeth t-statistics (10.686). Even after recognizing omitted factors, routine fixes still fail: 5-fold cross-validated Ridge mimicking wins tracking MSE ({s1['diag']['mse_ridge']:.3f} versus {s1['diag']['mse_pcr6']:.3f} for 6-factor PCR) while shrinking the premium to +{s1['rivals']['ridge_cv'][0]:.1f} bps/yr, PLS-CV yields {s1['rivals']['pls_cv'][0]:.1f} bps/yr, and scree-elbow 4-factor PCA (capturing {100.0*s1['diag']['var_share_pc4']:.1f}% of variance) yields {s1['rivals']['gx_k4'][0]:.1f} bps/yr. Only full-spectrum latent-factor pricing (Giglio-Xiu three-pass at K = 6 to 12, Risk-Premium PCA, or Supervised PCA) recovers both the risk premium and replicating Sharpe ratio.
+
+### Independent step 2: Direct sterling credit-spread sensitivity and 10-day 99% equilibrium credit-shock solvency capital
+
+**Where it fails:** Response 1 filtered the {pack_stats['n_holidays']} UK bank holidays and normalized all {pack_stats['n_pre_cutover_open']:,} pre-2021 `IBOX_GBP_V1` basis-point quotes cleanly, then ran single-equation daily OLS of composite NAV returns on credit-spread changes: "{stump_quotes[4]}" and plugged the full observed spread standard deviation into "{stump_quotes[5]}" This missed the golden direct sensitivity of {b_cred:.4f}% per +100 bps (band {b_b_lo:.3f}% to {b_b_hi:.3f}%) by 1.74x and inflated the 10-day 99% credit-shock solvency capital ratio nearly threefold over golden {cc_cred:.4f}% of NAV (band {b_cc_lo:.3f}% to {b_cc_hi:.3f}%). That error alone crashed Sterling Corporate Carry Sleeve below the 58.0 hurdle ("{stump_quotes[6]}"), knocking a golden core sleeve out of the approved slate.
+
+**Why it's fair:** Charter Section 4.2 explicitly defines beta_cred as the direct 1-day response "{stump_quotes[7]}" and defines CC_cred via NAV volatility attributable exclusively to standalone sterling corporate credit-funding spread shocks with all independent non-credit balance-sheet return shocks set to zero. On the {core.T2:,} open London days in `daily_sterling_credit_and_sleeves_2017_2026.csv`, Response 1's own OLS residuals fail shock independence catastrophically, retaining squared-shock correlation of +{s2['diag']['corr_sq_ols']:.4f} (versus {s2['diag']['corr_sq_gold']:.4f} after structural unmixing), while Skew-t PML gains +{s2['diag']['dLL_skewt_vs_gauss']:.1f} log-likelihood points over Gaussian reduced-form models.
+
+**Why it takes reasoning:** Daily OLS wins 5-fold predictive RMSE ({s2['diag']['rmse_ols_cv']:.4f} versus {s2['diag']['rmse_struct_cv']:.4f}) with t = -149.14, lagged-return 2SLS instruments fail completely (first-stage F = {s2['diag']['F_lag_iv']:.2f}), and there are zero regime labels or external instruments in the archive. Heavy-tailed single-equation regressions (Student-t regression {s2['rivals']['student_t_reg'][0]:.3f}%, LAD {s2['rivals']['lad_quantile'][0]:.3f}%) and reduced-form DCC-GARCH with Cholesky ({s2['rivals']['dcc_garch_chol'][0]:.3f}%, CC_cred {s2['rivals']['dcc_garch_chol'][1]:.2f}%) all fail identically because they leave credit spreads predetermined. Recovering the structural parameters requires recognizing simultaneous intraday credit-portfolio feedback, applying label-free non-Gaussian or structural-GARCH identification (Skew-t/Student-t/GED/Laplace PML, higher-order cumulant GMM, JADE/FastICA, or Sentana-Fiorentini structural GARCH-MLE), pinning the shock permutation via loop stability (|alpha * beta| = {abs(s2['diag']['ab_loop']):.4f} < 1 versus {abs(s2['diag']['ab_swapped']):.2f} explosive when swapped), and propagating the equilibrium credit-shock multiplier into Charter Section 4.2's capital formula.
+
+### Independent step 3: Optimal 5-year liability-surplus tracking-error volatility and combined real-asset hedge weight
+
+**Where it fails:** Response 1 reconstructed all 205 month-end total-return log indices cleanly from `pension_liability_and_sleeves_2010_2026.xlsx` and `coupon_and_rpi_reset_log.ndjson`, then avoided time-series and cointegration modeling entirely by slicing 145 overlapping five-year windows ("{stump_quotes[8]}") and minimizing their unconditional sample variance ("{stump_quotes[9]}"). While its combined real-asset share landed inside the golden band ("{stump_quotes[10]}"), its tracking-error volatility of {te_ov60:.4f}%/yr overshot the golden {te_5y:.4f}%/yr (band {b_te_lo:.3f}% to {b_te_hi:.3f}%/yr) by +28.2%, and even when Independent step 1 and Independent step 2 are corrected, {te_ov60:.4f}%/yr drops Real-Asset Liability Overlay efficiency to {eff_ov60['Real_Asset_Overlay']:.2f} below Core Gilt-Plus Anchor ({eff_ov60['Core_Gilt_Plus']:.2f}), flipping the approved slate to Modify Expansion Slate (cumulative capital GBP {cum_ov60:.2f} million). Response 1 acknowledged the overlapping-window weakness ("{stump_quotes[11]}") without testing for cointegration or conditional dynamics.
+
+**Why it's fair:** Charter Section 5.2 defines forward 5-year (2027-2031) tracking-error volatility via conditional variance Var_t[...] at the 60-month horizon. On the shipped 204-month archive, Johansen trace tests decisively establish multivariate rank-2 cointegration ({s3['diag']['trace'][0]:.1f} > 69.8 for r = 0; {s3['diag']['trace'][1]:.1f} > 47.9 for r <= 1), and regressing Response 1's own 145 60-month surplus changes on the known time-t cointegrating errors yields R^2 of {r2_ltv_ov60:.2f}%. By the Law of Total Variance, unconditional overlapping sample variance permanently double-counts predictable mean reversion while fitting 14 covariance parameters to only {core.T3 / 60.0:.1f} non-overlapping 5-year blocks (whose non-overlapping covariance matrix is rank-2 singular), causing 60-month out-of-sample tracking error to triple ({oos60_ov60:.2f}%/yr versus {oos60_vecm:.2f}%/yr for VECM).
+
+**Why it takes reasoning:** Pairwise spreads all test non-stationary (most negative ADF {s3['diag']['min_pair_adf']:.2f}), monthly returns pass Ljung-Box(6) white-noise checks (minimum p = {s3['diag']['min_lb_p']:.3f}), and 1-month cross-validation favors random walk ({s3['diag']['cv1m_rw']:.3f}%) and VAR(1)-in-differences ({s3['diag']['cv1m_var1']:.3f}%) over levels error correction ({s3['diag']['cv1m_vecm']:.3f}%). Projecting short-run covariance models to 60 months yields {s3['rivals']['dcc_ewma'][0]:.2f}% to {s3['rivals']['var1_diff'][0]:.2f}%/yr and heavily nominal allocations, whereas naive overlapping 60-month windows conflate conditional forecast risk with unconditional mean-reversion variance. Reaching the calibrated 60-month tracking error requires running multivariate Johansen rank tests across all five total-return indices, fitting a rank-2 VECM (or DOLS/FMOLS error-correction model), propagating its moving-average impulse responses to the 60-month conditional forecast-error covariance matrix, and optimizing the fully invested hedge weights.
+
+Summary of steps made or partly made: Response 1 missed Independent step 1 completely, missed Independent step 2 completely, partly missed Independent step 3 (landed h_real_5y = {hr_ov60:.2f}% inside band while missing TE_opt_5y = {te_ov60:.4f}%/yr), missed the Final Recommendation, and cleanly completed all Layer-1 data hygiene, scope exclusions, and deliverable requirements.
+"""
+
     sub_text = f"""## Tags
 Domain: Quantitative Finance
 Subdomain: Portfolio Construction & Risk
@@ -2699,7 +2854,7 @@ Analysis Type: Opportunity Sizing & Decision Support
 
 ## Final Recommendation
 Authorize Full Core Expansion for Caledonian Sterling Assurance plc, approving the Macro-Funding Premia Sleeve, the Sterling Corporate Carry Sleeve, and the Real-Asset Liability Overlay while capping out the Core Gilt-Plus Anchor Sleeve and rejecting the Tactical Credit-Macro Sleeve. Across the UK institutional portfolio universe, the Macro-Funding Liquidity Factor earns an annualized cross-sectional risk premium of +{lam_g:.2f} bps/yr with an investable replicating-portfolio Sharpe ratio of {sr_g:.4f}. On the daily sterling balance-sheet composite, the direct 1-day credit-spread sensitivity is {b_cred:.4f}% of NAV per +100 bps and the 2027 10-day 99% credit-shock solvency capital ratio is {cc_cred:.4f}% of NAV. Across the 5-year UK bulk-annuity liability horizon, optimal cointegrated hedging achieves an annualized liability-surplus tracking-error volatility of {te_5y:.4f}%/yr with a {hr_5y:.2f}% combined real-asset allocation.
-
+{stump_section}
 ## Supplementary Questions
 
 ### caledonian_2027_sleeve_approvals.csv
@@ -2730,9 +2885,9 @@ Nine-slide widescreen Investment Committee deck opening on slide 1 with the Auth
 
 ### Independent step 1: Macro-Funding Liquidity Factor annualized risk premium and replicating Sharpe ratio
 1. Reconciled all {pack_stats['n_rows_csv1']:,} portfolio-month records in `uk_portfolio_monthly_returns_2008_2026.csv` using `portfolio_universe_registry.sqlite` and `uk_benchmark_equity_factors_2008_2026.tsv` ({pack_stats['n_dec_portfolios']} decimal-reported portfolios scaled to percentage points, {pack_stats['n_eur_portfolios']} EUR and {pack_stats['n_usd_portfolios']} USD portfolios translated via exact multiplicative WM/Refinitiv spot FX, and monthly 1-month SONIA subtracted) to build the balanced 240-portfolio by 228-month GBP excess-return matrix aligned with `macro_funding_factor_pct`.
-2. Evaluated the hurried benchmarks: univariate Fama-MacBeth gives {s1['rivals']['univ_fm'][0]:.1f} bps/yr (Sharpe {s1['rivals']['univ_fm'][1]:.3f}), five-factor Carhart-plus-funding Fama-MacBeth reaches cross-sectional R^2 of {s1['diag']['r2_cs_fm5']:.3f} while inflating the premium to +{s1['rivals']['fm5_ols'][0]:.1f} bps/yr, five-fold cross-validated Ridge mimicking wins tracking MSE ({s1['diag']['mse_ridge']:.3f} versus {s1['diag']['mse_pcr6']:.3f} for 6-factor PCR) while shrinking the premium by two-thirds to +{s1['rivals']['ridge_cv'][0]:.1f} bps/yr (Sharpe {s1['rivals']['ridge_cv'][1]:.3f}), PLS-CV gives {s1['rivals']['pls_cv'][0]:.1f} bps/yr, and scree-elbow 4-factor PCA (capturing {100.0*s1['diag']['var_share_pc4']:.1f}% of variance) yields {s1['rivals']['gx_k4'][0]:.1f} bps/yr.
+2. Evaluated the hurried benchmarks: univariate Fama-MacBeth gives {s1['rivals']['univ_fm'][0]:.1f} bps/yr (Sharpe {s1['rivals']['univ_fm'][1]:.3f} scaled by factor volatility, or {univ_fm_rep_sr:.3f} on the replicating portfolio), five-factor Carhart-plus-funding Fama-MacBeth reaches cross-sectional R^2 of {s1['diag']['r2_cs_fm5']:.3f} while inflating the premium to +{s1['rivals']['fm5_ols'][0]:.1f} bps/yr, five-fold cross-validated Ridge mimicking wins tracking MSE ({s1['diag']['mse_ridge']:.3f} versus {s1['diag']['mse_pcr6']:.3f} for 6-factor PCR) while shrinking the premium by two-thirds to +{s1['rivals']['ridge_cv'][0]:.1f} bps/yr (Sharpe {s1['rivals']['ridge_cv'][1]:.3f}), PLS-CV gives {s1['rivals']['pls_cv'][0]:.1f} bps/yr, and scree-elbow 4-factor PCA (capturing {100.0*s1['diag']['var_share_pc4']:.1f}% of variance) yields {s1['rivals']['gx_k4'][0]:.1f} bps/yr.
 3. Tested the return covariance spectrum against the Marchenko-Pastur bulk edge: five-factor Carhart-plus-funding residuals retain a massive {s1['diag']['res_e5_over_mp']:.2f}x eigenvalue spike above the bulk edge, while the full return matrix places the fifth and sixth eigenvalues at {s1['diag']['e5_over_mp']:.2f}x and {s1['diag']['e6_over_mp']:.2f}x above the edge and the seventh at {s1['diag']['e7_over_mp']:.2f}x (Bai-Ng IC selects K = {s1['k_bn']}, reducing the residual maximum eigenvalue ratio to {s1['diag']['res_e6_over_mp']:.2f}x).
-4. Applied closed-form Giglio-Xiu three-pass latent-factor pricing at K = {s1['k_bn']} across all 240 portfolios (pure algebraic SVD/OLS with no random sampling), estimating latent risk premia cross-sectionally and projecting the Macro-Funding Liquidity Factor onto the full 6-factor latent return space.
+4. Applied closed-form Giglio-Xiu three-pass latent-factor pricing at K = {s1['k_bn']} across all 240 portfolios (pure algebraic SVD/OLS with no random sampling; equal-category weighting per Charter Appendix A.1 produces virtually identical results), estimating latent risk premia cross-sectionally and projecting the Macro-Funding Liquidity Factor onto the full 6-factor latent return space.
 5. Result: Annualized cross-sectional risk premium lambda_g = +{lam_g:.2f} bps/yr (band {b_lam_lo:.1f} to {b_lam_hi:.1f} bps/yr) and replicating-portfolio annualized Sharpe ratio SR_g = {sr_g:.4f} (band {b_sr_lo:.4f} to {b_sr_hi:.4f}).
 
 ### Independent step 2: Direct sterling credit-spread sensitivity and 10-day 99% equilibrium credit-shock solvency capital
@@ -2755,7 +2910,7 @@ Entering the three independent calibrations (lambda_g = +{lam_g:.2f} bps/yr, CC_
 ## Alternative Answers / Paths
 
 Valid routes:
-1. Giglio-Xiu three-pass latent-factor pricing at alternative factor ranks K = 7 through K = 12, with a free cross-sectional intercept, or with GLS weighting gives lambda_g between +{min(s1['variants'][k][0] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.1f} and +{max(s1['variants'][k][0] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.1f} bps/yr and SR_g between {min(s1['variants'][k][1] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.4f} and {max(s1['variants'][k][1] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.4f}, issuing Authorize Full Core Expansion and approving the identical 3-sleeve slate.
+1. Giglio-Xiu three-pass latent-factor pricing at alternative factor ranks K = 7 through K = 12, with a free cross-sectional intercept, with GLS weighting, or with Charter Appendix A.1 equal-category weighting (+{cat_gx_wpca_lam:.2f} bps/yr and SR_g {cat_gx_wpca_sr:.4f} under category-weighted PCA and WLS, or +{cat_gx_wls_lam:.2f} bps/yr and SR_g {cat_gx_wls_sr:.4f} under unweighted PCA and category WLS) gives lambda_g between +{min(s1['variants'][k][0] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.1f} and +{max(s1['variants'][k][0] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.1f} bps/yr and SR_g between {min(s1['variants'][k][1] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.4f} and {max(s1['variants'][k][1] for k in ['GX_K7','GX_K8','GX_K9','GX_K10','GX_K12','GX_K6_free_int','GX_K6_GLS','GX_K7_GLS']):.4f}, issuing Authorize Full Core Expansion and approving the identical 3-sleeve slate.
 2. Lettau-Pelger Risk-Premium PCA (gamma = 5, 10, or 20) or Supervised PCA (top 180 or 200 portfolios) gives lambda_g between +{min(s1['variants'][k][0] for k in ['RP_PCA_g5','RP_PCA_g10','RP_PCA_g20','Supervised_PCA_180','Supervised_PCA_200']):.1f} and +{max(s1['variants'][k][0] for k in ['RP_PCA_g5','RP_PCA_g10','RP_PCA_g20','Supervised_PCA_180','Supervised_PCA_200']):.1f} bps/yr and SR_g between {min(s1['variants'][k][1] for k in ['RP_PCA_g5','RP_PCA_g10','RP_PCA_g20','Supervised_PCA_180','Supervised_PCA_200']):.4f} and {max(s1['variants'][k][1] for k in ['RP_PCA_g5','RP_PCA_g10','RP_PCA_g20','Supervised_PCA_180','Supervised_PCA_200']):.4f}, issuing Authorize Full Core Expansion and approving the identical 3-sleeve slate.
 3. Symmetric Student-t PML, GED PML, Laplace PML, or Hyperbolic-Secant PML on the daily sterling credit-portfolio innovations yields beta_cred between {min(s2['variants'][k][0] for k in ['Student_t_PML','GED_PML','Laplace_PML','Hyperbolic_Secant_PML']):.4f}% and {max(s2['variants'][k][0] for k in ['Student_t_PML','GED_PML','Laplace_PML','Hyperbolic_Secant_PML']):.4f}% and CC_cred between {min(s2['variants'][k][1] for k in ['Student_t_PML','GED_PML','Laplace_PML','Hyperbolic_Secant_PML']):.4f}% and {max(s2['variants'][k][1] for k in ['Student_t_PML','GED_PML','Laplace_PML','Hyperbolic_Secant_PML']):.4f}% under smoothed PML (or -3.7923% to -3.7347% and 6.9705% to 7.1659% under unsmoothed exact Laplace PML), all inside the golden bands and issuing Authorize Full Core Expansion with the identical 3-sleeve slate.
 4. Higher-order cumulant GMM (4th or 3rd-and-4th cumulants), JADE ICA, FastICA (logcosh or Gaussian contrast), or Sentana-Fiorentini Structural Student-t GARCH-MLE yields beta_cred between {min(s2['variants'][k][0] for k in ['Cumulant4_GMM','Cumulant34_GMM','JADE_ICA','FastICA_logcosh','FastICA_gauss','Sentana_Fiorentini_GARCH']):.4f}% and {max(s2['variants'][k][0] for k in ['Cumulant4_GMM','Cumulant34_GMM','JADE_ICA','FastICA_logcosh','FastICA_gauss','Sentana_Fiorentini_GARCH']):.4f}% and CC_cred between {min(s2['variants'][k][1] for k in ['Cumulant4_GMM','Cumulant34_GMM','JADE_ICA','FastICA_logcosh','FastICA_gauss','Sentana_Fiorentini_GARCH']):.4f}% and {max(s2['variants'][k][1] for k in ['Cumulant4_GMM','Cumulant34_GMM','JADE_ICA','FastICA_logcosh','FastICA_gauss','Sentana_Fiorentini_GARCH']):.4f}%, issuing Authorize Full Core Expansion and approving the identical 3-sleeve slate.
@@ -2764,20 +2919,68 @@ Valid routes:
 
 Tempting wrong approaches:
 1. Standard cross-validated and reduced-form estimation (CV-tuned Ridge mimicking giving lambda_g = +{s1['rivals']['ridge_cv'][0]:.2f} bps/yr or 4-factor scree-elbow PCA giving {s1['rivals']['gx_k4'][0]:.2f} bps/yr; daily OLS/Cholesky giving beta_cred = {s2['rivals']['ols_chol_ce'][0]:.3f}% and CC_cred = {s2['rivals']['ols_chol_ce'][1]:.2f}% or DCC-GARCH+Cholesky giving {s2['rivals']['dcc_garch_chol'][1]:.2f}%; 1-month MVO giving TE_opt_5y = {s3['rivals']['mvo_1m'][0]:.3f}%/yr and h_real_5y = {s3['rivals']['mvo_1m'][1]:.2f}% or VAR(1)-in-differences giving {s3['rivals']['var1_diff'][0]:.3f}%/yr) crashes all three golden sleeves below 58.0 (efficiencies {figures['wrong_routes']['reflex_eff_macro']:.2f}, {figures['wrong_routes']['reflex_eff_corp']:.2f}, and {figures['wrong_routes']['reflex_eff_real']:.2f}) and wrongly calls Hold at Anchor Sleeve with only 1 sleeve (Core Gilt-Plus Anchor at efficiency {figures['wrong_routes']['reflex_eff_gilt']:.2f}). This approach is ruled out by three direct data checks on the shipped archives: five-factor return residuals leave an {s1['diag']['res_e5_over_mp']:.2f}x Marchenko-Pastur eigenvalue spike (versus {s1['diag']['res_e6_over_mp']:.2f}x at K = 6), OLS/Cholesky and DCC-GARCH shocks retain squared-shock dependence of +{s2['diag']['corr_sq_ols']:.4f} and +{s2['diag']['corr_sq_dcc']:.4f} (versus {s2['diag']['corr_sq_gold']:.4f} for Skew-t PML with +{s2['diag']['dLL_skewt_vs_gauss']:.1f} log-likelihood gain), and Johansen trace rejects r <= 1 ({s3['diag']['trace'][1]:.1f} > 47.9) while 36-month out-of-sample realized tracking error is {s3['diag']['oos36_1m']:.2f}%/yr for 1-month MVO and {s3['diag']['oos36_vd']:.2f}%/yr for VAR(1)-in-differences versus {s3['diag']['oos36_vecm']:.2f}%/yr for VECM.
-2. Uncontrolled five-factor Carhart-plus-funding Fama-MacBeth pricing (lambda_g = +{figures['wrong_routes']['fm5_lam_g']:.2f} bps/yr) paired with the structural credit and liability calibrations (CC_cred = {cc_cred:.4f}% of NAV, TE_opt_5y = {te_5y:.4f}%/yr) inflates Macro-Funding Premia Sleeve to efficiency {figures['wrong_routes']['fm5_macro_eff']:.2f} and pushes Tactical Credit-Macro Sleeve far above the 58.0 hurdle to efficiency {figures['wrong_routes']['fm5_tactical_eff']:.2f} (rank 2, approved alongside Macro-Funding Premia at cumulative solvency capital GBP {figures['wrong_routes']['fm5_cum_sc_gbp_m']:.2f} million <= GBP 195.0 million), wrongly calling Authorize Tactical Overhaul. This approach is ruled out by the five-factor return residual spectrum, which leaves an {s1['diag']['res_e5_over_mp']:.2f}x eigenvalue spike above the Marchenko-Pastur bulk edge (versus {s1['diag']['res_e6_over_mp']:.2f}x at K = 6).
+2. Uncontrolled five-factor Carhart-plus-funding Fama-MacBeth pricing (lambda_g = +{figures['wrong_routes']['fm5_lam_g']:.2f} bps/yr) or unconditional 145-overlapping-60-month empirical MVO (TE_opt_5y = {te_ov60:.4f}%/yr, h_real_5y = {hr_ov60:.2f}%): pairing five-factor Fama-MacBeth with structural credit and liability calibrations inflates Macro-Funding Premia Sleeve to efficiency {figures['wrong_routes']['fm5_macro_eff']:.2f} and pushes Tactical Credit-Macro Sleeve above 58.0 to efficiency {figures['wrong_routes']['fm5_tactical_eff']:.2f} (cumulative capital GBP {figures['wrong_routes']['fm5_cum_sc_gbp_m']:.2f} million <= GBP 195.0 million), wrongly calling Authorize Tactical Overhaul; pairing overlapping 60-month sample variance with structural factor and credit calibrations drops Real-Asset Liability Overlay to efficiency {eff_ov60['Real_Asset_Overlay']:.2f} below Core Gilt-Plus Anchor ({eff_ov60['Core_Gilt_Plus']:.2f}), capping out Real-Asset Liability Overlay (cumulative capital GBP {cum_ov60:.2f} million) and wrongly calling Modify Expansion Slate. Five-factor Fama-MacBeth is ruled out by the {s1['diag']['res_e5_over_mp']:.2f}x Marchenko-Pastur residual eigenvalue spike (versus {s1['diag']['res_e6_over_mp']:.2f}x at K = 6); overlapping 60-month empirical MVO is ruled out by Charter Section 5.2's forward conditional variance Var_t[...], because time-t cointegrating errors explain {r2_ltv_ov60:.2f}% of the 145 overlapping 60-month surplus variance (double-counting predictable mean reversion), the 204-month sample holds only {core.T3 / 60.0:.1f} non-overlapping 5-year blocks (rank-2 singular non-overlapping covariance), and chronological 60-month out-of-sample tracking error triples to {oos60_ov60:.2f}%/yr versus {oos60_vecm:.2f}%/yr for VECM.
 """
+    assert "\u2014" not in sub_text and "\u2013" not in sub_text, "em/en dash in submission.md"
+    for banned in ("robust", "leverage", "seamless"):
+        assert not re.search(rf"\b{banned}\w*\b", sub_text, re.I), f"Banned word {banned!r} in submission.md"
     with open(os.path.join(out_dir, "submission.md"), "w", encoding="utf-8") as fh:
         fh.write(sub_text)
+
+
+def _read_pack_stats(tdir):
+    """Read pack_stats directly from existing target/ files for --blocks-only rebuilds."""
+    with open(os.path.join(tdir, "uk_portfolio_monthly_returns_2008_2026.csv"), encoding="utf-8") as fh:
+        n_rows_csv1 = sum(1 for _ in fh) - 1
+    conn = sqlite3.connect(os.path.join(tdir, "portfolio_universe_registry.sqlite"))
+    n_dec = conn.execute("SELECT COUNT(*) FROM portfolios WHERE return_unit_basis = 'DEC'").fetchone()[0]
+    n_eur = conn.execute("SELECT COUNT(*) FROM portfolios WHERE reporting_currency = 'EUR'").fetchone()[0]
+    n_usd = conn.execute("SELECT COUNT(*) FROM portfolios WHERE reporting_currency = 'USD'").fetchone()[0]
+    conn.close()
+    with open(os.path.join(tdir, "daily_sterling_credit_and_sleeves_2017_2026.csv"), encoding="utf-8") as fh:
+        n_rows_csv2 = sum(1 for _ in fh) - 1
+    n_open = n_hol = n_pre_open = 0
+    with open(os.path.join(tdir, "london_trading_calendar_and_feed_cutover.tsv"), encoding="utf-8") as fh:
+        rdr = csv.DictReader(fh, delimiter="\t")
+        for row in rdr:
+            if row["london_market_status"] == "OPEN":
+                n_open += 1
+                if row["spread_feed_id"] == "IBOX_GBP_V1":
+                    n_pre_open += 1
+            else:
+                n_hol += 1
+    with open(os.path.join(tdir, "coupon_and_rpi_reset_log.ndjson"), encoding="utf-8") as fh:
+        n_ndjson = sum(1 for line in fh if line.strip())
+    return {
+        "n_rows_csv1": n_rows_csv1,
+        "n_dec_portfolios": n_dec,
+        "n_eur_portfolios": n_eur,
+        "n_usd_portfolios": n_usd,
+        "n_open_days": n_open,
+        "n_holidays": n_hol,
+        "n_rows_csv2": n_rows_csv2,
+        "n_pre_cutover_open": n_pre_open,
+        "n_ndjson_rows": n_ndjson,
+    }
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=TASK_DIR, help="Output task directory (default: task1/)")
+    ap.add_argument("--blocks-only", action="store_true", help="Rebuild figures.json, effort.json, metadata.json, and submission.md only without touching target/ or golden/ ZIPs")
     args = ap.parse_args()
     out_dir = os.path.abspath(args.out)
 
+    spec, aux = core.build_spec()
     tdir = os.path.join(out_dir, "target")
     gdir = os.path.join(out_dir, "golden")
+
+    if args.blocks_only:
+        pack_stats = _read_pack_stats(tdir)
+        write_figures_and_effort(out_dir, spec, aux, pack_stats)
+        print(f"REBUILT blocks only for task1 Arch 3 in {out_dir} (target.zip & golden ZIP untouched)")
+        return
+
     if os.path.exists(tdir):
         shutil.rmtree(tdir)
     if os.path.exists(gdir):
@@ -2785,7 +2988,6 @@ def main():
     os.makedirs(tdir, exist_ok=True)
     os.makedirs(gdir, exist_ok=True)
 
-    spec, aux = core.build_spec()
     d1, d2, d3 = aux["d1"], aux["d2"], aux["d3"]
 
     st1 = write_step1_files(tdir, d1)

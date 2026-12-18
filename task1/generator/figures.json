@@ -253,7 +253,16 @@
         -0.4101
       ]
     },
-    "seed": 202711
+    "seed": 202711,
+    "univ_fm_rep_sr": -0.5181,
+    "cat_gx_eqpca_wls": [
+      535.2,
+      0.6847
+    ],
+    "cat_gx_wpca_wls": [
+      531.71,
+      0.68
+    ]
   },
   "step2_detail": {
     "n_open_days": 2500,
@@ -481,7 +490,14 @@
         46.91
       ]
     },
-    "seed": 202811
+    "seed": 202811,
+    "overlap_60m_n_windows": 145,
+    "overlap_60m_te": 3.8944,
+    "overlap_60m_hr": 64.83,
+    "overlap_60m_ltv_r2_pct": 48.94,
+    "overlap_60m_nonoverlap_blocks": 3.4,
+    "oos60_ov60": 13.59,
+    "oos60_vecm": 3.95
   },
   "wrong_routes": {
     "reflex_eff_macro": 39.4,
@@ -495,6 +511,16 @@
     "fm5_slate": [
       "Macro_Funding_Premia",
       "Tactical_Credit_Overlay"
+    ],
+    "ov60_te_5y": 3.8944,
+    "ov60_h_real_5y": 64.83,
+    "ov60_real_eff": 62.79,
+    "ov60_gilt_eff": 63.1,
+    "ov60_cum_sc_gbp_m": 170.97,
+    "ov60_slate": [
+      "Core_Gilt_Plus",
+      "Macro_Funding_Premia",
+      "Sterling_Corporate_Carry"
     ],
     "min_core_hurdle_gap": 11.0,
     "min_gilt_hurdle_gap": 5.2,
