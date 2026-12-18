@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "READY",
-  "stage": 5,
+  "status": "RUNS",
+  "stage": 6,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -139,9 +139,10 @@
     },
     {
       "architecture": 3,
+      "pass": "pre_sf11",
       "date": "2026-12-18",
       "mode": "holistic",
-      "report": "runs/holistic_check_v6.md",
+      "report": "runs/arch3_pre_sf11/holistic_check_v6.md",
       "verdict": "passed",
       "score": 5,
       "failed_checks": [],
@@ -176,26 +177,63 @@
         "submission.md_with_stump_block": "a9d82a68d17312862d66896246f1f1fb",
         "runs_run1.md": "942fcc025dae23a758d9edef3d445777"
       }
+    },
+    {
+      "architecture": 3,
+      "pass": "post_sf11",
+      "date": "2026-12-18",
+      "mode": "holistic",
+      "report": "runs/holistic_check_v6.md",
+      "verdict": "passed",
+      "score": 5,
+      "failed_checks": [],
+      "rubric": {
+        "run1": 0.10,
+        "run2": null,
+        "mean": 0.10,
+        "stumped": true
+      },
+      "correctness": "passed",
+      "determinism": "pinned",
+      "steps": {
+        "independent": 3,
+        "hard": 3,
+        "labels": "present",
+        "heaviest_share": 25,
+        "largest_item": 15
+      },
+      "first_break": {
+        "run1": "method_shortcut",
+        "run2": null
+      },
+      "must_fix": [],
+      "md5": {
+        "prompt.txt": "fce2ac3028a41a471c0b74d77b21276c",
+        "target.zip": "f28ed41f46a69b69c0b47c912db19c42",
+        "submission.md_audited": "a3c6018de5c22dbf2d59f6cf124b8440",
+        "submission.md_with_stump_block": "21974bfc0162a339714d179b086ad380",
+        "runs_run1.md": "ea694c27eedd92ae070f2047bb83fd14"
+      }
     }
   ],
   "runs": {
     "single_response": true,
-    "run1": 20.0,
+    "run1": 10.0,
     "run2": null,
-    "average": 20.0,
+    "average": 10.0,
     "files": [
       "runs/run1.md"
     ],
     "first_wrong_step": {
-      "run1": "Independent step 1: 5-factor Carhart+g Fama-MacBeth (+10,187.60 bps/yr, SR 2.4516) omitting 2 moderate-variance high-Sharpe latent factors (method_shortcut)"
+      "run1": "Independent step 1: 5-factor Carhart+g category-weighted Fama-MacBeth (+10,187.60 bps/yr, SR 2.4516) omitting 2 moderate-variance high-Sharpe latent factors (method_shortcut)"
     },
     "scores": {
-      "run1": 20.0,
+      "run1": 10.0,
       "run2": null,
-      "mean": 20.0,
-      "triage_run1": 22.0,
-      "counterfactual": 20.0,
-      "source": "in-house Holistic Audit v6 (0.20, 15/10 Step 3 split) and run-triage (22.0, 13/12 Step 3 split); platform rubric score owed"
+      "mean": 10.0,
+      "triage_run1": 10.0,
+      "counterfactual": 10.0,
+      "source": "in-house Holistic Audit v6 (0.10) and run-triage (10.0); platform rubric score owed"
     },
     "history": [
       {
@@ -226,8 +264,9 @@
       },
       {
         "architecture": 3,
+        "pass": "pre_sf11",
         "date": "2026-12-18",
-        "file": "runs/run1.md",
+        "file": "runs/arch3_pre_sf11/run1.md",
         "single_response": true,
         "run1_score": 20.0,
         "triage_score": 22.0,
@@ -236,7 +275,22 @@
         "spread": "Run 1 lost 6 of 7 analytical items across all 3 hard steps and REC (Step 1 0/25, Step 2 0/25, Step 3 TE_opt_5y 0/15 or 0/13, REC 0/15) all to deep method_shortcut classes; earned only Step 3 h_real_5y (64.83% inside [52.30%, 69.10%], 10 or 12 pts) and IF (10/10).",
         "first_break": "method_shortcut",
         "route": "SUBMIT",
-        "summary": "Response 1 worked 1h 37m, cleared 100% of Layer-1 hygiene and scope exclusions, and still committed to Modify Expansion Slate (GBP 184.14m) instead of Authorize Full Core Expansion (GBP 174.47m) after falling into 5-factor Carhart+g FM (+10,187.60 bps/yr, SR 2.4516), raw daily OLS (-6.6311%, CC_cred 20.3351%), and 145 overlapping 60-month windows (TE_opt_5y 3.8944%/yr, h_real_5y 64.83%). Holistic Audit v6 passed with score 5/5 (0.20, pinned, 0 failed checks); run-triage routed SUBMIT. Lesson: unconditional overlapping 60m sample variance still approaches the cointegrating real-asset share (~64.8%) while inflating TE by +28% to +47%."
+        "summary": "Response 1 worked 1h 37m, cleared 100% of Layer-1 hygiene and scope exclusions, and still committed to Modify Expansion Slate (GBP 184.14m) instead of Authorize Full Core Expansion (GBP 174.47m) after falling into 5-factor Carhart+g FM (+10,187.60 bps/yr, SR 2.4516), raw daily OLS (-6.6311%, CC_cred 20.3351%), and 145 overlapping 60-month windows (TE_opt_5y 3.8944%/yr, h_real_5y 64.83%). Holistic Audit v6 passed with score 5/5 (0.20, pinned, 0 failed checks); run-triage routed SUBMIT. Platform Holistic Audit v6 later flagged SF11 (Charter Section 5.2 Var_t[...] not ruling out overlapping 60m windows), triggering /fix-determinism."
+      },
+      {
+        "architecture": 3,
+        "pass": "post_sf11",
+        "date": "2026-12-18",
+        "file": "runs/run1.md",
+        "single_response": true,
+        "run1_score": 10.0,
+        "triage_score": 10.0,
+        "counterfactual_score": 10.0,
+        "hard_steps_missed": 3,
+        "spread": "Run 1 lost all 7 of 7 analytical items across all 3 independent hard steps and REC (Step 1 0/25, Step 2 0/25, Step 3 0/25, REC 0/15), all to deep method_shortcut classes; earned only IF (10/10, 0.0 analytical points, 0 band-luck leaks).",
+        "first_break": "method_shortcut",
+        "route": "SUBMIT",
+        "summary": "Post-SF11 Response 1 worked 1h 5m across 189 resources, cleared 100% of Layer-1 hygiene and all 4 scope exclusions, read Charter Section 5.2's SF11 pin verbatim to reject overlapping 60-month windows (3.8944%/yr), and still committed to Modify Expansion Slate (2 sleeves, GBP 118.14m) instead of Authorize Full Core Expansion (3 sleeves, GBP 174.47m) via 5-factor Carhart+g category-weighted FM (+10,187.60 bps/yr, SR 2.4516), raw daily OLS (-6.6311%, CC_cred 20.3351%), and 1-month i.i.d. MVO scaled by 12 (TE_opt_5y 7.5449%/yr, h_real_5y 18.0051%). Isolated Holistic Audit v6 passed with score 5/5 (0.10, pinned, 0 failed_checks, 0 must_fix); run-triage routed SUBMIT with zero score disagreement."
       }
     ]
   },
@@ -253,5 +307,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "RESHIPPED (arch 3, SF11 determinism repair): Charter Section 5.2 pinned, submission.md Alternatives box quotes pin verbatim, freeze.py determinism PASS, 16 gates PASS, audit_containers 0 FAIL 0 WARN, leak-reader Pass 3 CLEAN, determinism-judge Pass 3 DETERMINISTIC / APPROVE. Re-upload target.zip (f28ed41f46a69b69c0b47c912db19c42) and paste updated submission.md (a3c6018de5c22dbf2d59f6cf124b8440)."
+  "resume": "RUNS (arch 3 post-SF11) PASSED: Holistic Audit v6 score 5/5 (Run 1 0.10, pinned, 0 failed_checks, 0 must_fix), run-triage SUBMIT (Run 1 10.0, 0/7 analytical hits, 3/3 hard steps stumped), submission.md stump block rebuilt (21974bfc0162a339714d179b086ad380, target.zip & golden ZIP untouched). Ready for /approve and platform paste/submission."
 }
