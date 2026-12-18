@@ -1,114 +1,24 @@
 {
   "task": "task2",
-  "title": "2027 Alpine Embankment Dam Stabilization Crew Allocation",
-  "as_of": "2027-01-14",
-  "decision": "Select the Top-2 priority Alpine embankment dams for 2027 melt-season emergency stabilization crew deployment under the hard two-crew cap.",
-  "deliverables": [
-    "alpine_dam_crew_allocation_2027.csv",
-    "alpine_dam_anomaly_diagnostics_2027.xlsx",
-    "alpine_dam_priority_briefing_2027.pptx"
-  ],
-  "distractor_files": [
-    "cantonal_turbine_dispatch_ledger_2026.xlsx",
-    "alpine_access_road_avalanche_log_2026.txt"
-  ],
-  "stated_inputs": {
-    "directive": "AATS-2027-04",
-    "facilities": [
-      "Turtmannalp",
-      "Gomsgrat",
-      "Aversjoch",
-      "Dischmawand",
-      "Binnental"
-    ],
-    "crew_cap": 2,
-    "reference_scales": {
-      "Q_s0_kt_yr": 160.0,
-      "Q_L0_L_s": 140.0,
-      "rho2_0_ohm_m": 1500.0
-    },
-    "index_weights": [
-      0.35,
-      0.35,
-      0.3
-    ],
-    "archive_close_utc": "2026-12-31"
-  },
-  "field_terms": [
-    "suspended-sediment load",
-    "headrace tunnel leak rate",
-    "embankment core resistivity",
-    "Coupled Instability Index",
-    "optical backscatter FNU",
-    "full-supply head",
-    "Schlumberger sounding"
-  ],
-  "files": {
-    "cantonal_alpine_dam_anomaly_directive_2027.pdf": {
-      "source": "Amt fuer Alpinen Talsperrenschutz",
-      "pull_date": "2027-01-12",
-      "license": "Cantonal Public Engineering Standard",
-      "method": "Authoritative regulatory directive compiled in LibreOffice Writer"
-    },
-    "intake_turbidity_and_discharge_2021_2026.csv": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Hydrometry Network",
-      "pull_date": "2027-01-03",
-      "license": "Cantonal Monitoring Archive",
-      "method": "Simulated 6-hourly station telemetry export"
-    },
-    "river_adcp_and_sieve_transects.sqlite": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Field Hydrometry Unit",
-      "pull_date": "2027-01-06",
-      "license": "Cantonal Monitoring Archive",
-      "method": "Simulated relational transect, sieve, calibration, and design-hydrograph database"
-    },
-    "headrace_scada_transients_2021_2026.csv": {
-      "source": "Valais-Graubuenden Hydropower Safety Board Plant SCADA",
-      "pull_date": "2027-01-07",
-      "license": "Cantonal Operational Archive",
-      "method": "Simulated 2 Hz routine turbine load-rejection pressure archive"
-    },
-    "powerhouse_fast_impulse_waveforms.ndjson": {
-      "source": "Valais-Graubuenden Hydropower Safety Board Commissioning Engineering",
-      "pull_date": "2027-01-09",
-      "license": "Cantonal Operational Archive",
-      "method": "Simulated 10 Hz commissioning impulse pressure waveforms"
-    },
-    "headrace_tunnel_specs.json": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Hydraulic Structures Registry",
-      "pull_date": "2027-01-08",
-      "license": "Cantonal Engineering Register",
-      "method": "Structured tunnel geometry and head specification register"
-    },
-    "crest_dc_ves_soundings_2021_2026.csv": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
-      "pull_date": "2027-01-10",
-      "license": "Cantonal Monitoring Archive",
-      "method": "Simulated Schlumberger vertical electrical sounding campaign export"
-    },
-    "crest_fem_induction_soundings.ndjson": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
-      "pull_date": "2027-01-11",
-      "license": "Cantonal Monitoring Archive",
-      "method": "Simulated multi-frequency horizontal-coplanar loop-induction archive"
-    },
-    "crest_geophysical_arrays.xlsx": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Geophysics Section",
-      "pull_date": "2027-01-05",
-      "license": "Cantonal Engineering Register",
-      "method": "Structured crest array geometry and instrument register"
-    },
-    "cantonal_turbine_dispatch_ledger_2026.xlsx": {
-      "source": "Valais-Graubuenden Hydropower Safety Board Commercial Dispatch",
-      "pull_date": "2027-01-04",
-      "license": "Cantonal Commercial Ledger",
-      "method": "Simulated 2026 monthly electricity dispatch and wholesale tariff summary"
-    },
-    "alpine_access_road_avalanche_log_2026.txt": {
-      "source": "Amt fuer Alpinen Talsperrenschutz Valley Access Operations",
-      "pull_date": "2027-01-04",
-      "license": "Cantonal Operations Log",
-      "method": "Simulated winter road clearance and avalanche-control text log"
-    }
-  }
+  "architecture": "v5",
+  "title": "2027 Northern Karst-Corridor Stabilization Rig Assignment",
+  "domain": "physical-environmental-sciences",
+  "subdomain": "environmental-monitoring-exceedance",
+  "analysis_type": "anomaly-detection",
+  "source": "Synthetic physical-environmental simulation (Cahn-Fullman 3D spherical chord geometry, stationary Ornstein-Uhlenbeck foundation uplift diffusion, and multi-channel spiked-covariance microseismic swarms)",
+  "pull_date": "2027-01-18",
+  "license": "CC-BY-4.0 (synthetic research and benchmark dataset)",
+  "files": [
+    "borehole_karst_intercepts_2021_2026.csv",
+    "corridor_facility_register.tsv",
+    "corridor_freight_tonnage_log_2026.xlsx",
+    "microgravity_porosity_surveys.xlsx",
+    "microseismic_swarm_frames.sqlite",
+    "ncgisd_karst_corridor_standard_2027.pdf",
+    "northern_camps_fuel_deliveries_2026.txt",
+    "piezometer_blowout_thresholds.json",
+    "piezometer_commissioning_bursts.ndjson",
+    "piezometer_uplift_2021_2026.csv",
+    "seismic_array_calibration.json"
+  ]
 }

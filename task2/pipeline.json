@@ -1,30 +1,28 @@
 {
   "task": "task2",
-  "status": "RUNS",
-  "stage": 6,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "physical-environmental-sciences",
-  "subdomain": "geophysical-retrieval-remote-sensing",
+  "subdomain": "environmental-monitoring-exceedance",
   "objective": "anomaly-detection",
-  "architecture": 4,
+  "architecture": 5,
   "loops": 2,
-  "call": "Turtmannalp (#1) and Gomsgrat (#2) under hard 2-crew 2027 melt-season cap",
-  "chain": "assembly-reconciliation -> missingness-measurement -> modeling -> validation -> forecasting -> synthesis",
+  "call": "Kluane Crossing (#1) under lone 2027 deep-grout stabilization rig cap",
+  "chain": "assembly-reconciliation -> missingness-measurement -> modeling -> validation -> synthesis",
   "precut": "PASS (104/104, Level 5 core.py)",
   "template_check": "PASS (0 BLOCK)",
   "effort": "PASS (reflex 10, rigorous 10, any 2 hard lost 35, golden 100)",
-  "leak": "CLEAN (0 LEAK; isolated leak-reader CLEAN on all REVIEW lines, Pass 2 realism polish verified)",
+  "leak": "CLEAN (0 LEAK; isolated leak-reader Overall: CLEAN on all 9 REVIEW groups, 4 cosmetic packaging polishes verified in Pass 2)",
   "duplicate_check": "PASS (guard.py, skeleton.py, heart, surface all PASS)",
-  "judge": "DETERMINISTIC / APPROVE (Pass 2: 47 figures checked, 0 mismatches, 0/891 flips, unpinned_forks=none, giveaways=none; md5 prompt=8d429cd3915b27f97377d7744aea9513, target.zip=0fd538692dde0e21d7c09ed1059bb6a7, submission.md=f0cb72664f17c185d111f1c94bf6ea97)",
+  "judge": "DETERMINISTIC / APPROVE (Pass 2: 20 core + 38 diagnostic/route figures checked, 0 mismatches, 0/1584 synchronized flips, unpinned_forks=none, giveaways=none, Rule 6 & Rule 8 PASS; md5 prompt=f6cc8cf247ce96d2db27b760c74affce, target.zip=0cbbed0b6c1a72d74065715330a37fbd, submission.md=dbf5fae22453139290c20a41e2f71150)",
   "holistic": null,
   "runs": {
     "single_response": true,
-    "files": [
-      "runs/arch4_run1.md"
-    ],
-    "score_1": 100,
-    "verdict": "REDESIGN_REROOT",
+    "files": [],
+    "score_1": null,
+    "verdict": null,
     "history": [
       {
         "architecture": 1,
@@ -65,5 +63,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "Stage 6 RUNS (arch 4): Run 1 scored 100/100 (0/3 steps stumped, 15/15 figures in band, exact Top-2 pair {Gomsgrat, Turtmannalp}). Routed to REDESIGN_REROOT (Arch 5); R28-R30 logged in precedents.json. Awaiting user go-ahead on Arch 5 strategy."
+  "resume": "Stage 5 READY (arch 5): Kluane Crossing (#1, R=1.525) under lone 2027 deep-grout stabilization rig cap; 16/16 gates PASS (0 FAIL), audit_containers 0 FAIL/0 WARN, leak-reader CLEAN, determinism-judge Pass 2 DETERMINISTIC/APPROVE (0/1584 synchronized flips). Ready for author voice check and platform upload."
 }

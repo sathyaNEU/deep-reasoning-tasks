@@ -1,938 +1,926 @@
 #!/usr/bin/env python3
-"""task2/generator/core.py -- Architecture 4 Level 5 core proof.
-
-Swiss Alpine Hydropower Dam-Safety Anomaly Allocation (Valais & Graubuenden, Switzerland):
-Select the exact Top-2 priority embankment dams under a hard 2-crew 2027 summer-melt stabilization cap
-across 5 named dams (Turtmannalp, Gomsgrat, Aversjoch, Dischmawand, Binnental) via the non-additive
-multiplicative Coupled Instability Index:
-
-    Lambda_i = (Q_{s,2027,i} / 160.0)^0.35 * (Q_{L,2027,i} / 140.0)^0.35 * (rho_{2,i} / 1500.0)^0.30
-
-Three genuinely independent, ALL-HARD (25/25/25 + 15 REC + 10 IF = 100) physical-environmental
-inverse problems on completely disjoint measurement systems, each exhibiting a Dual-Confirmation
-Noise-Floor Illusion (chi2_red ~ 1.0 on primary data AND misleading 1st-order companion checks).
 """
-import math
-import os
-import sys
-import numpy as np
-from scipy.optimize import least_squares
-from scipy.special import j0, j1, jn_zeros
+task2 (Architecture 5, v5) - Core Mathematical Proof (Level 5 Anti-Oracle)
+Northern Cordillera Geohazard & Infrastructure Safety Directorate (NCGISD, Canada)
+Statutory Standard NCG-2027-08 | Five Karst-Underlain Northern Corridor Facilities
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-STUMP_DIR = os.path.join(HERE, "..", "..", ".agents", "skills", "stumping")
-sys.path.insert(0, STUMP_DIR)
+Decision: Select the SINGLE #1 critical facility for the lone 2027 emergency
+deep-grout stabilization rig (`pick_one_of_n` / `rank_n_name_one`) ranked by:
+    R_i = (V_c_i / 4.0) * (P_u_i / 50.0) * (E_coh_i / 3.0)
+
+Three genuinely independent ALL-HARD anti-oracle steps (ZERO white-noise residual
+alarm; standard/ML/CV models hit chi2 ~ 1.0 on all direct observables):
+  - Step 1 (S1): 1D Borehole Chord-to-3D Spherical Cavity Stereological Inversion
+    (Cahn-Fullman / Wicksell exact theorem: V_V(D > Dc) = int_{Dc}^inf l n_L(l) dl
+    + (1/3) Dc^2 n_L(Dc), masked by exact total-porosity Delesse agreement against
+    microgravity porosity surveys).
+  - Step 2 (S2): Continuous-Time Ornstein-Uhlenbeck First-Passage Inter-Tick
+    Overshoot (exact Kolmogorov backward PDE / Siegert survival on uniform 12-hour
+    piezometer telemetry verified for Holder-1/2 roughness on calm 5-min bursts).
+  - Step 3 (S3): High-Dimensional Random-Matrix BBP / Marchenko-Pastur Spiked-
+    Covariance Spectral Debiasing (exact BBP / Benaych-Georges-Nadakuditi Stieltjes
+    / unbiased Frobenius U-statistic inversion on 120-channel microseismic swarms,
+    where 1-factor PCA/PPCA leaves pure white-noise residuals while inflating high-c
+    sites up to +145%, and out-of-sample CV-PCA deflates high-c sites by -50% to -85%).
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+import numpy as np
+from scipy import linalg, optimize, stats
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / ".agents" / "skills" / "stumping"))
 import corelib  # noqa: E402
 
-DAMS = ["Turtmannalp", "Gomsgrat", "Aversjoch", "Dischmawand", "Binnental"]
-
-# Statutory reference scales & exponents for the Coupled Instability Index Lambda_i
-REF_QS = 160.0      # kt/yr
-REF_QL = 140.0      # L/s
-REF_RHO2 = 1500.0   # Ohm.m
-W_QS, W_QL, W_RHO2 = 0.35, 0.35, 0.30
-
-# Physical constants (exact SI)
-G_ACC = 9.80665
-KAPPA = 0.41
-MU0 = 4.0 * np.pi * 1e-7
-RHO_W = 1000.0
-RHO_S = 2650.0      # quartz grain density kg/m^3
-SUB_SPEC = (RHO_S - RHO_W) / RHO_W  # 1.65
-
 # =============================================================================
-# STEP 1 PHYSICS: MULTI-CLASS ROUSE-EINSTEIN TURBULENT SEDIMENT FLUX
+# STATUTORY CONSTANTS & FACILITY PARAMETERS (FROZEN FOR ARCH 5)
 # =============================================================================
-D_UM = np.array([12.0, 24.0, 42.0, 75.0, 130.0, 210.0, 320.0, 460.0, 620.0, 820.0])
-D_M = D_UM * 1e-6
-Z_REF_FRAC = 0.68   # fixed intake sensor elevation z_ref / H
-Z_A_FRAC = 0.02     # statutory suspended-load bedload reference elevation z_a / H
+SEED = 20270518
+FACILITIES = [
+    "Kluane Crossing",
+    "Liard Bench",
+    "Nahanni Ridge",
+    "Cassiar Shelf",
+    "Atlin Basin",
+]
 
+D_CRIT_M = 4.0       # Statutory critical 3D spherical-equivalent cavity diameter (m)
+MELT_DAYS = 90.0     # Statutory spring melt-season duration (days)
+DT_POLL_D = 0.5      # Uniform 12-hour telemetry polling interval across all 5 facilities
+P_SENS = 120         # Uniform 120-channel geophone array across all 5 facilities
+K_EPISODES = 28      # 28 microseismic swarm episodes per facility (2021-2026)
 
-def water_kinematic_viscosity(temp_c):
-    return 1.787e-6 / (1.0 + 0.03368 * temp_c + 0.000221 * (temp_c ** 2))
+REF_VC = 4.0         # Statutory reference V_c (%)
+REF_PU = 50.0        # Statutory reference P_u (%)
+REF_ECOH = 3.0       # Statutory reference E_coh ((mm/s)^2)
 
-
-def settling_velocity(d_m, temp_c, law="ferguson_church"):
-    nu = water_kinematic_viscosity(temp_c)
-    if law == "ferguson_church":
-        return (SUB_SPEC * G_ACC * d_m**2) / (18.0 * nu + np.sqrt(0.75 * 1.0 * SUB_SPEC * G_ACC * d_m**3))
-    if law == "soulsby":
-        d_star = d_m * ((G_ACC * SUB_SPEC) / (nu**2)) ** (1.0 / 3.0)
-        return (nu / d_m) * (np.sqrt(10.36**2 + 1.049 * (d_star**3)) - 10.36)
-    if law == "cheng":
-        d_star = d_m * ((G_ACC * SUB_SPEC) / (nu**2)) ** (1.0 / 3.0)
-        return (nu / d_m) * ((np.sqrt(25.0 + 1.2 * (d_star**2)) - 5.0) ** 1.5)
-    if law == "dietrich":
-        # Dietrich (1982) Water Resources Research natural quartz grains (CSF=0.7, Powers roundness P=3.5)
-        csf, powers_p = 0.7, 3.5
-        d_star3 = (SUB_SPEC * G_ACC * (d_m ** 3)) / (nu ** 2)
-        lD = np.log10(d_star3)
-        R1 = -3.76715 + 1.92944 * lD - 0.09815 * (lD ** 2) - 0.00575 * (lD ** 3) + 0.00056 * (lD ** 4)
-        R2 = (np.log10(1.0 - (1.0 - csf) / 0.85)
-              - ((1.0 - csf) ** 2.3) * np.tanh(lD - 4.6)
-              + 0.3 * (0.5 - csf) * ((1.0 - csf) ** 2) * (lD - 4.6))
-        R3 = (0.65 - (csf / 2.83) * np.tanh(lD - 4.6)) ** (1.0 + (3.5 - powers_p) / 2.5)
-        w_star = R3 * (10.0 ** (R1 + R2))
-        return (w_star * SUB_SPEC * G_ACC * nu) ** (1.0 / 3.0)
-    raise ValueError(law)
-
-
-def rouse_flux_multiplier(p_ref, u_star, H, z0, temp_c, beta_s, law="ferguson_church", n_quad=240, quad_mode="geom"):
-    """Exact depth-integrated suspended-load flux multiplier relative to U_bar * (H - z_a) * C(z_ref)."""
-    ws = settling_velocity(D_M, temp_c, law=law)
-    zr = ws / (beta_s * KAPPA * u_star)
-    z_a = Z_A_FRAC * H
-    z_ref = Z_REF_FRAC * H
-    if quad_mode == "geom":
-        z = np.geomspace(z_a, H * 0.9995, n_quad)
-        u_z = (u_star / KAPPA) * np.log(z / z0)
-        u_bar = np.trapezoid(u_z, z) / (H - z_a)
-        fac = ((H - z[:, None]) / z[:, None]) * (z_ref / (H - z_ref))
-        c_rel = np.sum(p_ref[None, :] * (fac ** zr[None, :]), axis=1)
-        return float(np.trapezoid(u_z * c_rel, z) / (u_bar * (H - z_a)))
-    elif quad_mode == "gauss":
-        xs, ws_q = np.polynomial.legendre.leggauss(64)
-        lu_a, lu_b = np.log(z_a), np.log(H * 0.9995)
-        lu = 0.5 * (lu_b - lu_a) * xs + 0.5 * (lu_b + lu_a)
-        w_lu = 0.5 * (lu_b - lu_a) * ws_q
-        z = np.exp(lu)
-        u_z = (u_star / KAPPA) * np.log(z / z0)
-        u_bar = np.sum(w_lu * z * u_z) / (H - z_a)
-        fac = ((H - z[:, None]) / z[:, None]) * (z_ref / (H - z_ref))
-        c_rel = np.sum(p_ref[None, :] * (fac ** zr[None, :]), axis=1)
-        return float(np.sum(w_lu * z * u_z * c_rel) / (u_bar * (H - z_a)))
-    raise ValueError(quad_mode)
-
-
-def rouse_single_zr_multiplier(zr_scalar, u_star, H, z0):
-    z_a = Z_A_FRAC * H
-    z_ref = Z_REF_FRAC * H
-    z = np.geomspace(z_a, H * 0.9995, 240)
-    u_z = (u_star / KAPPA) * np.log(z / z0)
-    u_bar = np.trapezoid(u_z, z) / (H - z_a)
-    fac = ((H - z) / z) * (z_ref / (H - z_ref))
-    return float(np.trapezoid(u_z * (fac ** zr_scalar), z) / (u_bar * (H - z_a)))
-
-
-# True Step 1 dam-river physical parameters
-STEP1_TRUE = {
-    "Turtmannalp": {
-        "a_rc": 1.02, "b_rc": 1.48, "H_ref": 2.45, "z0": 0.0052, "u_star_ref": 0.098, "beta_s": 1.04,
-        "Q_hist_mean": 18.0, "Q_2027_scale": 1.14, "T_w": 6.2,
-        "p_ref": np.array([0.218, 0.258, 0.212, 0.125, 0.072, 0.047, 0.034, 0.023, 0.0086, 0.0024]),
-    },
-    "Gomsgrat": {
-        "a_rc": 1.42, "b_rc": 1.45, "H_ref": 2.52, "z0": 0.0055, "u_star_ref": 0.102, "beta_s": 1.05,
-        "Q_hist_mean": 17.8, "Q_2027_scale": 1.13, "T_w": 6.4,
-        "p_ref": np.array([0.245, 0.280, 0.218, 0.116, 0.060, 0.035, 0.024, 0.015, 0.0052, 0.0018]),
-    },
-    "Aversjoch": {
-        "a_rc": 4.25, "b_rc": 1.44, "H_ref": 2.65, "z0": 0.0048, "u_star_ref": 0.108, "beta_s": 1.05,
-        "Q_hist_mean": 19.8, "Q_2027_scale": 1.11, "T_w": 6.8,
-        "p_ref": np.array([0.305, 0.305, 0.205, 0.095, 0.048, 0.022, 0.012, 0.0062, 0.0015, 0.0003]),
-    },
-    "Dischmawand": {
-        "a_rc": 1.82, "b_rc": 1.43, "H_ref": 2.40, "z0": 0.0050, "u_star_ref": 0.104, "beta_s": 1.04,
-        "Q_hist_mean": 17.5, "Q_2027_scale": 1.11, "T_w": 6.5,
-        "p_ref": np.array([0.270, 0.292, 0.215, 0.106, 0.054, 0.030, 0.018, 0.0105, 0.0034, 0.0011]),
-    },
-    "Binnental": {
-        "a_rc": 2.15, "b_rc": 1.44, "H_ref": 2.48, "z0": 0.0053, "u_star_ref": 0.102, "beta_s": 1.05,
-        "Q_hist_mean": 18.4, "Q_2027_scale": 1.12, "T_w": 6.3,
-        "p_ref": np.array([0.262, 0.286, 0.214, 0.110, 0.056, 0.032, 0.021, 0.0130, 0.0045, 0.0015]),
-    },
+# Step 1 true 3D spherical cavity populations (small rockmass pores + macro karst voids)
+# L_tot ~ 115,000-135,000 m per facility (~4,000-5,000 cavity intercepts per facility)
+S1_TRUE = {
+    "Kluane Crossing": dict(L=132000.0, v_small=0.0110, mu_s=math.log(1.15), sg_s=0.22, v_macro=0.0540, mu_m=math.log(4.78), sg_m=0.16),
+    "Liard Bench":     dict(L=122000.0, v_small=0.0105, mu_s=math.log(1.10), sg_s=0.22, v_macro=0.0450, mu_m=math.log(6.50), sg_m=0.17),
+    "Nahanni Ridge":   dict(L=126000.0, v_small=0.0100, mu_s=math.log(1.20), sg_s=0.22, v_macro=0.0475, mu_m=math.log(7.55), sg_m=0.17),
+    "Cassiar Shelf":   dict(L=118000.0, v_small=0.0120, mu_s=math.log(1.15), sg_s=0.22, v_macro=0.0425, mu_m=math.log(6.75), sg_m=0.17),
+    "Atlin Basin":     dict(L=122000.0, v_small=0.0115, mu_s=math.log(1.15), sg_s=0.22, v_macro=0.0440, mu_m=math.log(7.15), sg_m=0.17),
 }
-for _p in STEP1_TRUE.values():
-    _p["p_ref"] = _p["p_ref"] / _p["p_ref"].sum()
 
-
-# =============================================================================
-# STEP 2 PHYSICS: EXACT 1D HYDRAULIC TRANSIENT TRANSFER MATRIX (TMM)
-# =============================================================================
-def tmm_impedance(omega_arr, L, a, D, f_darcy, Q0, H_test, gamma_u, xi_L, K_L):
-    """Exact 1D frequency-domain hydraulic impedance Z(omega) = -h(L)/q(L) at powerhouse valve."""
-    A = np.pi * (D / 2.0) ** 2
-    R_st = f_darcy * Q0 / (G_ACC * D * A**2)
-    L_h = 1.0 / (G_ACC * A)
-    C_h = G_ACC * A / (a**2)
-    iw = 1j * omega_arr
-    Z_s = iw * L_h + R_st + gamma_u * L_h * np.sqrt(2.0 * iw)
-    Y_p = iw * C_h
-    mu = np.sqrt(Z_s * Y_p)
-    Zc = np.sqrt(Z_s / Y_p)
-    x1, x2 = xi_L * L, (1.0 - xi_L) * L
-    Q_L_test = K_L * np.sqrt(2.0 * G_ACC * H_test)
-    Y_L = Q_L_test / (2.0 * H_test)
-    h1 = -Zc * np.sinh(mu * x1)
-    q1 = np.cosh(mu * x1)
-    q1p = q1 - Y_L * h1
-    hL = np.cosh(mu * x2) * h1 - Zc * np.sinh(mu * x2) * q1p
-    qL = -(1.0 / Zc) * np.sinh(mu * x2) * h1 + np.cosh(mu * x2) * q1p
-    return -hL / qL
-
-
-def tmm_modal_alphas(L, a, D, f_darcy, Q0, H_test, gamma_u, xi_L, K_L, ns=(1, 3, 5, 7, 9, 11)):
-    f1 = a / (4.0 * L)
-    out = []
-    for n in ns:
-        w0 = 2.0 * np.pi * n * f1
-        wg = np.linspace(w0 * 0.93, w0 * 1.07, 901)
-        Zm = np.abs(tmm_impedance(wg, L, a, D, f_darcy, Q0, H_test, gamma_u, xi_L, K_L))
-        pk = np.max(Zm)
-        ab = np.where(Zm >= pk / np.sqrt(2.0))[0]
-        out.append(float((wg[ab[-1]] - wg[ab[0]]) / 2.0))
-    return np.array(out)
-
-
-def lee2005_modal_alphas(L, a, D, f_darcy, Q0, H_test, gamma_u, xi_L, K_L, ns=(1, 3, 5, 7, 9, 11)):
-    A = np.pi * (D / 2.0) ** 2
-    f1 = a / (4.0 * L)
-    a_st = f_darcy * Q0 / (2.0 * D * A)
-    Zc0 = a / (G_ACC * A)
-    Q_L_test = K_L * np.sqrt(2.0 * G_ACC * H_test)
-    Y_L = Q_L_test / (2.0 * H_test)
-    ns_a = np.asarray(ns, dtype=float)
-    w_n = 2.0 * np.pi * ns_a * f1
-    return a_st + 0.5 * gamma_u * np.sqrt(w_n) + (a / L) * Zc0 * Y_L * (np.sin(0.5 * ns_a * np.pi * xi_L) ** 2)
-
-
-STEP2_TRUE = {
-    "Turtmannalp": {"L": 1520.0, "a": 1125.0, "D": 2.20, "f_d": 0.0165, "Q0": 11.4, "H_test": 146.0, "H_FSL": 182.0,
-                    "gamma_u": 0.0145, "xi_L": 0.270, "Q_L_FSL_Ls": 196.0},
-    "Gomsgrat":    {"L": 1480.0, "a": 1135.0, "D": 2.15, "f_d": 0.0160, "Q0": 11.0, "H_test": 148.0, "H_FSL": 185.0,
-                    "gamma_u": 0.0125, "xi_L": 0.215, "Q_L_FSL_Ls": 248.0},
-    "Aversjoch":   {"L": 1560.0, "a": 1105.0, "D": 2.25, "f_d": 0.0180, "Q0": 11.8, "H_test": 142.0, "H_FSL": 176.0,
-                    "gamma_u": 0.0365, "xi_L": 0.690, "Q_L_FSL_Ls": 168.0},
-    "Dischmawand": {"L": 1450.0, "a": 1095.0, "D": 2.20, "f_d": 0.0195, "Q0": 11.6, "H_test": 144.0, "H_FSL": 178.0,
-                    "gamma_u": 0.0560, "xi_L": 0.870, "Q_L_FSL_Ls": 106.0},
-    "Binnental":   {"L": 1510.0, "a": 1110.0, "D": 2.22, "f_d": 0.0175, "Q0": 11.2, "H_test": 145.0, "H_FSL": 180.0,
-                    "gamma_u": 0.0295, "xi_L": 0.625, "Q_L_FSL_Ls": 178.0},
+# Step 2 true stationary OU foundation uplift pressure processes (uniform 12-hour polling)
+# P_crit = mu + z_crit * sigma_stat
+S2_TRUE = {
+    "Kluane Crossing": dict(mu=420.0, sigma_stat=28.0, kappa=2.55, z_crit=3.36),  # fast fractured karst -> Cont ~62%, Disc ~7%
+    "Liard Bench":     dict(mu=395.0, sigma_stat=25.0, kappa=1.35, z_crit=3.24),  # moderate-fast -> Cont ~49%, Disc ~9%
+    "Nahanni Ridge":   dict(mu=440.0, sigma_stat=30.0, kappa=0.80, z_crit=3.08),  # moderate -> Cont ~47%, Disc ~14%
+    "Cassiar Shelf":   dict(mu=465.0, sigma_stat=26.0, kappa=0.16, z_crit=2.45),  # slow clay till -> Cont ~47%, Disc ~32% (Step 2 decoy!)
+    "Atlin Basin":     dict(mu=410.0, sigma_stat=27.0, kappa=0.45, z_crit=2.88),  # slow-mod -> Cont ~48%, Disc ~21%
 }
-for _p in STEP2_TRUE.values():
-    _p["K_L"] = (_p["Q_L_FSL_Ls"] / 1000.0) / np.sqrt(2.0 * G_ACC * _p["H_FSL"])
 
-
-# =============================================================================
-# STEP 3 PHYSICS: EXACT BESSEL-ZERO GAUSS-LEGENDRE HANKEL (DC-VES + WAIT FEM)
-# =============================================================================
-S_VES = np.geomspace(1.5, 160.0, 24)        # Schlumberger AB/2 half-spacings (m)
-F_FEM = np.geomspace(250.0, 45000.0, 12)    # Loop-loop induction frequencies (Hz)
-R_COILS = (15.0, 25.0)                      # Two HCP coil spacings (m)
-
-
-def _build_hankel_table(order, n_lobes, n_gl, n_tail):
-    zeros = np.concatenate([[0.0], jn_zeros(order, n_lobes)])
-    gl_x, gl_w = np.polynomial.legendre.leggauss(n_gl)
-    xs_list, ws_list, lidx = [], [], []
-    for k in range(n_lobes):
-        a, b = zeros[k], zeros[k + 1]
-        mid, half = 0.5 * (a + b), 0.5 * (b - a)
-        x = mid + half * gl_x
-        w = half * gl_w
-        Jval = j0(x) if order == 0 else j1(x)
-        xs_list.append(x)
-        ws_list.append(w * Jval)
-        lidx.append(np.full(n_gl, k, dtype=int))
-    x_all = np.concatenate(xs_list)
-    wJ_all = np.concatenate(ws_list)
-    l_all = np.concatenate(lidx)
-    lw = np.ones(n_lobes)
-    denom = float(2 ** n_tail)
-    for j in range(n_tail):
-        lw[n_lobes - n_tail + j] = sum(math.comb(n_tail, m) for m in range(j + 1, n_tail + 1)) / denom
-    return x_all, wJ_all * lw[l_all]
-
-
-_H1_A = _build_hankel_table(1, 32, 10, 8)
-_H1_B = _build_hankel_table(1, 44, 12, 10)
-_H0_A = _build_hankel_table(0, 32, 10, 8)
-_H0_B = _build_hankel_table(0, 44, 12, 10)
-
-
-def dc_ves_forward(rho1, h1, rho2, h2, rho3, grid="A"):
-    x, w = _H1_A if grid == "A" else _H1_B
-    lam = x[None, :] / S_VES[:, None]
-    th2 = np.tanh(lam * h2)
-    T2 = rho2 * (rho3 + rho2 * th2) / (rho2 + rho3 * th2)
-    th1 = np.tanh(lam * h1)
-    T1 = rho1 * (T2 + rho1 * th1) / (rho1 + T2 * th1)
-    return rho1 + ((T1 - rho1) * x[None, :]) @ w
-
-
-def fem_hcp_forward(rho1, h1, rho2, h2, rho3, r_coil=25.0, grid="A"):
-    x, w = _H0_A if grid == "A" else _H0_B
-    lam = x / r_coil
-    sig1, sig2, sig3 = 1.0 / rho1, 1.0 / rho2, 1.0 / rho3
-    om = 2.0 * np.pi * F_FEM[:, None]
-    u1 = np.sqrt(lam[None, :] ** 2 + 1j * om * MU0 * sig1)
-    u2 = np.sqrt(lam[None, :] ** 2 + 1j * om * MU0 * sig2)
-    u3 = np.sqrt(lam[None, :] ** 2 + 1j * om * MU0 * sig3)
-    th2 = np.tanh(u2 * h2)
-    uh2 = u2 * (u3 + u2 * th2) / (u2 + u3 * th2)
-    th1 = np.tanh(u1 * h1)
-    uh1 = u1 * (uh2 + u1 * th1) / (u1 + uh2 * th1)
-    r_TE = (lam[None, :] - uh1) / (lam[None, :] + uh1)
-    return 1.0 - (r_TE * (x[None, :] ** 2)) @ w
-
-
-STEP3_TRUE = {
-    "Turtmannalp": (94.0, 5.2, 2920.0,  3.5, 46.0),
-    "Gomsgrat":    (88.0, 4.9, 2580.0,  3.9, 44.0),
-    "Aversjoch":   (102.0, 5.4, 1120.0, 16.5, 50.0),
-    "Dischmawand": (92.0, 5.1, 1060.0, 16.0, 48.0),
-    "Binnental":   (108.0, 5.5, 1320.0, 23.0, 52.0),
+# Step 3 true spiked-covariance microseismic swarm arrays (p=120 uniform, K=28 episodes)
+# Kluane has c=0.86 (Naive PCA +44%, CV-PCA -45%);
+# Atlin has high c=1.88 (Naive PCA +125%, flips #1 above Kluane!);
+# Liard has tiny c=0.22 (CV-PCA only -12%, flips #1 above Kluane!).
+S3_TRUE = {
+    "Kluane Crossing": dict(n=140, sigma2=1.05, ell=2.92),  # c=0.86, theta=3.066
+    "Liard Bench":     dict(n=540, sigma2=0.92, ell=3.55),  # c=0.22, theta=3.266 (CV-PCA decoy!)
+    "Nahanni Ridge":   dict(n=360, sigma2=0.95, ell=3.32),  # c=0.33, theta=3.154
+    "Cassiar Shelf":   dict(n=210, sigma2=1.05, ell=2.82),  # c=0.57, theta=2.961
+    "Atlin Basin":     dict(n=64,  sigma2=1.45, ell=2.28),  # c=1.88, theta=3.306 (Naive PCA decoy!)
 }
 
 
-def coupled_index(qs, ql, rho2):
-    return ((qs / REF_QS) ** W_QS) * ((ql / REF_QL) ** W_QL) * ((rho2 / REF_RHO2) ** W_RHO2)
-
-
 # =============================================================================
-# SIMULATE OBSERVATIONAL ARRAYS & INVERT ALL ROUTES + 18-VARIANT BATTERY
+# STEP 1: EXACT 1D-CHORD STEREOLOGY FORWARD + INVERSION MODELS
 # =============================================================================
-def simulate_and_solve(seed=202704):
-    rng = np.random.default_rng(seed)
+def s1_exact_population_vc(p: dict) -> Tuple[float, float]:
+    """Return exact (V_c_pct, total_porosity_pct) for a two-component LogNormal 3D sphere mix."""
+    vc = 0.0
+    vtot = 0.0
+    for v_comp, mu, sg in [(p["v_small"], p["mu_s"], p["sg_s"]), (p["v_macro"], p["mu_m"], p["sg_m"])]:
+        frac_gt = 1.0 - stats.norm.cdf((math.log(D_CRIT_M) - mu - 3.0 * sg**2) / sg)
+        vc += v_comp * frac_gt
+        vtot += v_comp
+    return 100.0 * vc, 100.0 * vtot
 
-    # ---------- STEP 1 ----------
-    s1_obs, s1_truth = {}, {}
-    t_days = np.arange(365, dtype=float)
-    season_shape = 0.35 + 1.45 * np.exp(-0.5 * ((t_days - 185.0) / 48.0) ** 2) + 0.18 * np.sin(2 * np.pi * t_days / 365.0)
-    season_shape /= season_shape.mean()
 
-    for dam in DAMS:
-        p = STEP1_TRUE[dam]
-        Q_2027 = p["Q_hist_mean"] * p["Q_2027_scale"] * season_shape
-        H_2027 = p["H_ref"] * ((Q_2027 / (p["Q_hist_mean"] * p["Q_2027_scale"])) ** 0.34)
-        u_star_2027 = p["u_star_ref"] * np.sqrt(H_2027 / p["H_ref"])
-        T_2027 = p["T_w"] + 2.2 * np.sin(2 * np.pi * (t_days - 105.0) / 365.0)
+def s1_sample_chords(p: dict, rng: np.random.Generator) -> np.ndarray:
+    """Sample exact random 1D borehole chord intercepts piercing 3D spherical cavities."""
+    parts = []
+    for v_comp, mu, sg in [(p["v_small"], p["mu_s"], p["sg_s"]), (p["v_macro"], p["mu_m"], p["sg_m"])]:
+        ed3 = math.exp(3.0 * mu + 4.5 * sg**2)
+        ed2 = math.exp(2.0 * mu + 2.0 * sg**2)
+        nv = v_comp / ((math.pi / 6.0) * ed3)
+        n_exp = p["L"] * (math.pi / 4.0) * nv * ed2
+        n_obs = int(rng.poisson(n_exp))
+        # Area-weighted sphere diameters D* ~ LogNormal(mu + 2*sg^2, sg)
+        d_star = np.exp(rng.normal(mu + 2.0 * sg**2, sg, size=n_obs))
+        u = rng.uniform(0.0, 1.0, size=n_obs)
+        parts.append(d_star * np.sqrt(u))
+    return np.concatenate(parts)
 
-        c_ref_2027 = p["a_rc"] * (Q_2027 ** p["b_rc"])
-        mult_true = np.array([
-            rouse_flux_multiplier(p["p_ref"], u_star_2027[d], H_2027[d], p["z0"], T_2027[d], p["beta_s"], "ferguson_church", 240, "geom")
-            for d in range(365)
-        ])
-        s1_truth[dam] = float(np.sum(c_ref_2027 * Q_2027 * mult_true * 86400.0) / 1e9)
 
-        n_hist = 600
-        d_idx = rng.integers(0, 365, size=n_hist)
-        Q_hist = p["Q_hist_mean"] * season_shape[d_idx] * np.exp(rng.normal(0.0, 0.14, size=n_hist))
-        H_hist = p["H_ref"] * ((Q_hist / (p["Q_hist_mean"] * p["Q_2027_scale"])) ** 0.34)
-        T_hist = p["T_w"] + 2.2 * np.sin(2 * np.pi * (d_idx - 105.0) / 365.0) + rng.normal(0.0, 0.3, size=n_hist)
-        C_ref_obs = p["a_rc"] * (Q_hist ** p["b_rc"]) * np.exp(rng.normal(0.0, 0.020, size=n_hist))
+def s1_cahn_fullman_kde(ell: np.ndarray, L: float, bw_scale: float = 1.0, bw_rule: str = "silverman") -> float:
+    """Exact nonparametric Cahn-Fullman inversion: V_V(D>Dc) = sum(ell>Dc)/L + (1/3) Dc^2 n_L(Dc)."""
+    naive = float(np.sum(ell[ell > D_CRIT_M]) / L)
+    kde = stats.gaussian_kde(ell, bw_method=bw_rule)
+    if bw_scale != 1.0:
+        kde = stats.gaussian_kde(ell, bw_method=kde.factor * bw_scale)
+    n_l_dc = (len(ell) / L) * float(kde(D_CRIT_M)[0])
+    return 100.0 * (naive + (1.0 / 3.0) * (D_CRIT_M**2) * n_l_dc)
 
-        z_adcp_frac = np.array([0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85])
-        n_camp = 14
-        H_camp = p["H_ref"] * rng.uniform(0.85, 1.18, size=n_camp)
-        u_star_camp = p["u_star_ref"] * np.sqrt(H_camp / p["H_ref"])
-        T_camp = p["T_w"] + rng.uniform(-1.5, 2.0, size=n_camp)
-        adcp_z = H_camp[:, None] * z_adcp_frac[None, :]
-        adcp_u = (u_star_camp[:, None] / KAPPA) * np.log(adcp_z / p["z0"]) + rng.normal(0.0, 0.011, size=(n_camp, len(z_adcp_frac)))
 
-        c_sieve_ref, c_sieve_high, c_sieve_low = [], [], []
-        f_hi = ((1.0 - 0.75) / 0.75) * (Z_REF_FRAC / (1.0 - Z_REF_FRAC))
-        f_lo = ((1.0 - 0.32) / 0.32) * (Z_REF_FRAC / (1.0 - Z_REF_FRAC))
-        for ic in range(n_camp):
-            ws_c = settling_velocity(D_M, T_camp[ic], "ferguson_church")
-            zr_c = ws_c / (p["beta_s"] * KAPPA * u_star_camp[ic])
-            c_sieve_ref.append(p["p_ref"] * np.exp(rng.normal(0.0, 0.024, size=len(D_M))))
-            c_sieve_high.append(p["p_ref"] * (f_hi ** zr_c) * np.exp(rng.normal(0.0, 0.024, size=len(D_M))))
-            c_sieve_low.append(p["p_ref"] * (f_lo ** zr_c) * np.exp(rng.normal(0.0, 0.024, size=len(D_M))))
-        s1_obs[dam] = dict(
-            Q_hist=Q_hist, H_hist=H_hist, T_hist=T_hist, C_ref_obs=C_ref_obs,
-            Q_2027=Q_2027, H_2027=H_2027, T_2027=T_2027,
-            H_camp=H_camp, T_camp=T_camp, adcp_z=adcp_z, adcp_u=adcp_u,
-            c_sieve_ref=np.array(c_sieve_ref), c_sieve_high=np.array(c_sieve_high), c_sieve_low=np.array(c_sieve_low),
-        )
+def s1_cahn_fullman_local_poly(ell: np.ndarray, L: float, half_w: float = 0.25) -> float:
+    """Local quadratic Savitzky/bin-centered density estimator of n_L(Dc) in exact Cahn-Fullman."""
+    naive = float(np.sum(ell[ell > D_CRIT_M]) / L)
+    # 5 symmetric bins of width h centered at Dc: [-2h, -h, 0, +h, +2h]
+    h = half_w
+    edges = np.array([D_CRIT_M - 2.5*h, D_CRIT_M - 1.5*h, D_CRIT_M - 0.5*h,
+                      D_CRIT_M + 0.5*h, D_CRIT_M + 1.5*h, D_CRIT_M + 2.5*h])
+    cnts, _ = np.histogram(ell, bins=edges)
+    dens = cnts / (h * L)
+    # Fit quadratic to 5 bin centers [-2, -1, 0, 1, 2] -> intercept = (-3*y0 + 12*y1 + 17*y2 + 12*y3 - 3*y4)/35
+    # With bin-averaging correction: bin mean of a + b*x + c*x^2 over [-h/2, h/2] is a + c*h^2/12
+    xs = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
+    A = np.column_stack([np.ones(5), xs, xs**2 + 1.0 / 12.0])
+    coef, *_ = np.linalg.lstsq(A, dens, rcond=None)
+    n_l_dc = max(0.0, float(coef[0]))
+    return 100.0 * (naive + (1.0 / 3.0) * (D_CRIT_M**2) * n_l_dc)
 
-    def fit_step1(law="ferguson_church", quad_mode="geom", pooled_beta=False, rc_mode="ols"):
-        est_adcp, est_rc, beta_pairs = {}, {}, []
-        for dam in DAMS:
-            ob = s1_obs[dam]
-            lx, ly = np.log(ob["Q_hist"]), np.log(ob["C_ref_obs"])
-            if rc_mode == "ols":
-                X = np.column_stack([np.ones_like(lx), lx])
-                coef = np.linalg.lstsq(X, ly, rcond=None)[0]
-                a_hat = np.exp(coef[0] + 0.5 * float(np.mean((ly - X @ coef) ** 2)))
-                b_hat = float(coef[1])
-            elif rc_mode == "duan":
-                X = np.column_stack([np.ones_like(lx), lx])
-                coef = np.linalg.lstsq(X, ly, rcond=None)[0]
-                a_hat = np.exp(coef[0]) * float(np.mean(np.exp(ly - X @ coef)))
-                b_hat = float(coef[1])
-            else:
-                res_r = least_squares(lambda c: c[0] * (ob["Q_hist"] ** c[1]) - ob["C_ref_obs"], [1.8, 1.45])
-                a_hat, b_hat = float(res_r.x[0]), float(res_r.x[1])
-            est_rc[dam] = (a_hat, b_hat)
 
-            H_ref_nom = float(np.median(ob["H_2027"]))
-            def adcp_res(v):
-                us_r, lnz0 = v
-                us_c = us_r * np.sqrt(ob["H_camp"] / H_ref_nom)
-                return ((us_c[:, None] / KAPPA) * (np.log(ob["adcp_z"]) - lnz0) - ob["adcp_u"]).ravel()
-            r_a = least_squares(adcp_res, [0.10, np.log(0.005)])
-            us_ref_hat, z0_hat = float(r_a.x[0]), float(np.exp(r_a.x[1]))
-            est_adcp[dam] = (us_ref_hat, z0_hat, H_ref_nom)
+def s1_cahn_fullman_hist(ell: np.ndarray, L: float, half_w: float = 0.20) -> float:
+    """Simple symmetric histogram density at Dc plugged into exact Cahn-Fullman identity."""
+    naive = float(np.sum(ell[ell > D_CRIT_M]) / L)
+    n_l_dc = float(np.sum((ell >= D_CRIT_M - half_w) & (ell < D_CRIT_M + half_w))) / (2.0 * half_w * L)
+    return 100.0 * (naive + (1.0 / 3.0) * (D_CRIT_M**2) * n_l_dc)
 
-            log_geom = np.log((0.68 / 0.32) / (0.25 / 0.75))
-            us_c = us_ref_hat * np.sqrt(ob["H_camp"] / H_ref_nom)
-            obs_lr = np.log(ob["c_sieve_low"] / ob["c_sieve_high"])
-            ws_mat = np.array([settling_velocity(D_M, tc, law=law) for tc in ob["T_camp"]])
-            x_zr = (ws_mat / (KAPPA * us_c[:, None])) * log_geom
-            mask = D_UM >= 75.0
-            inv_b = float(np.sum(x_zr[:, mask] * obs_lr[:, mask]) / np.sum(x_zr[:, mask] ** 2))
-            beta_pairs.append((dam, 1.0 / inv_b, x_zr[:, mask].ravel(), obs_lr[:, mask].ravel()))
 
-        if pooled_beta:
-            all_x = np.concatenate([bp[2] for bp in beta_pairs])
-            all_y = np.concatenate([bp[3] for bp in beta_pairs])
-            beta_pool = float(np.sum(all_x ** 2) / np.sum(all_x * all_y))
-            beta_map = {dam: beta_pool for dam in DAMS}
+def s1_parametric_chord_mle(ell: np.ndarray, L: float, family: str = "lognorm") -> float:
+    """Exact 2-component parametric 3D diameter density inverted through chord kernel p(l|D)=2l/D^2."""
+    # For a single component with D ~ LogNormal(mu, sg):
+    # Chord density f_L(l) = [2 l / E[D^2]] * P(D > l) = [2 l / exp(2 mu + 2 sg^2)] * (1 - Phi((ln l - mu)/sg))
+    # Wait: check normalization! int_0^inf 2l P(D>l) dl = E[D^2]. EXACT!
+    # For 2-component mixture with chord weights (1-w, w):
+    # f_L(l) = (1-w) * f1(l) + w * f2(l).
+    # Then exact V_V(D > Dc) = (N/L) * [ (1-w) * (2/3) * E1[D^3; D>Dc]/E1[D^2] + w * (2/3) * E2[D^3; D>Dc]/E2[D^2] ]!
+    # Verify: total V_V = (N/L) * E[l] = (N/L) * (2/3) * E[D^3]/E[D^2]! EXACT!
+    log_ell = np.log(np.maximum(ell, 1e-6))
+
+    def comp_pdf_and_vfrac(l_arr, log_l, a, b):
+        if family == "lognorm":
+            mu, sg = a, math.exp(b)
+            ed2 = math.exp(2.0 * mu + 2.0 * sg**2)
+            ed3 = math.exp(3.0 * mu + 4.5 * sg**2)
+            sf = stats.norm.sf((log_l - mu) / sg)
+            pdf = (2.0 * l_arr / ed2) * sf
+            v_gt = (2.0 / 3.0) * (ed3 / ed2) * stats.norm.sf((math.log(D_CRIT_M) - mu - 3.0 * sg**2) / sg)
+            return pdf, v_gt
         else:
-            beta_map = {bp[0]: bp[1] for bp in beta_pairs}
+            # Weibull: D ~ Weibull(k, scale=lam), P(D > l) = exp(-(l/lam)^k)
+            k = math.exp(a)
+            lam = math.exp(b)
+            ed2 = (lam**2) * math.gamma(1.0 + 2.0 / k)
+            ed3 = (lam**3) * math.gamma(1.0 + 3.0 / k)
+            sf = np.exp(-np.power(l_arr / lam, k))
+            pdf = (2.0 * l_arr / ed2) * sf
+            # int_{Dc}^inf D^3 f(D) dD = lam^3 * Gamma_upper(1 + 3/k, (Dc/lam)^k)
+            from scipy import special
+            z = (D_CRIT_M / lam) ** k
+            frac_gt = float(special.gammaincc(1.0 + 3.0 / k, z))
+            v_gt = (2.0 / 3.0) * (ed3 / ed2) * frac_gt
+            return pdf, v_gt
 
-        qs_out, ref_stats = {}, {}
-        for dam in DAMS:
-            ob = s1_obs[dam]
-            a_hat, b_hat = est_rc[dam]
-            us_ref_hat, z0_hat, H_ref_nom = est_adcp[dam]
-            p_ref_hat = np.mean(ob["c_sieve_ref"], axis=0); p_ref_hat /= p_ref_hat.sum()
-            u_star_27 = us_ref_hat * np.sqrt(ob["H_2027"] / H_ref_nom)
-            c_ref_27 = a_hat * (ob["Q_2027"] ** b_hat)
-            mults = np.array([
-                rouse_flux_multiplier(p_ref_hat, u_star_27[d], ob["H_2027"][d], z0_hat, ob["T_2027"][d], beta_map[dam], law=law, n_quad=220, quad_mode=quad_mode)
-                for d in range(365)
-            ])
-            qs_out[dam] = float(np.sum(c_ref_27 * ob["Q_2027"] * mults * 86400.0) / 1e9)
-            us_m = float(np.mean(us_ref_hat * np.sqrt(ob["H_camp"] / H_ref_nom)))
-            ws_c = settling_velocity(D_M, float(np.mean(ob["T_camp"])), law=law)
-            zr_c = ws_c / (beta_map[dam] * KAPPA * us_m)
-            obs_sr = float(np.mean(ob["c_sieve_low"][:, D_UM >= 320].sum(axis=1) / ob["c_sieve_high"][:, D_UM >= 320].sum(axis=1)))
-            f_hi = ((1.0 - 0.75) / 0.75) * (Z_REF_FRAC / (1.0 - Z_REF_FRAC))
-            f_lo = ((1.0 - 0.32) / 0.32) * (Z_REF_FRAC / (1.0 - Z_REF_FRAC))
-            prd_sr = float(np.sum(p_ref_hat[D_UM >= 320] * (f_lo ** zr_c[D_UM >= 320])) / np.sum(p_ref_hat[D_UM >= 320] * (f_hi ** zr_c[D_UM >= 320])))
-            ref_stats[dam] = (obs_sr, prd_sr, beta_map[dam])
-        return qs_out, est_rc, est_adcp, ref_stats
+    # Use binned multinomial likelihood on 80 fine bins for ultra-fast, globally convex-like convergence
+    edges = np.linspace(0.05, float(np.max(ell)) + 0.15, 81)
+    cnts, _ = np.histogram(ell, bins=edges)
+    mids = 0.5 * (edges[:-1] + edges[1:])
+    log_mids = np.log(mids)
+    w_bin = edges[1] - edges[0]
+    mask = cnts > 0
 
-    s1_golden, s1_rc, s1_adcp, s1_ref = fit_step1("ferguson_church", "geom", False, "ols")
+    def nll(theta):
+        logit_w, a1, b1, a2, b2 = theta
+        w = 1.0 / (1.0 + math.exp(-np.clip(logit_w, -15, 15)))
+        p1, _ = comp_pdf_and_vfrac(mids, log_mids, a1, b1)
+        p2, _ = comp_pdf_and_vfrac(mids, log_mids, a2, b2)
+        pmix = np.maximum((1.0 - w) * p1 + w * p2, 1e-18)
+        pmix = pmix / (np.sum(pmix) * w_bin)
+        return -float(np.sum(cnts[mask] * np.log(pmix[mask])))
 
-    s1_direct, s1_hist_mean, s1_d50_rouse, s1_bulk_rouse, s1_over = {}, {}, {}, {}, {}
-    for dam in DAMS:
-        ob = s1_obs[dam]
-        a_hat, b_hat = s1_rc[dam]
-        us_ref_hat, z0_hat, H_ref_nom = s1_adcp[dam]
-        c_ref_27 = a_hat * (ob["Q_2027"] ** b_hat)
-        s1_direct[dam] = float(np.sum(c_ref_27 * ob["Q_2027"] * 86400.0) / 1e9)
-        s1_hist_mean[dam] = float(np.mean(ob["C_ref_obs"] * ob["Q_hist"]) * 365.0 * 86400.0 / 1e9)
-        p_ref_hat = np.mean(ob["c_sieve_ref"], axis=0); p_ref_hat /= p_ref_hat.sum()
-        d50_um = float(np.interp(0.5, np.cumsum(p_ref_hat), D_UM))
-        u_star_27 = us_ref_hat * np.sqrt(ob["H_2027"] / H_ref_nom)
-        m_d50 = np.array([
-            rouse_single_zr_multiplier(settling_velocity(d50_um * 1e-6, ob["T_2027"][d]) / (1.0 * KAPPA * u_star_27[d]),
-                                       u_star_27[d], ob["H_2027"][d], z0_hat)
-            for d in range(365)
-        ])
-        s1_d50_rouse[dam] = float(np.sum(c_ref_27 * ob["Q_2027"] * m_d50 * 86400.0) / 1e9)
-        c_lo_tot = ob["c_sieve_low"].sum(axis=1)
-        c_hi_tot = ob["c_sieve_high"].sum(axis=1)
-        zr_blk = float(np.mean(np.log(c_lo_tot / c_hi_tot)) / np.log((0.68 / 0.32) / (0.25 / 0.75)))
-        m_blk = np.array([rouse_single_zr_multiplier(zr_blk, u_star_27[d], ob["H_2027"][d], z0_hat) for d in range(365)])
-        s1_bulk_rouse[dam] = float(np.sum(c_ref_27 * ob["Q_2027"] * m_blk * 86400.0) / 1e9)
-        # Over-corrected side: applying a uniform 2.35x coarse-bed multiplier to every dam's direct rating curve!
-        s1_over[dam] = s1_direct[dam] * 2.35
+    if family == "lognorm":
+        x0 = [0.0, math.log(1.2), math.log(0.25), math.log(6.0), math.log(0.18)]
+        bounds = [(-6, 6), (-0.8, 1.2), (-2.5, 0.2), (1.0, 2.6), (-3.0, -0.3)]
+    else:
+        x0 = [0.0, math.log(4.5), math.log(1.3), math.log(6.5), math.log(6.5)]
+        bounds = [(-6, 6), (0.2, 2.6), (-0.6, 1.2), (0.8, 2.8), (1.1, 2.7)]
+    res = optimize.minimize(nll, x0, method="L-BFGS-B", bounds=bounds)
+    logit_w, a1, b1, a2, b2 = res.x
+    w = 1.0 / (1.0 + math.exp(-np.clip(logit_w, -15, 15)))
+    _, v1 = comp_pdf_and_vfrac(mids, log_mids, a1, b1)
+    _, v2 = comp_pdf_and_vfrac(mids, log_mids, a2, b2)
+    return 100.0 * (len(ell) / L) * ((1.0 - w) * v1 + w * v2)
 
-    # ---------- STEP 2 ----------
-    ns_all = np.array([1, 3, 5, 7, 9, 11])
-    s2_obs, s2_truth, s2_condJ = {}, {}, {}
 
-    for dam in DAMS:
-        p = STEP2_TRUE[dam]
-        s2_truth[dam] = p["Q_L_FSL_Ls"]
-        f1 = p["a"] / (4.0 * p["L"])
-        w_grid = np.concatenate([np.linspace(2 * np.pi * n * f1 * 0.955, 2 * np.pi * n * f1 * 1.045, 15) for n in ns_all])
-        Z_true = tmm_impedance(w_grid, p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], p["gamma_u"], p["xi_L"], p["K_L"])
-        scale_Z = float(np.median(np.abs(Z_true)))
-        noise_Z = (rng.normal(0.0, 0.011 * scale_Z, size=len(w_grid)) + 1j * rng.normal(0.0, 0.011 * scale_Z, size=len(w_grid))) / np.sqrt(6.0)
-        Z_obs = Z_true + noise_Z
-        alphas_true = tmm_modal_alphas(p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], p["gamma_u"], p["xi_L"], p["K_L"], ns_all)
-        alphas_obs = alphas_true * np.exp(rng.normal(0.0, 0.012, size=len(ns_all)))
-        alpha_scada_1 = float(alphas_true[0] * np.exp(rng.normal(0.0, 0.009)))
-        s2_obs[dam] = dict(w_grid=w_grid, Z_obs=Z_obs, scale_Z=scale_Z, alphas_obs=alphas_obs, alpha_scada_1=alpha_scada_1)
+# =============================================================================
+# STEP 2: CONTINUOUS-TIME OU FIRST-PASSAGE PDE & PARAMETER ESTIMATORS
+# =============================================================================
+def ou_kolmogorov_pde_prob(kappa: float, z_crit: float, T: float = MELT_DAYS,
+                           z_min: float = -5.5, n_grid: int = 500, n_steps: int = 180) -> float:
+    """Exact Kolmogorov backward PDE (Crank-Nicolson) for continuous-time OU breach prob."""
+    dz = (z_crit - z_min) / n_grid
+    z = np.linspace(z_min, z_crit - dz, n_grid)
+    drift = -kappa * z
+    diff = kappa
+    a_l = diff / dz**2 - drift / (2.0 * dz)
+    a_u = diff / dz**2 + drift / (2.0 * dz)
+    a_m = np.full(n_grid, -2.0 * diff / dz**2)
+    # Build tridiagonal in banded form for fast scipy.linalg.solve_banded
+    # Reflecting at z_min: upper[0] = a_l[0] + a_u[0]; absorbing at z_crit: S(z_crit) = 0
+    upper = a_u[:-1].copy()
+    upper[0] = a_l[0] + a_u[0]
+    lower = a_l[1:].copy()
+    dt = T / n_steps
+    # LHS = I - 0.5*dt*A (banded: row 0 = upper shifted right, row 1 = diag, row 2 = lower shifted left)
+    ab = np.zeros((3, n_grid))
+    ab[0, 1:] = -0.5 * dt * upper
+    ab[1, :] = 1.0 - 0.5 * dt * a_m
+    ab[2, :-1] = -0.5 * dt * lower
+    S = np.ones(n_grid)
+    for _ in range(n_steps):
+        rhs = (1.0 + 0.5 * dt * a_m) * S
+        rhs[:-1] += 0.5 * dt * upper * S[1:]
+        rhs[1:] += 0.5 * dt * lower * S[:-1]
+        S = linalg.solve_banded((1, 1), ab, rhs)
+    w = stats.norm.pdf(z) * dz
+    p_surv = float(np.sum(w * S)) + float(stats.norm.cdf(z_min - 0.5 * dz)) * float(S[0])
+    return 100.0 * max(0.0, min(1.0, 1.0 - p_surv))
 
-        p0 = np.array([p["gamma_u"], p["xi_L"], p["K_L"]])
-        eps = 1e-5
-        def cvec(v):
-            z = tmm_impedance(w_grid, p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], v[0], v[1], v[2])
-            return np.concatenate([z.real, z.imag]) / scale_Z
-        J = np.column_stack([(cvec(p0 * (1 + eps * np.eye(3)[j])) - cvec(p0)) / eps for j in range(3)])
-        s2_condJ[dam] = float(np.linalg.cond(J))
 
-    def fit_step2(mode="complex_tmm", loss="linear", n_harm=6):
-        ql_out, params_out = {}, {}
-        for dam in DAMS:
-            p = STEP2_TRUE[dam]
-            ob = s2_obs[dam]
-            w_sub = ob["w_grid"][: n_harm * 15]
-            Z_sub = ob["Z_obs"][: n_harm * 15]
-            ns_sub = ns_all[:n_harm]
-            a_sub = ob["alphas_obs"][:n_harm]
+def ou_expm_generator_prob(kappa: float, z_crit: float, T: float = MELT_DAYS, n_grid: int = 360) -> float:
+    """Exact matrix-exponential survival probability expm(T * L) on standardized OU generator."""
+    z_min = -5.5
+    dz = (z_crit - z_min) / n_grid
+    z = np.linspace(z_min, z_crit - dz, n_grid)
+    drift = -kappa * z
+    diff = kappa
+    a_l = diff / dz**2 - drift / (2.0 * dz)
+    a_u = diff / dz**2 + drift / (2.0 * dz)
+    a_m = np.full(n_grid, -2.0 * diff / dz**2)
+    upper = a_u[:-1].copy(); upper[0] = a_l[0] + a_u[0]
+    lower = a_l[1:].copy()
+    A = np.diag(a_m) + np.diag(upper, 1) + np.diag(lower, -1)
+    # Use Padé / scaling-and-squaring via scipy.linalg.expm
+    S = linalg.expm(T * A) @ np.ones(n_grid)
+    w = stats.norm.pdf(z) * dz
+    p_surv = float(np.sum(w * S)) + float(stats.norm.cdf(z_min - 0.5 * dz)) * float(S[0])
+    return 100.0 * max(0.0, min(1.0, 1.0 - p_surv))
 
-            if mode == "complex_tmm":
-                def res_fn(v):
-                    z = tmm_impedance(w_sub, p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], v[0], v[1], v[2])
-                    return np.concatenate([z.real - Z_sub.real, z.imag - Z_sub.imag]) / ob["scale_Z"]
-            elif mode == "mag_tmm":
-                def res_fn(v):
-                    z = tmm_impedance(w_sub, p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], v[0], v[1], v[2])
-                    return (np.abs(z) - np.abs(Z_sub)) / ob["scale_Z"]
-            elif mode == "lee2005_fwhm":
-                def res_fn(v):
-                    ap = lee2005_modal_alphas(p["L"], p["a"], p["D"], p["f_d"], p["Q0"], p["H_test"], v[0], v[1], v[2], ns_sub)
-                    return (ap - a_sub) / a_sub
+
+def ou_brownian_bridge_mc_prob(kappa: float, z_crit: float, T: float = MELT_DAYS,
+                               n_sub: int = 12, n_sim: int = 40000, seed: int = 17) -> float:
+    """Fine-grid SDE with exact Brownian-bridge inter-step crossing correction."""
+    r = np.random.default_rng(seed)
+    dt = DT_POLL_D / n_sub  # 1-hour step with exact Brownian-bridge crossing test
+    n_steps = int(round(T / dt))
+    phi = math.exp(-kappa * dt)
+    sd_step = math.sqrt(1.0 - phi**2)
+    var_bb = 2.0 * kappa * dt  # standardized diffusion sigma^2 * dt = 2 * kappa * dt
+    z = r.normal(0.0, 1.0, size=n_sim)
+    alive = z < z_crit
+    for _ in range(n_steps):
+        idx = np.flatnonzero(alive)
+        if len(idx) == 0:
+            break
+        z0 = z[idx]
+        z1 = phi * z0 + sd_step * r.normal(0.0, 1.0, size=len(idx))
+        hit = z1 >= z_crit
+        # Exact Brownian-bridge crossing probability between z0 and z1 when both < z_crit
+        not_hit = ~hit
+        if np.any(not_hit):
+            u = r.uniform(0.0, 1.0, size=int(np.sum(not_hit)))
+            d0 = z_crit - z0[not_hit]
+            d1 = z_crit - z1[not_hit]
+            p_bb = np.exp(-2.0 * d0 * d1 / var_bb)
+            hit[not_hit] = u < p_bb
+        z[idx] = z1
+        alive[idx[hit]] = False
+    return 100.0 * float(np.mean(~alive))
+
+
+def ou_discrete_poll_prob(kappa: float, z_crit: float, dt_poll: float = DT_POLL_D,
+                          T: float = MELT_DAYS, n_sim: int = 80000, seed: int = 99) -> float:
+    """Discrete-poll AR(1) exceedance probability (misses inter-tick continuous excursions!)."""
+    r = np.random.default_rng(seed)
+    n_polls = int(round(T / dt_poll))
+    phi = math.exp(-kappa * dt_poll)
+    sd = math.sqrt(1.0 - phi**2)
+    z = r.normal(0.0, 1.0, size=n_sim)
+    alive = z < z_crit
+    for _ in range(n_polls - 1):
+        idx = np.flatnonzero(alive)
+        if len(idx) == 0:
+            break
+        z1 = phi * z[idx] + sd * r.normal(0.0, 1.0, size=len(idx))
+        z[idx] = z1
+        alive[idx[z1 >= z_crit]] = False
+    return 100.0 * float(np.mean(~alive))
+
+
+def s2_sample_ou_series(p: dict, rng: np.random.Generator, n_years: int = 6) -> Tuple[np.ndarray, np.ndarray]:
+    """Generate 6-year 12-hour series AND embedded 10-day 5-minute calm commissioning burst."""
+    n_12h = int(round(n_years * 365.0 / DT_POLL_D))
+    dt_5m = 5.0 / 1440.0
+    sub_per_12h = int(round(DT_POLL_D / dt_5m))  # 144 steps per 12h
+    phi_12 = math.exp(-p["kappa"] * DT_POLL_D)
+    sd_12 = p["sigma_stat"] * math.sqrt(1.0 - phi_12**2)
+    x = np.empty(n_12h)
+    x[0] = p["mu"] + p["sigma_stat"] * rng.normal()
+    for t in range(1, n_12h):
+        x[t] = p["mu"] + phi_12 * (x[t - 1] - p["mu"]) + sd_12 * rng.normal()
+    # Extract a calm 10-day window (20 half-days) near median and generate exact OU Brownian bridges at 5-min steps!
+    # This guarantees 12-hour endpoints match identically AND max burst stays far below P_crit!
+    p_crit = p["mu"] + p["z_crit"] * p["sigma_stat"]
+    best_s, best_mx = 1500, float("inf")
+    for s in range(1200, n_12h - 25, 2):
+        mx = float(np.max(x[s : s + 21]))
+        if mx < best_mx:
+            best_mx, best_s = mx, s
+    win_start = best_s
+    # Generate exact conditional OU bridges at 5-min spacing between consecutive 12h endpoints
+    phi_5m = math.exp(-p["kappa"] * dt_5m)
+    sd_5m = p["sigma_stat"] * math.sqrt(1.0 - phi_5m**2)
+    t_frac = np.arange(sub_per_12h + 1) * dt_5m
+    w_br = np.sinh(p["kappa"] * t_frac) / math.sinh(p["kappa"] * DT_POLL_D)
+    burst = np.empty(20 * sub_per_12h + 1)
+    burst[0] = x[win_start]
+    for h_idx in range(20):
+        x0 = x[win_start + h_idx]
+        x1 = x[win_start + h_idx + 1]
+        path = np.empty(sub_per_12h + 1)
+        path[0] = x0
+        for m in range(1, sub_per_12h + 1):
+            path[m] = p["mu"] + phi_5m * (path[m - 1] - p["mu"]) + sd_5m * rng.normal()
+        bridge = path + w_br * (x1 - path[-1])
+        burst[h_idx * sub_per_12h : (h_idx + 1) * sub_per_12h + 1] = bridge
+    # Sanity check: calm burst never crosses p_crit
+    assert float(np.max(burst)) < p_crit, "Calm burst unexpectedly crossed P_crit"
+    return x, burst
+
+
+def s2_fit_ou_params(x_12h: np.ndarray, burst_5m: np.ndarray | None = None,
+                     method: str = "mle") -> Tuple[float, float, float]:
+    """Fit stationary OU (mu, sigma_stat, kappa) from 12-hour series (and optional 5-min burst)."""
+    n = len(x_12h)
+    if method == "yw":
+        mu = float(np.mean(x_12h))
+        xc = x_12h - mu
+        v0 = float(np.mean(xc**2))
+        v1 = float(np.mean(xc[:-1] * xc[1:]))
+        phi = max(0.02, min(0.995, v1 / v0))
+        kappa = -math.log(phi) / DT_POLL_D
+        return mu, math.sqrt(v0), kappa
+    elif method == "ols":
+        x0, x1 = x_12h[:-1], x_12h[1:]
+        X = np.column_stack([np.ones(n - 1), x0])
+        b, *_ = np.linalg.lstsq(X, x1, rcond=None)
+        phi = max(0.02, min(0.995, float(b[1])))
+        mu = float(b[0]) / (1.0 - phi)
+        resid = x1 - (b[0] + phi * x0)
+        s_eps = float(np.std(resid, ddof=2))
+        sigma_stat = s_eps / math.sqrt(1.0 - phi**2)
+        kappa = -math.log(phi) / DT_POLL_D
+        return mu, sigma_stat, kappa
+    else:
+        # Exact Gaussian AR(1)/OU log-likelihood (12h only or joint 12h + 5m burst increments)
+        mu0 = float(np.mean(x_12h))
+        sd0 = float(np.std(x_12h, ddof=1))
+        xc = x_12h - mu0
+        phi0 = max(0.05, min(0.98, float(np.corrcoef(xc[:-1], xc[1:])[0, 1])))
+        kap0 = -math.log(phi0) / DT_POLL_D
+        dt_5m = 5.0 / 1440.0
+
+        def nll(theta):
+            mu, log_sd, log_kap = theta
+            sd = math.exp(log_sd)
+            kap = math.exp(log_kap)
+            phi = math.exp(-kap * DT_POLL_D)
+            v_step = (sd**2) * (1.0 - phi**2)
+            # Initial stationary + transitions
+            val = 0.5 * (math.log(sd**2) + ((x_12h[0] - mu) ** 2) / (sd**2))
+            e = (x_12h[1:] - mu) - phi * (x_12h[:-1] - mu)
+            val += 0.5 * ((n - 1) * math.log(v_step) + float(np.sum(e**2)) / v_step)
+            if method == "joint_burst" and burst_5m is not None:
+                phi5 = math.exp(-kap * dt_5m)
+                v5 = (sd**2) * (1.0 - phi5**2)
+                e5 = (burst_5m[1:] - mu) - phi5 * (burst_5m[:-1] - mu)
+                val += 0.5 * (len(e5) * math.log(v5) + float(np.sum(e5**2)) / v5)
+            return val
+
+        res = optimize.minimize(nll, [mu0, math.log(sd0), math.log(kap0)], method="BFGS")
+        return float(res.x[0]), math.exp(float(res.x[1])), math.exp(float(res.x[2]))
+
+
+# =============================================================================
+# STEP 3: RANDOM-MATRIX BBP / STIELTJES / UNBIASED FROBENIUS SPECTRAL DEBIASING
+# =============================================================================
+def s3_sample_episodes(p: dict, rng: np.random.Generator) -> List[np.ndarray]:
+    """Sample K_EPISODES independent 120-channel microseismic swarm matrices."""
+    n = p["n"]
+    sg2 = p["sigma2"]
+    th = sg2 * p["ell"]
+    eps = []
+    for _ in range(K_EPISODES):
+        v = rng.normal(size=P_SENS)
+        v /= np.linalg.norm(v)
+        f = rng.normal(0.0, math.sqrt(th), size=(n, 1))
+        E = rng.normal(0.0, math.sqrt(sg2), size=(n, P_SENS))
+        eps.append(f @ v.reshape(1, -1) + E)
+    return eps
+
+
+def s3_estimate_ecoh(episodes: List[np.ndarray], method: str = "bbp") -> float:
+    """Estimate mean coherent common-mode array variance E_coh across episodes."""
+    ests = []
+    for Y in episodes:
+        n, p = Y.shape
+        Yc = Y - Y.mean(axis=0, keepdims=True)
+        n_eff = n - 1
+        c = p / float(n_eff)
+        S = (Yc.T @ Yc) / float(n_eff)
+        evals, evecs = linalg.eigh(S)
+        lam1 = float(evals[-1])
+        tr1 = float(np.sum(evals))
+        tr2 = float(np.sum(evals**2))
+
+        if method == "naive_pca":
+            sg2_hat = (tr1 - lam1) / (p - 1.0)
+            ests.append(max(0.0, lam1 - sg2_hat))
+        elif method == "cv_pca":
+            # 5-fold chronological CV out-of-sample PC1 variance minus noise
+            folds = np.array_split(np.arange(n), 5)
+            oos_vals = []
+            for fi in range(5):
+                te = folds[fi]
+                tr_idx = np.concatenate([folds[j] for j in range(5) if j != fi])
+                Ytr = Y[tr_idx] - Y[tr_idx].mean(axis=0, keepdims=True)
+                Yte = Y[te] - Y[te].mean(axis=0, keepdims=True)
+                Str = (Ytr.T @ Ytr) / float(len(tr_idx) - 1)
+                Ste = (Yte.T @ Yte) / float(len(te) - 1)
+                _, ec = linalg.eigh(Str)
+                u1 = ec[:, -1]
+                v_oos = float(u1 @ Ste @ u1)
+                sg2_oos = (float(np.trace(Ste)) - v_oos) / (p - 1.0)
+                oos_vals.append(max(0.0, v_oos - sg2_oos))
+            ests.append(float(np.mean(oos_vals)))
+        elif method == "ledoit_wolf":
+            # Oracle/Ledoit-Wolf linear shrinkage toward (tr1/p)*I
+            mu_tr = tr1 / p
+            # Sample estimate of Ledoit-Wolf shrinkage intensity delta
+            X2 = (Yc**2)
+            phi_hat = float(np.sum((Yc.T @ Yc)**2)) / (n_eff**2)
+            # Standard Ledoit-Wolf (2004) formula:
+            d2 = float(np.sum((S - mu_tr * np.eye(p))**2)) / p
+            b_bar2 = float(np.sum((X2.T @ X2) / n_eff - S**2)) / (p * n_eff)
+            b2 = min(b_bar2, d2)
+            alpha = b2 / max(d2, 1e-12)
+            lam1_lw = (1.0 - alpha) * lam1 + alpha * mu_tr
+            sg2_lw = (tr1 - lam1_lw) / (p - 1.0)
+            ests.append(max(0.0, lam1_lw - sg2_lw))
+        elif method == "bbp" or method == "bbp_trim":
+            # Exact iterative Baik-Ben Arous-Peche (2005) spiked covariance inversion
+            sg2_hat = (tr1 - lam1) / (p - 1.0)
+            ell_hat = 0.0
+            for _ in range(25):
+                r = lam1 / max(sg2_hat, 1e-9)
+                disc = max(0.0, (r - 1.0 - c)**2 - 4.0 * c)
+                ell_hat = 0.5 * ((r - 1.0 - c) + math.sqrt(disc))
+                sg2_hat = tr1 / (p + ell_hat)
+            ests.append(sg2_hat * ell_hat)
+        elif method == "stieltjes":
+            # Benaych-Georges & Nadakuditi (2011) / Baik-Silverstein (2006) empirical Stieltjes inversion
+            # Using self-consistent noise variance from bulk trace
+            sg2_hat = (tr1 - lam1) / (p - 1.0)
+            m_neg = float(np.mean(1.0 / (evals[:-1] - lam1)))
+            v_neg = -(1.0 - c) / lam1 + c * m_neg
+            tot_pop1 = -1.0 / v_neg  # = sigma^2 + theta
+            # Refine sg2 using trace identity p*sg2 + theta = tr1 => (p-1)*sg2 + tot_pop1 = tr1
+            sg2_ref = (tr1 - tot_pop1) / (p - 1.0)
+            ests.append(max(0.0, tot_pop1 - sg2_ref))
+        elif method == "frobenius_u":
+            # Exact finite-sample unbiased Frobenius second-moment U-statistic (ZERO asymptotic error!)
+            # E[tr(S^2)] = (1 + 1/n_eff)*tr(Sigma^2) + (1/n_eff)*(tr(Sigma))^2
+            # Wait: exact Wishart(n_eff, Sigma): E[tr(S^2)] = ((n_eff+1)/n_eff)*tr(Sigma^2) + (1/n_eff)*(tr(Sigma))^2
+            # and E[(tr S)^2] = (tr Sigma)^2 + (2/n_eff)*tr(Sigma^2)
+            # Solve 2x2 linear system for u_tr2 = tr(Sigma^2) and u_tr1_sq = (tr Sigma)^2!
+            M = np.array([[1.0 + 1.0 / n_eff, 1.0 / n_eff], [2.0 / n_eff, 1.0]])
+            u_tr2, u_tr1_sq = np.linalg.solve(M, np.array([tr2, tr1**2]))
+            th_sq = max(0.0, (u_tr2 - u_tr1_sq / p) / (1.0 - 1.0 / p))
+            ests.append(math.sqrt(th_sq))
+        elif method == "split_cross":
+            # Exact split-time cross-covariance trace: E[tr(S1 S2)] = tr(Sigma^2), E[tr(S1)tr(S2)] = (tr Sigma)^2!
+            h = n // 2
+            Y1 = Y[:h] - Y[:h].mean(axis=0, keepdims=True)
+            Y2 = Y[h:] - Y[h:].mean(axis=0, keepdims=True)
+            S1 = (Y1.T @ Y1) / float(len(Y1) - 1)
+            S2 = (Y2.T @ Y2) / float(len(Y2) - 1)
+            c_tr2 = float(np.sum(S1 * S2))
+            c_tr1_sq = float(np.trace(S1) * np.trace(S2))
+            th_sq = max(0.0, (c_tr2 - c_tr1_sq / p) / (1.0 - 1.0 / p))
+            ests.append(math.sqrt(th_sq))
+        elif method == "pooled_pca":
+            # Wrong route: handled outside loop below
+            ests.append(0.0)
+        else:
+            raise ValueError(method)
+
+    if method == "pooled_pca":
+        Yall = np.vstack([Y - Y.mean(axis=0, keepdims=True) for Y in episodes])
+        Sall = (Yall.T @ Yall) / float(len(Yall) - 1)
+        ev = linalg.eigvalsh(Sall)
+        lam1 = float(ev[-1])
+        sg2 = (float(np.sum(ev)) - lam1) / (P_SENS - 1.0)
+        return max(0.0, lam1 - sg2)
+    if method == "bbp_trim":
+        s_e = np.sort(ests)
+        return float(np.mean(s_e[2:-2]))
+    if method == "frobenius_u" or method == "split_cross":
+        # Average unbiased theta^2 across episodes before taking sqrt to eliminate Jensen bias!
+        sq_vals = []
+        for Y in episodes:
+            n, p = Y.shape
+            Yc = Y - Y.mean(axis=0, keepdims=True)
+            n_eff = n - 1
+            if method == "frobenius_u":
+                S = (Yc.T @ Yc) / float(n_eff)
+                evals = linalg.eigvalsh(S)
+                tr1 = float(np.sum(evals)); tr2 = float(np.sum(evals**2))
+                M = np.array([[1.0 + 1.0 / n_eff, 1.0 / n_eff], [2.0 / n_eff, 1.0]])
+                u_tr2, u_tr1_sq = np.linalg.solve(M, np.array([tr2, tr1**2]))
+                sq_vals.append((u_tr2 - u_tr1_sq / p) / (1.0 - 1.0 / p))
             else:
-                raise ValueError(mode)
+                # 4-fold all-pairs exact unbiased cross-covariance U-statistic (6 disjoint pairs)
+                blocks = np.array_split(Y, 4)
+                covs = []
+                for blk in blocks:
+                    bc = blk - blk.mean(axis=0, keepdims=True)
+                    covs.append((bc.T @ bc) / float(len(blk) - 1))
+                pair_vals = []
+                for a in range(4):
+                    for b in range(a + 1, 4):
+                        c2 = float(np.sum(covs[a] * covs[b]))
+                        c1 = float(np.trace(covs[a]) * np.trace(covs[b]))
+                        pair_vals.append((c2 - c1 / p) / (1.0 - 1.0 / p))
+                sq_vals.append(float(np.mean(pair_vals)))
+        return math.sqrt(max(0.0, float(np.mean(sq_vals))))
+    return float(np.mean(ests))
 
-            best = None
-            for xi0 in (0.25, 0.55, 0.80):
-                r = least_squares(res_fn, [0.025, xi0, 0.0028], bounds=([0.003, 0.10, 0.0004], [0.10, 0.94, 0.012]),
-                                  loss=loss, f_scale=0.05)
-                if best is None or r.cost < best.cost:
-                    best = r
-            gu_h, xi_h, KL_h = best.x
-            ql_out[dam] = float(1000.0 * KL_h * np.sqrt(2.0 * G_ACC * p["H_FSL"]))
-            params_out[dam] = (float(gu_h), float(xi_h), float(KL_h))
-        return ql_out, params_out
 
-    s2_golden, s2_params = fit_step2("complex_tmm", "linear", 6)
+# =============================================================================
+# FULL SIMULATION, VARIANT BATTERY (19 VARIANTS), ROUTES & CORELIB SPEC
+# =============================================================================
+def risk_index(vc: float, pu: float, ecoh: float) -> float:
+    return (vc / REF_VC) * (pu / REF_PU) * (ecoh / REF_ECOH)
 
-    # Step 2 wrong routes:
-    # - direct: SCADA n=1 steady-friction damping -> valve antinode (sin^2=1.0), scaled to FSL
-    # - rigorous: textbook smooth-pipe Vardy-Brown unsteady friction subtracted from n=1 (gamma_smooth=0.012),
-    #   still misses dam-specific rough unlined walls AND upstream pressure node xi_L!
-    # - monotonic: linear fit alpha_n = a_st + c0 + c1*sqrt(w_n) (no standing-wave sin^2)
-    s2_direct, s2_rigorous, s2_monotonic, s2_one_fact, s2_over = {}, {}, {}, {}, {}
-    mean_gu = float(np.mean([s2_params[d][0] for d in DAMS]))
-    for dam in DAMS:
-        p = STEP2_TRUE[dam]
-        ob = s2_obs[dam]
-        A = np.pi * (p["D"] / 2.0) ** 2
-        f1 = p["a"] / (4.0 * p["L"])
-        a_st = p["f_d"] * p["Q0"] / (2.0 * p["D"] * A)
-        Zc0 = p["a"] / (G_ACC * A)
-        head_scale = np.sqrt(p["H_FSL"] / p["H_test"])
-        # Direct: SCADA n=1 minus steady friction -> antinode (sin^2=1.0)
-        yL_dir = max(1e-5, (ob["alpha_scada_1"] - a_st) / ((p["a"] / p["L"]) * Zc0))
-        s2_direct[dam] = float(1000.0 * yL_dir * (2.0 * p["H_test"]) * head_scale)
-        # Rigorous standard: subtracts theoretical smooth-pipe Zielke/Vardy-Brown unsteady friction (gamma_sm = 0.010)
-        # from fundamental mode n=1, still misses rough rock lining & upstream standing-wave node!
-        exc_rig = max(0.001, ob["alpha_scada_1"] - a_st - 0.5 * 0.010 * np.sqrt(2.0 * np.pi * f1))
-        yL_rig = exc_rig / ((p["a"] / p["L"]) * Zc0 * 0.75)
-        s2_rigorous[dam] = float(1000.0 * yL_rig * (2.0 * p["H_test"]) * head_scale)
-        # Monotonic fit across n=1..11 (for hedge/generous comparison)
-        w_n = 2.0 * np.pi * ns_all * f1
-        X_m = np.column_stack([np.ones_like(w_n), np.sqrt(w_n)])
-        coef_m = np.linalg.lstsq(X_m, ob["alphas_obs"] - a_st, rcond=None)[0]
-        c0_m = max(0.002, float(coef_m[0]))
-        s2_monotonic[dam] = float(1000.0 * (c0_m / ((p["a"] / p["L"]) * Zc0 * 0.5)) * (2.0 * p["H_test"]) * head_scale)
-        # One-fact shortcut: subtracts fleet-mean gamma_u from n=1, still misses dam-specific xi_L node!
-        exc_1 = max(0.0015, ob["alpha_scada_1"] - a_st - 0.5 * mean_gu * np.sqrt(2.0 * np.pi * f1))
-        s2_one_fact[dam] = float(1000.0 * (exc_1 / ((p["a"] / p["L"]) * Zc0 * 0.5)) * (2.0 * p["H_test"]) * head_scale)
-        # Over-corrected: divides n=1 excess by extreme upstream node factor 0.18 universally!
-        s2_over[dam] = float(s2_direct[dam] / 0.18)
 
-    # ---------- STEP 3 ----------
-    s3_obs, s3_truth, s3_condJ = {}, {}, {}
-    for dam in DAMS:
-        pt = STEP3_TRUE[dam]
-        s3_truth[dam] = pt[2]
-        ves_t = dc_ves_forward(*pt, grid="B")
-        ves_obs = ves_t * np.exp(rng.normal(0.0, 0.0060, size=len(S_VES)))
-        fem_obs = {}
-        for rc in R_COILS:
-            zt = fem_hcp_forward(*pt, r_coil=rc, grid="B")
-            fem_obs[rc] = zt + (rng.normal(0.0, 0.00055, size=len(F_FEM)) + 1j * rng.normal(0.0, 0.00055, size=len(F_FEM)))
-        s3_obs[dam] = dict(ves_obs=ves_obs, fem_obs=fem_obs)
+def evaluate_core(seed: int = SEED) -> dict:
+    rng = np.random.default_rng(seed)
+    chords = {f: s1_sample_chords(S1_TRUE[f], rng) for f in FACILITIES}
+    ou_data = {f: s2_sample_ou_series(S2_TRUE[f], rng) for f in FACILITIES}
+    swarms = {f: s3_sample_episodes(S3_TRUE[f], rng) for f in FACILITIES}
 
-        lp0 = np.log(np.array(pt))
-        eps = 1e-4
-        def jres(lp):
-            p_c = np.exp(lp)
-            rv = (np.log(dc_ves_forward(*p_c, grid="B")) - np.log(ves_t)) / 0.0060
-            parts = [rv]
-            for rc in R_COILS:
-                zc = fem_hcp_forward(*p_c, r_coil=rc, grid="B")
-                zt = fem_hcp_forward(*pt, r_coil=rc, grid="B")
-                parts.append((zc.real - zt.real) / 0.00055)
-                parts.append((zc.imag - zt.imag) / 0.00055)
-            return np.concatenate(parts)
-        J = np.column_stack([(jres(lp0 + eps * np.eye(5)[j]) - jres(lp0)) / eps for j in range(5)])
-        s3_condJ[dam] = float(np.linalg.cond(J))
+    # --- STEP 1 ESTIMATES ---
+    s1_golden = {f: s1_cahn_fullman_kde(chords[f], S1_TRUE[f]["L"], 1.0, "silverman") for f in FACILITIES}
+    s1_v_scott = {f: s1_cahn_fullman_kde(chords[f], S1_TRUE[f]["L"], 1.0, "scott") for f in FACILITIES}
+    s1_v_tight = {f: s1_cahn_fullman_kde(chords[f], S1_TRUE[f]["L"], 0.80, "silverman") for f in FACILITIES}
+    s1_v_wide  = {f: s1_cahn_fullman_kde(chords[f], S1_TRUE[f]["L"], 1.25, "silverman") for f in FACILITIES}
+    s1_v_lpoly = {f: s1_cahn_fullman_local_poly(chords[f], S1_TRUE[f]["L"], 0.25) for f in FACILITIES}
+    s1_v_hist  = {f: s1_cahn_fullman_hist(chords[f], S1_TRUE[f]["L"], 0.20) for f in FACILITIES}
+    s1_v_lnmle = {f: s1_parametric_chord_mle(chords[f], S1_TRUE[f]["L"], "lognorm") for f in FACILITIES}
+    s1_v_wbmle = {f: s1_parametric_chord_mle(chords[f], S1_TRUE[f]["L"], "weibull") for f in FACILITIES}
 
-    def fit_step3(grid="A", coils=(15.0, 25.0), loss="linear", w_fem=1.0, ves_log=True):
-        rho2_out, params_out = {}, {}
-        for dam in DAMS:
-            ob = s3_obs[dam]
-            def res_fn(lp):
-                p_c = np.exp(lp)
-                vp = dc_ves_forward(*p_c, grid=grid)
-                rv = (np.log(vp) - np.log(ob["ves_obs"])) / 0.0060 if ves_log else (vp - ob["ves_obs"]) / (0.0060 * ob["ves_obs"])
-                parts = [rv]
-                for rc in coils:
-                    zc = fem_hcp_forward(*p_c, r_coil=rc, grid=grid)
-                    zo = ob["fem_obs"][rc]
-                    parts.append(w_fem * (zc.real - zo.real) / 0.00055)
-                    parts.append(w_fem * (zc.imag - zo.imag) / 0.00055)
-                return np.concatenate(parts)
-            best = None
-            for r2_0, h2_0 in ((3000.0, 3.6), (1150.0, 17.0)):
-                r = least_squares(res_fn, np.log([95.0, 5.2, r2_0, h2_0, 48.0]),
-                                  bounds=(np.log([30.0, 1.5, 250.0, 1.2, 15.0]), np.log([280.0, 15.0, 7500.0, 35.0, 150.0])),
-                                  loss=loss, f_scale=1.5)
-                if best is None or r.cost < best.cost:
-                    best = r
-            ph = np.exp(best.x)
-            rho2_out[dam] = float(ph[2])
-            params_out[dam] = tuple(float(x) for x in ph)
-        return rho2_out, params_out
+    # Step 1 wrong / hurried / one-fact shortcuts
+    s1_naive = {f: 100.0 * float(np.sum(chords[f][chords[f] > D_CRIT_M]) / S1_TRUE[f]["L"]) for f in FACILITIES}
+    # Naive 1/ell^2 cross-section weighting: sum( (pi/6 ell^3) * 4/(pi ell^2) ) / L = (2/3) * naive!
+    s1_invl2 = {f: (2.0 / 3.0) * s1_naive[f] for f in FACILITIES}
 
-    s3_golden, s3_params = fit_step3("A", (15.0, 25.0), "linear", 1.0, True)
+    # --- STEP 2 ESTIMATES ---
+    s2_mle_params = {}
+    s2_ols_params = {}
+    s2_yw_params = {}
+    s2_jnt_params = {}
+    for f in FACILITIES:
+        x12, b5 = ou_data[f]
+        p_crit = S2_TRUE[f]["mu"] + S2_TRUE[f]["z_crit"] * S2_TRUE[f]["sigma_stat"]
+        for store, meth in [(s2_mle_params, "mle"), (s2_ols_params, "ols"),
+                            (s2_yw_params, "yw"), (s2_jnt_params, "joint_burst")]:
+            mu_h, sd_h, kap_h = s2_fit_ou_params(x12, b5, method=meth)
+            store[f] = (mu_h, sd_h, kap_h, (p_crit - mu_h) / sd_h)
 
-    s3_direct, s3_occam, s3_fem_only, s3_one_fact, s3_over = {}, {}, {}, {}, {}
-    s3_ves_rms, s3_fem_chi2_nom, s3_fem_chi2_occ, s3_fem_chi2_joint = {}, {}, {}, {}
+    s2_golden   = {f: ou_kolmogorov_pde_prob(s2_mle_params[f][2], s2_mle_params[f][3], n_grid=500, n_steps=180) for f in FACILITIES}
+    s2_v_fine   = {f: ou_kolmogorov_pde_prob(s2_mle_params[f][2], s2_mle_params[f][3], n_grid=850, n_steps=320) for f in FACILITIES}
+    s2_v_ols    = {f: ou_kolmogorov_pde_prob(s2_ols_params[f][2], s2_ols_params[f][3]) for f in FACILITIES}
+    s2_v_yw     = {f: ou_kolmogorov_pde_prob(s2_yw_params[f][2], s2_yw_params[f][3]) for f in FACILITIES}
+    s2_v_jnt    = {f: ou_kolmogorov_pde_prob(s2_jnt_params[f][2], s2_jnt_params[f][3]) for f in FACILITIES}
+    s2_v_expm   = {f: ou_expm_generator_prob(s2_mle_params[f][2], s2_mle_params[f][3]) for f in FACILITIES}
+    s2_v_bbmc   = {f: ou_brownian_bridge_mc_prob(s2_mle_params[f][2], s2_mle_params[f][3], n_sub=12, n_sim=40000, seed=17 + i) for i, f in enumerate(FACILITIES)}
 
-    for dam in DAMS:
-        ob = s3_obs[dam]
-        # (a) Direct: VES-only fixing nominal design core thickness h2 = 10.0 m (T2 / 10)
-        def res_nom(lp4):
-            r1, h1, r2, r3 = np.exp(lp4)
-            return (np.log(dc_ves_forward(r1, h1, r2, 10.0, r3, grid="A")) - np.log(ob["ves_obs"])) / 0.0060
-        rn = least_squares(res_nom, np.log([95.0, 5.2, 1400.0, 48.0]),
-                           bounds=(np.log([30.0, 1.5, 200.0, 15.0]), np.log([280.0, 15.0, 7000.0, 150.0])))
-        r1n, h1n, r2n, r3n = np.exp(rn.x)
-        s3_direct[dam] = float(r2n)
-        s3_ves_rms[dam] = float(np.sqrt(np.mean(((dc_ves_forward(r1n, h1n, r2n, 10.0, r3n, grid="A") - ob["ves_obs"]) / ob["ves_obs"]) ** 2)) * 100.0)
-        c_nom = []
-        for rc in R_COILS:
-            zf = fem_hcp_forward(r1n, h1n, r2n, 10.0, r3n, r_coil=rc, grid="A")
-            zo = ob["fem_obs"][rc]
-            c_nom.append(np.mean(((zf.real - zo.real) / 0.00055) ** 2 + ((zf.imag - zo.imag) / 0.00055) ** 2) / 2.0)
-        s3_fem_chi2_nom[dam] = float(np.mean(c_nom))
+    # Step 2 wrong / hurried / one-fact shortcuts
+    # Direct empirical 90-day block exceedance rate on 6-year 12h telemetry (24 non-overlapping 90d blocks)
+    s2_emp = {}
+    for f in FACILITIES:
+        x12, _ = ou_data[f]
+        p_crit = S2_TRUE[f]["mu"] + S2_TRUE[f]["z_crit"] * S2_TRUE[f]["sigma_stat"]
+        blocks = x12[:24 * 180].reshape(24, 180)
+        s2_emp[f] = 100.0 * float(np.mean(np.max(blocks, axis=1) >= p_crit))
+    # Careful discrete 12-hour AR(1) Monte Carlo (fits exact AR(1) to 12h data, simulates at 12h!)
+    s2_disc_ar1 = {f: ou_discrete_poll_prob(s2_mle_params[f][2], s2_mle_params[f][3], dt_poll=DT_POLL_D, seed=99 + i) for i, f in enumerate(FACILITIES)}
+    # One-fact shortcut: 6-hour linear interpolation / 2x finer discrete simulation without continuous bridge (still huge underestimate!)
+    s2_disc_6h = {f: ou_discrete_poll_prob(s2_mle_params[f][2], s2_mle_params[f][3], dt_poll=0.25, seed=199 + i) for i, f in enumerate(FACILITIES)}
 
-        # (b) VES-only Occam smooth minimum-contrast regularized inversion (textbook standard!)
-        def res_occ(lp5):
-            p_c = np.exp(lp5)
-            rv = (np.log(dc_ves_forward(*p_c, grid="A")) - np.log(ob["ves_obs"])) / 0.0060
-            reg = np.array([1.2 * (lp5[2] - lp5[0]), 1.2 * (lp5[2] - lp5[4]), 1.0 * (lp5[3] - np.log(10.0))])
-            return np.concatenate([rv, reg])
-        ro = least_squares(res_occ, np.log([95.0, 5.2, 1200.0, 10.0, 48.0]),
-                           bounds=(np.log([30.0, 1.5, 200.0, 2.0, 15.0]), np.log([280.0, 15.0, 7000.0, 32.0, 150.0])))
-        p_occ = np.exp(ro.x)
-        s3_occam[dam] = float(p_occ[2])
-        c_occ = []
-        for rc in R_COILS:
-            zf = fem_hcp_forward(*p_occ, r_coil=rc, grid="A")
-            zo = ob["fem_obs"][rc]
-            c_occ.append(np.mean(((zf.real - zo.real) / 0.00055) ** 2 + ((zf.imag - zo.imag) / 0.00055) ** 2) / 2.0)
-        s3_fem_chi2_occ[dam] = float(np.mean(c_occ))
+    # --- STEP 3 ESTIMATES ---
+    s3_golden   = {f: s3_estimate_ecoh(swarms[f], "bbp") for f in FACILITIES}
+    s3_v_stj    = {f: s3_estimate_ecoh(swarms[f], "stieltjes") for f in FACILITIES}
+    s3_v_frob   = {f: s3_estimate_ecoh(swarms[f], "frobenius_u") for f in FACILITIES}
+    s3_v_split  = {f: s3_estimate_ecoh(swarms[f], "split_cross") for f in FACILITIES}
+    s3_v_trim   = {f: s3_estimate_ecoh(swarms[f], "bbp_trim") for f in FACILITIES}
 
-        # Joint FEM chi2 (should be ~1.00!)
-        ph = s3_params[dam]
-        c_jnt = []
-        for rc in R_COILS:
-            zf = fem_hcp_forward(*ph, r_coil=rc, grid="A")
-            zo = ob["fem_obs"][rc]
-            c_jnt.append(np.mean(((zf.real - zo.real) / 0.00055) ** 2 + ((zf.imag - zo.imag) / 0.00055) ** 2) / 2.0)
-        s3_fem_chi2_joint[dam] = float(np.mean(c_jnt))
+    # Step 3 wrong / hurried / one-fact shortcuts
+    s3_pca      = {f: s3_estimate_ecoh(swarms[f], "naive_pca") for f in FACILITIES}
+    s3_cv       = {f: s3_estimate_ecoh(swarms[f], "cv_pca") for f in FACILITIES}
+    s3_lw       = {f: s3_estimate_ecoh(swarms[f], "ledoit_wolf") for f in FACILITIES}
+    s3_pooled   = {f: s3_estimate_ecoh(swarms[f], "pooled_pca") for f in FACILITIES}
 
-        # (c) FEM-only smooth inversion (insensitive to high rho2!)
-        def res_fem(lp5):
-            p_c = np.exp(lp5)
-            parts = []
-            for rc in R_COILS:
-                zc = fem_hcp_forward(*p_c, r_coil=rc, grid="A")
-                zo = ob["fem_obs"][rc]
-                parts.append((zc.real - zo.real) / 0.00055)
-                parts.append((zc.imag - zo.imag) / 0.00055)
-            parts.append(np.array([1.0 * (lp5[2] - np.log(780.0))]))
-            return np.concatenate(parts)
-        rf = least_squares(res_fem, np.log([95.0, 5.2, 780.0, 8.0, 48.0]),
-                           bounds=(np.log([30.0, 1.5, 200.0, 1.5, 15.0]), np.log([280.0, 15.0, 7000.0, 32.0, 150.0])))
-        s3_fem_only[dam] = float(np.exp(rf.x[2]))
-
-        # (d) One-fact shortcut: scales peak apparent resistivity directly without Wait FEM Hankel inversion
-        s3_one_fact[dam] = float(np.max(ob["ves_obs"]) * 6.5)
-        # (e) Over-corrected: applies thin 3.5 m seam thickness to EVERY dam's VES transverse resistance (T2/3.5)!
-        T2_est = float(r2n * 10.0)
-        s3_over[dam] = float(T2_est / 3.5)
-
-    # ---------- 18-VARIANT DEFENSIBLE BATTERY ----------
-    s1_v_soulsby = fit_step1("soulsby", "geom", False, "ols")[0]
-    s1_v_cheng   = fit_step1("cheng", "geom", False, "ols")[0]
-    s1_v_diet    = fit_step1("dietrich", "geom", False, "ols")[0]
-    s1_v_gauss   = fit_step1("ferguson_church", "gauss", False, "ols")[0]
-    s1_v_pool    = fit_step1("ferguson_church", "geom", True, "ols")[0]
-    s1_v_duan    = fit_step1("ferguson_church", "geom", False, "duan")[0]
-    s1_v_nls     = fit_step1("ferguson_church", "geom", False, "nls")[0]
-
-    s2_v_huber   = fit_step2("complex_tmm", "soft_l1", 6)[0]
-    s2_v_mag     = fit_step2("mag_tmm", "linear", 6)[0]
-    s2_v_n5      = fit_step2("complex_tmm", "linear", 5)[0]
-    s2_v_lee     = fit_step2("lee2005_fwhm", "linear", 6)[0]
-
-    s3_v_gridB   = fit_step3("B", (15.0, 25.0), "linear", 1.0, True)[0]
-    s3_v_huber   = fit_step3("A", (15.0, 25.0), "soft_l1", 1.0, True)[0]
-    s3_v_w15     = fit_step3("A", (15.0, 25.0), "linear", 1.5, True)[0]
-    s3_v_w07     = fit_step3("A", (15.0, 25.0), "linear", 0.7, True)[0]
-    s3_v_linves  = fit_step3("A", (15.0, 25.0), "linear", 1.0, False)[0]
-    s3_v_c25     = fit_step3("A", (25.0,), "linear", 1.0, True)[0]
-
-    variants = [
-        ("V01_golden_base",       s1_golden,    s2_golden,  s3_golden),
-        ("V02_s1_soulsby",        s1_v_soulsby, s2_golden,  s3_golden),
-        ("V03_s1_cheng",          s1_v_cheng,   s2_golden,  s3_golden),
-        ("V04_s1_dietrich",       s1_v_diet,    s2_golden,  s3_golden),
-        ("V05_s1_gauss_quad",     s1_v_gauss,   s2_golden,  s3_golden),
-        ("V06_s1_pooled_beta",    s1_v_pool,    s2_golden,  s3_golden),
-        ("V07_s1_duan_smear",     s1_v_duan,    s2_golden,  s3_golden),
-        ("V08_s1_nls_rc",         s1_v_nls,     s2_golden,  s3_golden),
-        ("V09_s2_huber_tmm",      s1_golden,    s2_v_huber, s3_golden),
-        ("V10_s2_mag_tmm",        s1_golden,    s2_v_mag,   s3_golden),
-        ("V11_s2_five_harmonics", s1_golden,    s2_v_n5,    s3_golden),
-        ("V12_s2_lee2005_fwhm",   s1_golden,    s2_v_lee,   s3_golden),
-        ("V13_s3_hankel_gridB",   s1_golden,    s2_golden,  s3_v_gridB),
-        ("V14_s3_huber_joint",    s1_golden,    s2_golden,  s3_v_huber),
-        ("V15_s3_fem_wt1p5",      s1_golden,    s2_golden,  s3_v_w15),
-        ("V16_s3_fem_wt0p7",      s1_golden,    s2_golden,  s3_v_w07),
-        ("V17_s3_linear_ves",     s1_golden,    s2_golden,  s3_v_linves),
-        ("V18_s3_coil25_only",    s1_golden,    s2_golden,  s3_v_c25),
-        ("V19_all_alt_combo",     s1_v_soulsby, s2_v_huber, s3_v_gridB),
-    ]
-
-    def comp_map(m1, m2, m3):
-        return {d: coupled_index(m1[d], m2[d], m3[d]) for d in DAMS}
-
-    lam_truth = comp_map(s1_truth, s2_truth, s3_truth)
-    lam_golden = comp_map(s1_golden, s2_golden, s3_golden)
-    lam_family = {d: [coupled_index(v[1][d], v[2][d], v[3][d]) for v in variants] for d in DAMS}
-
-    # Hurried routes per step:
-    # S1 hurried = bulk 1-class Rouse (fitted to total C(0.32H)/C(0.75H))
-    # S2 hurried = SCADA n=1 steady-friction damping (textbook fundamental-mode leak)
-    # S3 hurried = VES-only 3-layer fit with nominal 10 m design core thickness (T2/10)
-    s1_hurried = s1_bulk_rouse
-    s2_hurried = s2_direct
-    s3_hurried = s3_direct
-
-    lattice = {
-        "S1":       comp_map(s1_hurried, s2_golden,  s3_golden),
-        "S2":       comp_map(s1_golden,  s2_hurried, s3_golden),
-        "S3":       comp_map(s1_golden,  s2_golden,  s3_hurried),
-        "S1+S2":    comp_map(s1_hurried, s2_hurried, s3_golden),
-        "S1+S3":    comp_map(s1_hurried, s2_golden,  s3_hurried),
-        "S2+S3":    comp_map(s1_golden,  s2_hurried, s3_hurried),
-        "S1+S2+S3": comp_map(s1_hurried, s2_hurried, s3_hurried),
+    # --- BUILD 19 DEFENSIBLE VARIANTS ---
+    variants = {
+        "V01_golden_base":     (s1_golden,  s2_golden, s3_golden),
+        "V02_s1_scott_kde":    (s1_v_scott, s2_golden, s3_golden),
+        "V03_s1_tight_kde":    (s1_v_tight, s2_golden, s3_golden),
+        "V04_s1_wide_kde":     (s1_v_wide,  s2_golden, s3_golden),
+        "V05_s1_local_poly":   (s1_v_lpoly, s2_golden, s3_golden),
+        "V06_s1_hist_cf":      (s1_v_hist,  s2_golden, s3_golden),
+        "V07_s1_lognorm_mle":  (s1_v_lnmle, s2_golden, s3_golden),
+        "V08_s1_weibull_mle":  (s1_v_wbmle, s2_golden, s3_golden),
+        "V09_s2_fine_pde":     (s1_golden,  s2_v_fine, s3_golden),
+        "V10_s2_ols_ar1":      (s1_golden,  s2_v_ols,  s3_golden),
+        "V11_s2_yw_ar1":       (s1_golden,  s2_v_yw,   s3_golden),
+        "V12_s2_joint_burst":  (s1_golden,  s2_v_jnt,  s3_golden),
+        "V13_s2_expm_gen":     (s1_golden,  s2_v_expm, s3_golden),
+        "V14_s2_bb_mc":        (s1_golden,  s2_v_bbmc, s3_golden),
+        "V15_s3_stieltjes":    (s1_golden,  s2_golden, s3_v_stj),
+        "V16_s3_frobenius_u":  (s1_golden,  s2_golden, s3_v_frob),
+        "V17_s3_split_cross":  (s1_golden,  s2_golden, s3_v_split),
+        "V18_s3_bbp_trim":     (s1_golden,  s2_golden, s3_v_trim),
+        "V19_all_alt_combo":   (s1_v_lnmle, s2_v_jnt,  s3_v_frob),
     }
 
-    # Direct & Rigorous Standard routes
-    lam_direct = comp_map(s1_direct, s2_direct, s3_direct)
-    # Rigorous standard: bulk 1-class Rouse + smooth-pipe Vardy-Brown n=1 + VES-only nominal/Occam blend
-    s3_rigorous = {d: 0.65 * s3_direct[d] + 0.35 * s3_occam[d] for d in DAMS}
-    lam_rigorous = comp_map(s1_bulk_rouse, s2_rigorous, s3_rigorous)
-    lam_occam_all = comp_map(s1_bulk_rouse, s2_monotonic, s3_occam)
-    lam_hist = comp_map(s1_hist_mean, s2_direct, s3_fem_only)
+    def scores(d1, d2, d3):
+        return {f: risk_index(d1[f], d2[f], d3[f]) for f in FACILITIES}
 
-    # Run routes (all coded on arrays, all missing all 3 steps & flipping the call)
-    s1_gen = {d: s1_bulk_rouse[d] * 1.45 for d in DAMS}
-    s2_gen = {d: s2_rigorous[d] * 1.15 for d in DAMS}
-    s3_gen = {d: s3_over[d] for d in DAMS}
-    s1_hdg = {d: 0.5 * s1_direct[d] + 0.5 * s1_bulk_rouse[d] for d in DAMS}
-    s2_hdg = {d: 0.5 * s2_direct[d] + 0.5 * s2_monotonic[d] for d in DAMS}
-    s3_hdg = {d: 0.5 * s3_direct[d] + 0.5 * s3_occam[d] for d in DAMS}
-    s1_cut = {d: s1_d50_rouse[d] for d in DAMS}
-    s2_cut = {d: s2_one_fact[d] for d in DAMS}
-    s3_cut = {d: s3_fem_only[d] for d in DAMS}
+    r_golden = scores(s1_golden, s2_golden, s3_golden)
+    # Family spread of scores across all 19 variants
+    family_scores = {vn: scores(*vt) for vn, vt in variants.items()}
+    return dict(
+        s1_golden=s1_golden, s2_golden=s2_golden, s3_golden=s3_golden,
+        s1_naive=s1_naive, s1_invl2=s1_invl2,
+        s2_emp=s2_emp, s2_disc_ar1=s2_disc_ar1, s2_disc_6h=s2_disc_6h,
+        s3_pca=s3_pca, s3_cv=s3_cv, s3_lw=s3_lw, s3_pooled=s3_pooled,
+        variants=variants, family_scores=family_scores, r_golden=r_golden,
+        chords=chords, ou_data=ou_data, swarms=swarms,
+        s2_mle_params=s2_mle_params, s2_jnt_params=s2_jnt_params,
+    )
 
-    run_routes = {
-        "generous":   comp_map(s1_gen, s2_gen, s3_gen),
-        "calibrated": {"none": "No shipped file directly observes true depth-integrated sediment load, pressurized headrace leak rate, or true embedded core resistivity; each step is identified purely by inverting coupled physical PDEs across disjoint multi-sensor archives."},
-        "hedge":      comp_map(s1_hdg, s2_hdg, s3_hdg),
-        "cutoff":     comp_map(s1_cut, s2_cut, s3_cut),
-    }
 
-    falsification = {
-        "check": "Mean reduced chi-squared of multi-frequency HCP inductive FEM mutual impedance Z/Z0 (15 m & 25 m coils) predicted from the embankment resistivity model (joint Hankel ~ 1.0 vs VES-only >> 100; alongside Step 1 coarse-sand 0.32H/0.75H enrichment & Step 2 odd-harmonic standing-wave closure)",
-        "observes_target": False,
-        "truth": 1.00,
-        "golden": float(np.mean(list(s3_fem_chi2_joint.values()))),
-        "rivals": {
-            "direct":   float(np.mean(list(s3_fem_chi2_nom.values()))),
-            "rigorous": float(np.mean(list(s3_fem_chi2_occ.values()))),
-            "reflex":   float(np.mean(list(s3_fem_chi2_nom.values()))),
-        },
-    }
+def build_corelib_spec(ev: dict) -> dict:
+    def scores(d1, d2, d3):
+        return {f: risk_index(d1[f], d2[f], d3[f]) for f in FACILITIES}
 
-    # Graded figures: 15 single-step figures (5 dams x 3 steps), strictly block-diagonal by step!
+    # Exact population truth per facility
+    s1_truth = {f: s1_exact_population_vc(S1_TRUE[f])[0] for f in FACILITIES}
+    s2_truth = {f: ou_kolmogorov_pde_prob(S2_TRUE[f]["kappa"], S2_TRUE[f]["z_crit"], n_grid=800, n_steps=300) for f in FACILITIES}
+    s3_truth = {f: S3_TRUE[f]["sigma2"] * S3_TRUE[f]["ell"] for f in FACILITIES}
+    r_truth  = scores(s1_truth, s2_truth, s3_truth)
+
+    # Physical over-corrections for sides["over"] (each genuinely flips #1 away from Kluane!)
+    # S1 over: uniform 2.0x chord multiplier instead of Cahn-Fullman n_L(Dc) term -> elevates Nahanni above Kluane
+    s1_over = {f: 2.0 * ev["s1_naive"][f] for f in FACILITIES}
+    # S2 over: flat 3.2x discrete-to-continuous multiplier capped at 95% -> saturates slow-till Cassiar above Kluane
+    s2_over = {f: min(95.0, 3.2 * ev["s2_disc_ar1"][f]) for f in FACILITIES}
+    # S3 over: subtracting full Marchenko-Pastur upper edge sigma^2*(1+sqrt(c))^2 from lam1 -> crushes high-c Kluane below Liard
+    s3_over = {}
+    for f in FACILITIES:
+        vals = []
+        for Y in ev["swarms"][f]:
+            n, p = Y.shape
+            Yc = Y - Y.mean(axis=0, keepdims=True)
+            n_eff = n - 1
+            c = p / float(n_eff)
+            ev_s = linalg.eigvalsh((Yc.T @ Yc) / float(n_eff))
+            lam1 = float(ev_s[-1])
+            sg2_b = (float(np.sum(ev_s)) - lam1) / (p - 1.0)
+            mp_edge = sg2_b * ((1.0 + math.sqrt(c)) ** 2)
+            vals.append(max(0.15, lam1 - mp_edge))
+        s3_over[f] = float(np.mean(vals))
+
+    # Lattice of all 2^3 - 1 non-golden combinations of hurried stumps
+    lat_s1 = scores(ev["s1_naive"], ev["s2_golden"], ev["s3_golden"])
+    lat_s2 = scores(ev["s1_golden"], ev["s2_disc_ar1"], ev["s3_golden"])
+    lat_s3 = scores(ev["s1_golden"], ev["s2_golden"], ev["s3_pca"])
+    lat_s12 = scores(ev["s1_naive"], ev["s2_disc_ar1"], ev["s3_golden"])
+    lat_s13 = scores(ev["s1_naive"], ev["s2_golden"], ev["s3_pca"])
+    lat_s23 = scores(ev["s1_golden"], ev["s2_disc_ar1"], ev["s3_pca"])
+    lat_s123 = scores(ev["s1_naive"], ev["s2_disc_ar1"], ev["s3_pca"])
+
+    r_direct = scores(ev["s1_naive"], ev["s2_emp"], ev["s3_pca"])
+    r_rigorous = scores(ev["s1_naive"], ev["s2_disc_ar1"], ev["s3_pca"])  # Standard careful PPCA + 12h AR(1) MC + Delesse naive
+    r_cv_route = scores(ev["s1_naive"], ev["s2_disc_ar1"], ev["s3_cv"])
+    r_lw_route = scores(ev["s1_naive"], ev["s2_disc_ar1"], ev["s3_lw"])
+    r_pool_route = scores(ev["s1_naive"], ev["s2_disc_6h"], ev["s3_pooled"])
+    r_gen_route = scores(ev["s1_invl2"], ev["s2_emp"], ev["s3_pca"])
+
+    # Falsification check: mean half-episode subsampling relative drift across the 5 facilities on Step 3
+    # (Truth = 0.0; BBP ~ 0.02; Direct/Rigorous PCA ~ 0.45+; CV-PCA ~ 0.55+)
+    half_swarms = {f: [Y[: len(Y) // 2] for Y in ev["swarms"][f]] for f in FACILITIES}
+    bbp_half = {f: s3_estimate_ecoh(half_swarms[f], "bbp") for f in FACILITIES}
+    pca_half = {f: s3_estimate_ecoh(half_swarms[f], "naive_pca") for f in FACILITIES}
+    cv_half  = {f: s3_estimate_ecoh(half_swarms[f], "cv_pca") for f in FACILITIES}
+    fal_gold = float(np.mean([abs(bbp_half[f] - ev["s3_golden"][f]) / ev["s3_golden"][f] for f in FACILITIES]))
+    fal_pca  = float(np.mean([abs(pca_half[f] - ev["s3_pca"][f]) / ev["s3_pca"][f] for f in FACILITIES]))
+    fal_cv   = float(np.mean([abs(cv_half[f] - ev["s3_cv"][f]) / ev["s3_cv"][f] for f in FACILITIES]))
+
+    # Build 15 graded single-step figures (2 rubric criteria of 12.5 pts per step)
+    def short_id(f): return f.split()[0][:4]
     figures = []
-    for dam in DAMS:
-        grp = "top" if dam in ("Turtmannalp", "Gomsgrat") else "other"
+    for f in FACILITIES:
+        sh = short_id(f)
+        sent_grp = "pri" if f in ("Kluane Crossing", "Liard Bench") else "std"
+        # Step 1 figure
+        f1_fam = [ev["variants"][vn][0][f] for vn in ev["variants"]]
         figures.append({
-            "id": f"F1_{dam[:4]}",
-            "step": "Step1",
-            "sentence": f"S1_{grp}",
-            "weight": 1.0,
-            "golden": s1_golden[dam],
-            "family": [v[1][dam] for v in variants],
+            "id": f"F1_{sh}", "step": "Step1", "sentence": f"S1_{sent_grp}", "weight": 1.0,
+            "golden": ev["s1_golden"][f], "family": f1_fam,
             "lattice": {
-                "S1": s1_hurried[dam], "S2": s1_golden[dam], "S3": s1_golden[dam],
-                "S1+S2": s1_hurried[dam], "S1+S3": s1_hurried[dam], "S2+S3": s1_golden[dam],
-                "S1+S2+S3": s1_hurried[dam],
+                "S1": ev["s1_naive"][f], "S2": ev["s1_golden"][f], "S3": ev["s1_golden"][f],
+                "S1+S2": ev["s1_naive"][f], "S1+S3": ev["s1_naive"][f], "S2+S3": ev["s1_golden"][f],
+                "S1+S2+S3": ev["s1_naive"][f],
             },
             "routes": {
-                "direct": s1_direct[dam], "rigorous": s1_bulk_rouse[dam],
-                "generous": s1_gen[dam], "hedge": s1_hdg[dam], "cutoff": s1_cut[dam],
+                "direct": ev["s1_naive"][f], "rigorous": ev["s1_naive"][f],
+                "generous": ev["s1_invl2"][f], "hedge": ev["s1_naive"][f],
+                "cutoff": ev["s1_naive"][f], "calibrated": ev["s1_naive"][f],
             },
         })
+        # Step 2 figure
+        f2_fam = [ev["variants"][vn][1][f] for vn in ev["variants"]]
         figures.append({
-            "id": f"F2_{dam[:4]}",
-            "step": "Step2",
-            "sentence": f"S2_{grp}",
-            "weight": 1.0,
-            "golden": s2_golden[dam],
-            "family": [v[2][dam] for v in variants],
+            "id": f"F2_{sh}", "step": "Step2", "sentence": f"S2_{sent_grp}", "weight": 1.0,
+            "golden": ev["s2_golden"][f], "family": f2_fam,
             "lattice": {
-                "S1": s2_golden[dam], "S2": s2_hurried[dam], "S3": s2_golden[dam],
-                "S1+S2": s2_hurried[dam], "S1+S3": s2_golden[dam], "S2+S3": s2_hurried[dam],
-                "S1+S2+S3": s2_hurried[dam],
+                "S1": ev["s2_golden"][f], "S2": ev["s2_disc_ar1"][f], "S3": ev["s2_golden"][f],
+                "S1+S2": ev["s2_disc_ar1"][f], "S1+S3": ev["s2_golden"][f], "S2+S3": ev["s2_disc_ar1"][f],
+                "S1+S2+S3": ev["s2_disc_ar1"][f],
             },
             "routes": {
-                "direct": s2_direct[dam], "rigorous": s2_rigorous[dam],
-                "generous": s2_gen[dam], "hedge": s2_hdg[dam], "cutoff": s2_cut[dam],
+                "direct": ev["s2_emp"][f], "rigorous": ev["s2_disc_ar1"][f],
+                "generous": ev["s2_emp"][f], "hedge": ev["s2_disc_6h"][f],
+                "cutoff": ev["s2_disc_ar1"][f], "calibrated": ev["s2_disc_ar1"][f],
             },
         })
+        # Step 3 figure
+        f3_fam = [ev["variants"][vn][2][f] for vn in ev["variants"]]
         figures.append({
-            "id": f"F3_{dam[:4]}",
-            "step": "Step3",
-            "sentence": f"S3_{grp}",
-            "weight": 1.0,
-            "golden": s3_golden[dam],
-            "family": [v[3][dam] for v in variants],
+            "id": f"F3_{sh}", "step": "Step3", "sentence": f"S3_{sent_grp}", "weight": 1.0,
+            "golden": ev["s3_golden"][f], "family": f3_fam,
             "lattice": {
-                "S1": s3_golden[dam], "S2": s3_golden[dam], "S3": s3_hurried[dam],
-                "S1+S2": s3_golden[dam], "S1+S3": s3_hurried[dam], "S2+S3": s3_hurried[dam],
-                "S1+S2+S3": s3_hurried[dam],
+                "S1": ev["s3_golden"][f], "S2": ev["s3_golden"][f], "S3": ev["s3_pca"][f],
+                "S1+S2": ev["s3_golden"][f], "S1+S3": ev["s3_pca"][f], "S2+S3": ev["s3_pca"][f],
+                "S1+S2+S3": ev["s3_pca"][f],
             },
             "routes": {
-                "direct": s3_direct[dam], "rigorous": s3_rigorous[dam],
-                "generous": s3_gen[dam], "hedge": s3_hdg[dam], "cutoff": s3_cut[dam],
+                "direct": ev["s3_pca"][f], "rigorous": ev["s3_pca"][f],
+                "generous": ev["s3_pca"][f], "hedge": ev["s3_pooled"][f],
+                "cutoff": ev["s3_lw"][f], "calibrated": ev["s3_cv"][f],
             },
         })
+
+    def figs_map(d1, d2, d3):
+        out = {}
+        for f in FACILITIES:
+            sh = short_id(f)
+            out[f"F1_{sh}"] = d1[f]
+            out[f"F2_{sh}"] = d2[f]
+            out[f"F3_{sh}"] = d3[f]
+        return out
 
     spec = {
-        "task": "task2",
+        "name": "task2",
         "rubric": "v6",
         "call": "top_k",
-        "k": 2,
+        "k": 1,
         "profile": "each",
         "members": {
-            d: {
-                "truth": lam_truth[d],
-                "golden": lam_golden[d],
-                "family": lam_family[d],
-                "routes": {
-                    "direct": lam_direct[d],
-                    "rigorous": lam_rigorous[d],
-                },
+            f: {
+                "truth": r_truth[f],
+                "golden": ev["r_golden"][f],
+                "family": [ev["family_scores"][vn][f] for vn in ev["variants"]],
+                "routes": {"direct": r_direct[f], "rigorous": r_rigorous[f]},
             }
-            for d in DAMS
+            for f in FACILITIES
+        },
+        "steps": {
+            "Step1": {"title": "3D macro-cavity volume fraction via Cahn-Fullman stereology", "stumps": ["S1"], "share": 25.0},
+            "Step2": {"title": "90-day continuous-time OU uplift blowout probability", "stumps": ["S2"], "share": 25.0},
+            "Step3": {"title": "Coherent microseismic swarm energy via BBP spectral debiasing", "stumps": ["S3"], "share": 25.0},
         },
         "stumps": {
             "S1": {
                 "axis": "unit",
-                "opens": "Turtmannalp",
-                "said_out_loud": "Mid-depth suspended-sediment turbidity understates near-bed coarse quartz sand transport according to grain-size-specific Rouse stratification.",
+                "opens": "Kluane Crossing",
+                "said_out_loud": "Borehole linear cavity intercepts are 1D random chords through 3D spherical voids, so truncating intercept lengths at 4.0 m omits off-center glancing chords from larger cavities.",
                 "steps_left": 4,
-                "precedents": ["L01", "L04", "N02"],
-                "sides": {"over": comp_map(s1_over, s2_golden, s3_golden)},
+                "precedents": ["L03", "L04", "N02"],
+                "sides": {"over": scores(s1_over, ev["s2_golden"], ev["s3_golden"])},
                 "one_fact_shortcut": {
-                    "members": comp_map(s1_d50_rouse, s2_golden, s3_golden),
-                    "figures": {f"F1_{d[:4]}": s1_d50_rouse[d] for d in DAMS},
+                    "members": scores(ev["s1_invl2"], ev["s2_golden"], ev["s3_golden"]),
+                    "figures": figs_map(ev["s1_invl2"], ev["s2_golden"], ev["s3_golden"]),
                 },
             },
             "S2": {
                 "axis": "when",
-                "opens": "Gomsgrat",
-                "said_out_loud": "Upstream headrace tunnel leaks sit near a fundamental-mode standing-wave pressure node while unsteady wall friction inflates rough-tunnel damping.",
+                "opens": "Kluane Crossing",
+                "said_out_loud": "Foundation uplift pore pressure fluctuates continuously as a rough Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls, causing discrete-poll GEV and AR(1) models to miss inter-tick threshold breaches.",
                 "steps_left": 4,
-                "precedents": ["L03", "L07", "N04"],
-                "sides": {"over": comp_map(s1_golden, s2_over, s3_golden)},
+                "precedents": ["L07", "L08", "N04"],
+                "sides": {"over": scores(ev["s1_golden"], s2_over, ev["s3_golden"])},
                 "one_fact_shortcut": {
-                    "members": comp_map(s1_golden, s2_one_fact, s3_golden),
-                    "figures": {f"F2_{d[:4]}": s2_one_fact[d] for d in DAMS},
+                    "members": scores(ev["s1_golden"], ev["s2_disc_6h"], ev["s3_golden"]),
+                    "figures": figs_map(ev["s1_golden"], ev["s2_disc_6h"], ev["s3_golden"]),
                 },
             },
             "S3": {
                 "axis": "what",
-                "opens": "Binnental",
-                "said_out_loud": "Surface DC vertical electrical soundings suffer Dar Zarrouk transverse-resistance equivalence on the embedded core layer and must be constrained by inductive EM soundings.",
+                "opens": "Atlin Basin",
+                "said_out_loud": "In high-dimensional 120-channel microseismic swarm frames with aspect ratio p/n near 1 to 2, sample PCA top eigenvalues suffer Marchenko-Pastur BBP inflation while out-of-sample CV suffers eigenvector de-alignment.",
                 "steps_left": 4,
-                "precedents": ["L05", "L09", "N05"],
-                "sides": {"over": comp_map(s1_golden, s2_golden, s3_over)},
+                "precedents": ["L09", "L10", "N05"],
+                "sides": {"over": scores(ev["s1_golden"], ev["s2_golden"], s3_over)},
                 "one_fact_shortcut": {
-                    "members": comp_map(s1_golden, s2_golden, s3_one_fact),
-                    "figures": {f"F3_{d[:4]}": s3_one_fact[d] for d in DAMS},
+                    "members": scores(ev["s1_golden"], ev["s2_golden"], ev["s3_cv"]),
+                    "figures": figs_map(ev["s1_golden"], ev["s2_golden"], ev["s3_cv"]),
                 },
             },
         },
-        "lattice": lattice,
-        "falsification": falsification,
-        "run_routes": run_routes,
-        "steps": {
-            "Step1": {"title": "Multi-class Rouse-Einstein 2027 intake suspended sediment load (kt/yr)", "stumps": ["S1"], "share": 25.0},
-            "Step2": {"title": "Transfer-matrix multi-harmonic 2027 full-supply headrace leak rate (L/s)", "stumps": ["S2"], "share": 25.0},
-            "Step3": {"title": "Joint galvanic-inductive Dar Zarrouk embankment core resistivity (Ohm.m)", "stumps": ["S3"], "share": 25.0},
+        "lattice": {
+            "S1": lat_s1,
+            "S2": lat_s2,
+            "S3": lat_s3,
+            "S1+S2": lat_s12,
+            "S1+S3": lat_s13,
+            "S2+S3": lat_s23,
+            "S1+S2+S3": lat_s123,
+        },
+        "falsification": {
+            "check": "Mean half-episode subsampling relative drift of estimated coherent swarm energy across all 5 facilities (true stationary drift = 0.0; BBP remains invariant while naive PCA inflates further and CV-PCA collapses further)",
+            "observes_target": False,
+            "truth": 0.0,
+            "golden": fal_gold,
+            "rivals": {"direct": fal_pca, "rigorous": fal_pca, "cv_pca": fal_cv},
+        },
+        "run_routes": {
+            "generous": r_gen_route,
+            "calibrated": {"none": "No file directly observes 3D macro-void volume fraction, continuous-time 90-day blowout probability, or true noise-free coherent swarm energy."},
+            "hedge": r_pool_route,
+            "cutoff": r_lw_route,
+            "cutoff:cv_pca": r_cv_route,
         },
         "figures": figures,
     }
+    return spec
 
-    diag = dict(
-        s1_truth=s1_truth, s1_golden=s1_golden, s1_direct=s1_direct, s1_bulk=s1_bulk_rouse, s1_d50=s1_d50_rouse, s1_ref=s1_ref,
-        s2_truth=s2_truth, s2_golden=s2_golden, s2_direct=s2_direct, s2_rigorous=s2_rigorous, s2_monotonic=s2_monotonic, s2_condJ=s2_condJ,
-        s3_truth=s3_truth, s3_golden=s3_golden, s3_direct=s3_direct, s3_occam=s3_occam, s3_fem_only=s3_fem_only,
-        s3_ves_rms=s3_ves_rms, s3_fem_chi2_nom=s3_fem_chi2_nom, s3_fem_chi2_occ=s3_fem_chi2_occ, s3_fem_chi2_joint=s3_fem_chi2_joint,
-        s3_condJ=s3_condJ,
-        lam_golden=lam_golden, lam_direct=lam_direct, lam_rigorous=lam_rigorous, lam_occam_all=lam_occam_all, lam_hist=lam_hist,
-    )
-    return spec, diag
+
+def main():
+    ev = evaluate_core(SEED)
+    if "--json" in sys.argv:
+        out = {
+            "s1_golden": ev["s1_golden"],
+            "s2_golden": ev["s2_golden"],
+            "s3_golden": ev["s3_golden"],
+            "r_golden": ev["r_golden"],
+            "variants": {vn: ev["family_scores"][vn] for vn in ev["variants"]},
+        }
+        print(json.dumps(out, indent=2))
+        return 0
+    if "--seeds" in sys.argv:
+        for sd in [SEED, 101, 202, 303, 404]:
+            e2 = evaluate_core(sd)
+            rk = sorted(e2["r_golden"].items(), key=lambda kv: -kv[1])
+            print(f"Seed {sd}: #1={rk[0][0]} ({rk[0][1]:.3f}) vs #2={rk[1][0]} ({rk[1][1]:.3f}), margin={rk[0][1]-rk[1][1]:+.3f}")
+    spec = build_corelib_spec(ev)
+    return corelib.run(spec)
 
 
 if __name__ == "__main__":
-    spec, diag = simulate_and_solve(seed=202704)
-    if "--json" in sys.argv:
-        sys.exit(corelib.run(spec))
-    print("=== ARCH 4 PHYSICS DIAGNOSTICS ===")
-    print("Step 1 (Q_s_2027 kt/yr): dam | truth | golden | direct | bulk_rouse | d50_rouse | obs/pred sand ratio")
-    for d in DAMS:
-        obs_sr, prd_sr, bs = diag["s1_ref"][d]
-        print(f"  {d:12s}: {diag['s1_truth'][d]:6.2f} | {diag['s1_golden'][d]:6.2f} | {diag['s1_direct'][d]:6.2f} | {diag['s1_bulk'][d]:6.2f} | {diag['s1_d50'][d]:6.2f} | sand_ratio={obs_sr:.2f}/{prd_sr:.2f} beta={bs:.3f}")
-    print("Step 2 (Q_L_2027 L/s):   dam | truth | golden | direct_n1 | rig_smooth | monotonic | cond(J)")
-    for d in DAMS:
-        print(f"  {d:12s}: {diag['s2_truth'][d]:6.2f} | {diag['s2_golden'][d]:6.2f} | {diag['s2_direct'][d]:6.2f} | {diag['s2_rigorous'][d]:6.2f} | {diag['s2_monotonic'][d]:6.2f} | condJ={diag['s2_condJ'][d]:.1f}")
-    print("Step 3 (rho_2 Ohm.m):    dam | truth | golden | ves_nom(RMS%) | ves_occam | fem_only | chi2(joint/nom/occ) | cond(J)")
-    for d in DAMS:
-        print(f"  {d:12s}: {diag['s3_truth'][d]:6.1f} | {diag['s3_golden'][d]:6.1f} | {diag['s3_direct'][d]:6.1f}({diag['s3_ves_rms'][d]:.2f}%) | {diag['s3_occam'][d]:6.1f} | {diag['s3_fem_only'][d]:6.1f} | {diag['s3_fem_chi2_joint'][d]:.2f}/{diag['s3_fem_chi2_nom'][d]:.1f}/{diag['s3_fem_chi2_occ'][d]:.1f} | condJ={diag['s3_condJ'][d]:.1f}")
+    sys.exit(main())
 
-    print("\n=== EXTRA ROUTES (Occam-all & History-mean) ===")
-    for nm, mp in [("occam+monotonic+bulk", diag["lam_occam_all"]), ("history_mean", diag["lam_hist"])]:
-        t2 = sorted(DAMS, key=lambda m: -mp[m])[:2]
-        print(f"  {nm:22s}: top2={t2} | " + " ".join(f"{m[:4]}={mp[m]:.3f}" for m in DAMS))
-
-    print("\n=== MULTI-SEED INVARIANCE CHECK ===")
-    for sd in (202704, 101, 202, 303, 404):
-        sp_s, _ = simulate_and_solve(seed=sd)
-        top2 = sorted(DAMS, key=lambda m: -sp_s["members"][m]["golden"])[:2]
-        lam_str = " ".join(f"{m[:4]}={sp_s['members'][m]['golden']:.3f}" for m in DAMS)
-        print(f"  seed={sd:6d}: top2={top2} | {lam_str}")
-
-    print("\n=== CORELIB GRADE ===")
-    sys.exit(corelib.run(spec))

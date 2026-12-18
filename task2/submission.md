@@ -1,76 +1,72 @@
 ## Tags
-Domain: Physical & Environmental Sciences (Geophysical Retrieval & Remote Sensing)
+Domain: Physical & Environmental Sciences (Environmental Monitoring & Exceedance)
 Analysis type: Anomaly Detection & Diagnostics
-Directive: AATS-2027-04 (Amt fuer Alpinen Talsperrenschutz)
+Standard: NCG-2027-08 (Northern Cordillera Geohazard Directorate)
 
 ## Final Recommendation
-Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring. Turtmannalp carries a 2027 intake suspended-sediment load of 253.58 kt/yr, a full-supply headrace leak rate of 196.91 L/s, and an embedded core resistivity of 2928.9 Ohm.m. Gomsgrat carries a 2027 intake suspended-sediment load of 211.55 kt/yr, a full-supply headrace leak rate of 248.82 L/s, and an embedded core resistivity of 2582.2 Ohm.m. All three standby facilities post substantially lower embedded core resistivities (1067.8 to 1317.2 Ohm.m) and lower full-supply headrace leak rates (106.17 to 178.13 L/s).
+Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1), keeping Atlin Basin, Cassiar Shelf, Liard Bench, and Nahanni Ridge on routine surveillance. Kluane Crossing records a 3D critical macro-cavity volume fraction of 4.95%, a 90-day spring melt-season uplift blowout probability of 60.97%, and a coherent microseismic swarm energy of 3.03 (mm/s)^2. By comparison, the four surveillance facilities post lower 3D macro-cavity fractions (4.29% to 4.91%) and lower 90-day continuous uplift blowout probabilities (37.59% to 48.71%).
 
 ## Supplementary Questions
 
-### alpine_dam_crew_allocation_2027.csv
-Five-row machine-readable crew-allocation schedule sorted by 2027 priority rank with crew assignment, all three physical diagnostic figures, and the governing recommendation on every row.
+### corridor_rig_assignment_2027.csv
+Five-row machine-readable rig-dispatch schedule sorted by 2027 priority rank with facility code, rig assignment (ASSIGN_RIG or SURVEILLANCE), all three physical hazard diagnostics, and the governing rig-assignment call on every row.
 
-1. 2027 intake suspended-sediment load Q_s_2027 across all five Alpine embankment dams (kt/yr, integrated from z_a = 0.02 H to H over the pinned 2027 annual hydrograph):
-a. Turtmannalp: 253.58 kt/yr (band 233.61 to 277.24 kt/yr).
-b. Gomsgrat: 211.55 kt/yr (band 200.86 to 225.09 kt/yr).
-c. Aversjoch: 506.89 kt/yr (band 491.69 to 522.10 kt/yr).
-d. Binnental: 308.33 kt/yr (band 294.79 to 327.48 kt/yr).
-e. Dischmawand: 195.15 kt/yr (band 189.06 to 202.71 kt/yr).
+1. Critical 3D macro-cavity volume fraction V_c (cavities with spherical-equivalent diameter exceeding 4.0 m, % of rockmass) across all five northern corridor facilities:
+a. Kluane Crossing: 4.95% (band 4.75% to 5.24%).
+b. Nahanni Ridge: 4.91% (band 4.71% to 5.18%).
+c. Atlin Basin: 4.33% (band 4.14% to 4.51%).
+d. Liard Bench: 4.31% (band 4.14% to 4.48%).
+e. Cassiar Shelf: 4.29% (band 4.07% to 4.46%).
 
-2. 2027 peak full-supply pressurized headrace tunnel leak rate Q_L_2027 across all five dams (L/s):
-a. Turtmannalp: 196.91 L/s (band 191.00 to 202.81 L/s).
-b. Gomsgrat: 248.82 L/s (band 241.36 to 256.29 L/s).
-c. Aversjoch: 167.12 L/s (band 157.92 to 175.47 L/s).
-d. Binnental: 178.13 L/s (band 172.79 to 183.47 L/s).
-e. Dischmawand: 106.17 L/s (band 93.43 to 109.36 L/s).
+2. 90-day spring melt-season foundation uplift blowout probability P_u (%) across all five facilities:
+a. Kluane Crossing: 60.97% (band 58.53% to 63.41%).
+b. Atlin Basin: 48.71% (band 46.76% to 51.19%).
+c. Cassiar Shelf: 47.08% (band 45.19% to 48.96%).
+d. Liard Bench: 43.88% (band 42.12% to 45.63%).
+e. Nahanni Ridge: 37.59% (band 36.08% to 39.09%).
 
-3. Embedded embankment core electrical resistivity rho_2 across all five dams (Ohm.m):
-a. Turtmannalp: 2928.9 Ohm.m (band 2797.1 to 3031.4 Ohm.m).
-b. Gomsgrat: 2582.2 Ohm.m (band 2466.0 to 2672.6 Ohm.m).
-c. Aversjoch: 1119.6 Ohm.m (band 1069.2 to 1158.8 Ohm.m).
-d. Binnental: 1317.2 Ohm.m (band 1257.9 to 1363.3 Ohm.m).
-e. Dischmawand: 1067.8 Ohm.m (band 1019.8 to 1105.2 Ohm.m).
+3. Mean per-episode coherent 120-channel microseismic swarm energy E_coh ((mm/s)^2) across all five facilities:
+a. Atlin Basin: 3.37 (mm/s)^2 (band 3.00 to 3.76).
+b. Liard Bench: 3.20 (mm/s)^2 (band 3.07 to 3.32).
+c. Nahanni Ridge: 3.09 (mm/s)^2 (band 2.97 to 3.21).
+d. Kluane Crossing: 3.03 (mm/s)^2 (band 2.91 to 3.15).
+e. Cassiar Shelf: 3.02 (mm/s)^2 (band 2.90 to 3.14).
 
-### alpine_dam_anomaly_diagnostics_2027.xlsx
-Six-sheet engineering audit workbook opening on Executive Allocation with the call, priority chart, three physical diagnostic tabs, statutory index reconciliation, and data QA notes matching the CSV exactly.
-
-### alpine_dam_priority_briefing_2027.pptx
-Six-slide executive briefing deck opening with the Turtmannalp and Gomsgrat crew deployment call and supporting diagnostic charts matching the CSV and workbook at identical rounding.
+### corridor_geohazard_audit_2027.xlsx
+Six-sheet engineering audit workbook opening on Rig Assignment with the governing call, priority bar chart, three physical diagnostic tabs, statutory index reconciliation, and data QA notes matching the CSV exactly.
 
 ## Step-by-Step
 
-### Independent step 1: 2027 intake suspended-sediment load by facility (kt/yr)
-1. Harmonized `intake_turbidity_and_discharge_2021_2026.csv` by converting optical-backscatter FNU logs at VAL-IN-01 and VAL-IN-05 to gravimetric mg/L using `turbidity_sensor_calibrations` in `river_adcp_and_sieve_transects.sqlite`, aligning CET/CEST clocks to UTC, and excluding 384 MAINT_FLUSH rows per Directive AATS-2027-04 Section 2.
-2. Fitted power-law mid-depth sediment rating curves at z_ref = 0.68 H with Ferguson bias correction and inverted Prandtl-von Karman log-law friction velocities and roughness lengths z_0 from `adcp_velocity_profiles`, pooling constant energy slope S and z_0 per river so u_*(H) = sqrt(g * H * S) across the 2027 hydrograph and normalizing suspended water flux over [z_a, H].
-3. Tested standard surface-only estimation against `sieve_grain_distributions`: direct mid-depth rating integration yields 101.91 kt/yr at Turtmannalp (HistGBT ML reaches 5-fold CV R^2 = 0.9993 at 101.79 kt/yr), and fitting a bulk single-class Rouse exponent to total concentration at 0.32 H vs 0.75 H yields 124.85 kt/yr; both fail the observed coarse-sand (>= 320 um) 0.32 H to 0.75 H vertical enrichment ratio of 12.17x at Turtmannalp (ranging 7.47x to 12.17x across facilities).
-4. Regressed vertical sieve log-ratios across the 7 sand and coarse-silt classes (75 to 820 um) of the 10-bin sieve series with Ferguson-Church settling velocities to fit each river's turbulent Schmidt parameter beta_s (1.038 at Turtmannalp; model coarse-sand ratio 11.25x), and integrated the class-resolved Rouse-Einstein flux from z_a = 0.02 H to H across all 365 days of `hydrograph_2027_design`.
-5. Result: 2027 intake suspended-sediment loads Q_s_2027 in kt/yr are Turtmannalp 253.58 (band 233.61 to 277.24), Gomsgrat 211.55 (band 200.86 to 225.09), Aversjoch 506.89 (band 491.69 to 522.10), Binnental 308.33 (band 294.79 to 327.48), Dischmawand 195.15 (band 189.06 to 202.71).
+### Independent step 1: 3D critical macro-cavity volume fraction by facility (%)
+1. Harmonized `borehole_karst_intercepts_2021_2026.csv` (14578 total rows) by converting imperial ft intervals at Liard Bench and Cassiar Shelf at 0.3048 m per ft, excluding 245 DRILL_WASH rows per Standard NCG-2027-08 Section 2, and summing exact unique borehole lengths from `Borehole_Collar_Register` in `microgravity_porosity_surveys.xlsx`.
+2. Checked 3D cavity geometry and bulk porosity: comparing 0 deg vertical against 40 deg inclined borehole intercept distributions gives two-sample KS p-values of at least 0.31 across all five facilities (confirming isotropic 3D spherical cavities rather than flat horizontal seams), and total linear borehole void fraction matches `Porosity_Surveys` microgravity bulk porosity at every site (e.g., Kluane Crossing 6.500% vs 6.514%).
+3. Evaluated standard truncated Delesse summation `sum(ell > 4.0 m) / L_total`: this files Kluane Crossing at 2.65% vs Nahanni Ridge at 4.20%, omitting all off-center glancing chords with length <= 4.0 m that pierce 3D cavities with true diameter exceeding 4.0 m.
+4. Applied the exact nonparametric Cahn-Fullman stereological volume identity V_V(D > D_c) = int_{D_c}^inf ell n_L(ell) d_ell + (1/3) D_c^2 n_L(D_c) with D_c = 4.0 m and Silverman Gaussian KDE (1.06 * s * n^(-1/5) / scipy silverman rule) for the linear chord density n_L(4.0), cross-checked against local quadratic density estimation, symmetric 0.20 m histogram density, and 2-component LogNormal and Weibull chord-kernel MLE.
+5. Result: Critical 3D macro-cavity volume fractions V_c are Kluane Crossing 4.95% (band 4.75% to 5.24%), Atlin Basin 4.33% (band 4.14% to 4.51%), Cassiar Shelf 4.29% (band 4.07% to 4.46%), Liard Bench 4.31% (band 4.14% to 4.48%), Nahanni Ridge 4.91% (band 4.71% to 5.18%).
 
-### Independent step 2: 2027 peak full-supply pressurized headrace leak rate by facility (L/s)
-1. Conformed `headrace_scada_transients_2021_2026.csv` by converting bar_g logs at Gomsgrat and Dischmawand to meters water column at 10.19716 m H2O per bar and trimming PRE_TRIGGER_DEADBAND rows per Directive AATS-2027-04 Section 3, alongside exact tunnel parameters in `headrace_tunnel_specs.json`.
-2. Audited standard fundamental-mode transient extraction: routine 2 Hz slow-closure traces fit a single-mode damped sinusoid to minimum per-dam mean R^2 = 0.9994 (0.9992 across individual traces), and steady-friction subtraction at n = 1 assigns Dischmawand 512.49 L/s and Aversjoch 419.21 L/s while burying Gomsgrat at 116.15 L/s (subtracting a smooth-pipe skin-effect reference gamma_u = 0.010 at n = 1 further depresses Gomsgrat to 55.81 L/s); complex impedance fits across +/-4.5% odd-harmonic passbands normalized by median |Z| rule out monotonic valve-end damping (relative RMS 0.3150 vs 0.0208 at Gomsgrat).
-3. Computed average empirical complex valve impedance Z(omega) = FFT(dH) / FFT(dq) from the 10 Hz fast-impulse commissioning waveforms in `powerhouse_fast_impulse_waveforms.ndjson` across odd standing-wave harmonics n = 1, 3, 5, 7, 9, 11.
-4. Inverted the exact 1D hydraulic Transfer Matrix (Vardy-Brown skin-effect unsteady friction gamma_u plus localized orifice admittance at fractional position xi_L) via multi-start nonlinear least squares, uncovering large upstream-node leaks at Gomsgrat (xi_L = 0.215) and Turtmannalp (xi_L = 0.270), then scaled orifice discharge to 2027 peak full-supply head H_FSL via Q_L(H) = K_L * sqrt(2 * g * H).
-5. Result: 2027 peak full-supply headrace leak rates Q_L_2027 in L/s are Turtmannalp 196.91 (band 191.00 to 202.81), Gomsgrat 248.82 (band 241.36 to 256.29), Aversjoch 167.12 (band 157.92 to 175.47), Binnental 178.13 (band 172.79 to 183.47), Dischmawand 106.17 (band 93.43 to 109.36).
+### Independent step 2: 90-day spring melt-season foundation uplift blowout probability by facility (%)
+1. Harmonized `piezometer_uplift_2021_2026.csv` (22215 total rows) by converting gauge psi records at Liard Bench and Atlin Basin to kPa at 6.894757 kPa per psi, aligning MST/MDT local timestamps to UTC, and excluding 315 CAL_TEST spikes per Standard NCG-2027-08 Section 3, alongside exact blowout thresholds in `piezometer_blowout_thresholds.json`.
+2. Verified continuous-time rough diffusion dynamics on the embedded 10-day 5-minute calm bursts in `piezometer_commissioning_bursts.ndjson`: all bursts sit strictly below P_crit (e.g., Kluane Crossing max 470.49 kPa vs P_crit 514.08 kPa) and exhibit linear short-lag variogram log-log slopes of 0.96 to 1.01 across lags of 5, 15, 30, and 60 minutes, confirming Holder-1/2 Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls.
+3. Audited discrete-polling models: fitting stationary AR(1) to uniform 12-hour logs yields white-noise innovations across all five facilities, yet simulating discrete 12-hour AR(1) paths over 90 days (80,000 stationary paths over 180 12-hour ticks, one seed per facility in register order, seeds 99 to 103) assigns Kluane Crossing only 6.40% vs Cassiar Shelf 33.38% (and 24 non-overlapping 90-day block-maxima GEV gives 1.51% vs 31.24%), missing inter-tick threshold breaches on fast-diffusivity karst bedrock (Kluane kappa = 2.553 per day vs Cassiar 0.134 per day).
+4. Fitted exact Gaussian stationary OU parameters (mu, sigma_stat, kappa) per facility and solved the continuous-time Kolmogorov backward first-passage PDE via Crank-Nicolson (500-node grid on [-5.5, z_crit], 180 time steps, absorbing boundary at P_crit, reflecting lower boundary) integrated over the stationary initial distribution across 90 days.
+5. Result: 90-day melt-season uplift blowout probabilities P_u are Kluane Crossing 60.97% (band 58.53% to 63.41%), Atlin Basin 48.71% (band 46.76% to 51.19%), Cassiar Shelf 47.08% (band 45.19% to 48.96%), Liard Bench 43.88% (band 42.12% to 45.63%), Nahanni Ridge 37.59% (band 36.08% to 39.09%).
 
-### Independent step 3: Embedded embankment core electrical resistivity by facility (Ohm.m)
-1. Conformed `crest_dc_ves_soundings_2021_2026.csv` by computing rho_a = K_S * (delta_V / I) on RAW_VI_QUADRIPOLE rows at Gomsgrat and Dischmawand, and conformed `crest_fem_induction_soundings.ndjson` by converting GeoPulse-EM40 SECONDARY_PPM rows to total Z/Z0 = 1 + ppm * 1e-6 using `crest_geophysical_arrays.xlsx` per Directive AATS-2027-04 Section 4.
-2. Evaluated single-instrument geophysical inversions: DC-VES alone with nominal 10.0 m core thickness hits 0.31% RMS at Turtmannalp while assigning 1032.0 Ohm.m to Turtmannalp and 2875.6 Ohm.m to Binnental (Occam smooth DC-VES gives 1394.9 and 1271.7 Ohm.m), and FEM-only smooth inversion corroborates mild values (798.4 Ohm.m at Turtmannalp); however, evaluating multi-frequency HCP FEM Z/Z0 on DC-VES-only models yields reduced chi-squared of 1274.2 (nominal) and 553.1 (Occam) at Turtmannalp, refuting single-instrument fits.
-3. Implemented exact Bessel-zero Gauss-Legendre Hankel integration with Euler alternating-series summation on the tail lobes for both 1D layered galvanic Stefanesco apparent resistivity (J_1) and 1D layered Wait TE-mode inductive mutual impedance (J_0 at 15 m and 25 m coil spacings), pooling stationary 2021-2026 soundings in a multi-start joint nonlinear inversion for (rho_1, h_1, rho_2, h_2, rho_3), achieving joint FEM reduced chi-squared of 0.73 to 1.38 across all five embankments and identifying thin desiccated seams at Turtmannalp (h_2 = 3.49 m) and Gomsgrat (h_2 = 3.90 m) versus wide intact cores at Binnental (23.08 m), Aversjoch (16.49 m), and Dischmawand (15.87 m).
-4. Result: Embedded core electrical resistivities rho_2 in Ohm.m are Turtmannalp 2928.9 (band 2797.1 to 3031.4), Gomsgrat 2582.2 (band 2466.0 to 2672.6), Aversjoch 1119.6 (band 1069.2 to 1158.8), Binnental 1317.2 (band 1257.9 to 1363.3), Dischmawand 1067.8 (band 1019.8 to 1105.2).
+### Independent step 3: Coherent 120-channel microseismic swarm energy by facility ((mm/s)^2)
+1. Conformed `microseismic_swarm_frames.sqlite` (37002 total frame rows across 28 episodes per facility) by converting um/s velocity vectors at Nahanni Ridge and Atlin Basin at 0.001 mm/s per um/s using `seismic_array_calibration.json` and excluding 210 CALIB_PULSE test frames per Standard NCG-2027-08 Section 4.
+2. Audited standard spectral estimators on per-episode demeaned 120-channel sample covariance matrices S = (1/(n-1)) Y_c^T Y_c with aspect ratio c = p/(n-1): 1-factor sample PCA/PPCA excess variance (lam_1 - sigma_res^2) leaves clean white-noise residuals while inflating high aspect-ratio Atlin Basin (c = 1.905) to 7.41 (mm/s)^2 vs Kluane Crossing 4.27 (mm/s)^2, whereas 5-fold chronological cross-validated PCA deflates Kluane Crossing to 1.91 (mm/s)^2 below Liard Bench 2.90 (mm/s)^2 (and Ledoit-Wolf linear shrinkage excess compresses Kluane to 0.37). First-half (`[:n//2]`) episode subsampling confirms severe finite-aspect-ratio drift of 6.8% to 55.6% under sample PCA.
+3. Applied exact iterative Baik-Ben Arous-Peche (BBP) spiked-covariance spectral inversion per episode using S = (1/(n-1)) Y_c^T Y_c and c = p/(n-1), solving lam_1 / sigma^2 = (1 + ell)(1 + c / ell) jointly with the trace identity p * sigma^2 + sigma^2 * ell = tr(S) while flooring negative quadratic discriminants at zero (`ell = max(0, (lam_1/sigma^2 - 1 - c)/2)`) on the 5 Atlin Basin episodes near the Marchenko-Pastur edge, and averaging coherent variance across all 28 episodes per facility; first-half (`[:n//2]`) episode subsampling drift drops to at most 9.6%.
+4. Result: Mean per-episode coherent swarm energies E_coh in (mm/s)^2 are Kluane Crossing 3.03 (band 2.91 to 3.15), Atlin Basin 3.37 (band 3.00 to 3.76), Cassiar Shelf 3.02 (band 2.90 to 3.14), Liard Bench 3.20 (band 3.07 to 3.32), Nahanni Ridge 3.09 (band 2.97 to 3.21).
 
 ### Combine
-Excluded `cantonal_turbine_dispatch_ledger_2026.xlsx` and `alpine_access_road_avalanche_log_2026.txt` per Directive AATS-2027-04 Section 1, then combined the unrounded physical estimates into the statutory Coupled Instability Index Lambda_i = (Q_s_2027 / 160.0)^0.35 * (Q_L_2027 / 140.0)^0.35 * (rho_2 / 1500.0)^0.30. This ranks Turtmannalp #1 (1.618) and Gomsgrat #2 (1.587) cleanly ahead of Aversjoch (1.459), Binnental (1.316), and Dischmawand (0.879), with #2 Gomsgrat clearing #3 Aversjoch by +0.128 index points. The Turtmannalp (#1) and Gomsgrat (#2) deployment order holds across alternative natural-quartz settling laws, depth quadratures, hydraulic transfer-matrix objectives, and joint galvanic-inductive inversion weightings.
+Excluded `corridor_freight_tonnage_log_2026.xlsx` and `northern_camps_fuel_deliveries_2026.txt` per Standard NCG-2027-08 Section 1, then combined unrounded physical diagnostics via R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0). This ranks Kluane Crossing #1 (1.525) cleanly ahead of Atlin Basin (1.186), Cassiar Shelf (1.015), Liard Bench (1.007), and Nahanni Ridge (0.949), clearing #2 Atlin Basin by +0.339 index points. Kluane Crossing remains #1 across alternative stereological estimators, continuous OU first-passage solvers, and random-matrix spectral debiasers.
 
 ## Alternative Answers / Paths
 
 Valid routes:
-1. Replacing Ferguson-Church (2004) with Soulsby (1997), Cheng (1997), or Dietrich (1982) natural-quartz settling velocities shifts Turtmannalp sediment load across 240.89 to 269.97 kt/yr (inside band) because fitted beta_s absorbs uniform settling-law scale shifts, preserving Turtmannalp (#1) and Gomsgrat (#2).
-2. Using 64-node log-Gauss-Legendre quadrature, fleet-pooled beta_s, Duan smearing, or direct nonlinear rating curves gives Turtmannalp 246.92 to 253.61 kt/yr and leaves the Top-2 allocation unchanged.
-3. Fitting exact 1D Transfer Matrix inversion with Huber soft-L1 loss, magnitude-only impedance, 5-harmonic windows (n = 1..9), or Lee et al. (2005) analytical FWHM perturbation gives Gomsgrat 247.05 to 248.85 L/s and preserves the exact deployment order.
-4. Refining Bessel-zero Hankel quadrature from 32 to 44 lobes, applying Huber soft-L1 joint loss, re-weighting FEM terms (0.7x to 1.5x), using linear relative DC-VES residuals, or inverting 25 m coils jointly with DC-VES yields Turtmannalp 2909.3 to 2936.9 Ohm.m (and an exact 4-electrode finite-MN Schlumberger kernel also stays well inside band), keeping Turtmannalp #1 and Gomsgrat #2.
+1. Replacing Silverman KDE in Cahn-Fullman inversion with Scott KDE, 0.8x/1.25x scaled bandwidths, local quadratic density estimation, symmetric 0.20 m histogram density, or 2-component parametric LogNormal and Weibull chord-kernel MLE shifts Kluane Crossing V_c across 4.88% to 5.17% (all inside band) and preserves Kluane Crossing as #1.
+2. Estimating stationary OU parameters via OLS, Yule-Walker, or joint 6-year plus 5-minute burst Gaussian MLE and solving continuous-time survival via refined 850-node Crank-Nicolson PDE, matrix-exponential generator (`expm`), or fine-grid Brownian-bridge Monte Carlo (40,000 paths, 1-hour steps, one seed per facility in register order, seeds 17 to 21) gives Kluane Crossing P_u of 59.98% to 61.11% (all inside band) and keeps Kluane Crossing #1.
+3. Replacing iterative BBP inversion with Benaych-Georges-Nadakuditi empirical Stieltjes inversion, pooled unbiased Frobenius second-moment U-statistics (averaging per-episode theta^2 across all 28 episodes before taking the square root, Atlin 3.48), pooled 4-fold all-pairs cross-covariance U-statistics (Atlin 3.68), 10%-trimmed BBP, or per-episode hard-thresholded BBP and per-episode Frobenius U-statistics (Atlin 3.04 to 3.20) spans Atlin Basin 3.04 to 3.68 and Kluane Crossing 3.03 to 3.09 (mm/s)^2 (all inside band) and leaves Kluane Crossing #1.
 
 Tempting wrong approaches:
-1. Standard single-domain surface modeling (bulk single-class Rouse sediment load, fundamental-mode n = 1 SCADA or smooth-pipe unsteady-friction leakage, and nominal 10.0 m or Occam smooth DC-VES core resistivity) files Turtmannalp at 124.85 kt/yr, Gomsgrat at 55.81 L/s, and Binnental at 2875.6 Ohm.m, selecting Aversjoch and Binnental (neither priority dam); ruled out by Directive AATS-2027-04 Section 5's cross-instrument consistency standard because bulk Rouse misses observed 7.47x to 12.17x coarse-sand sieve ratios, n = 1 damping misses odd-harmonic complex impedance closure across n = 1..11, and DC-VES-only inversions produce multi-frequency FEM reduced chi-squared of 309.5 to 1297.1 vs 0.73 to 1.38 for joint Hankel inversion.
-2. Primary-table machine learning (HistGBT on 6-hourly intake hydrology hitting 5-fold CV R^2 = 0.9993) combined with routine SCADA n = 1 decay and DC-VES Occam inversion files Turtmannalp at 101.79 kt/yr and selects Aversjoch and Binnental; ruled out because row-level CV on fixed-height 0.68 H sensors cannot extrapolate unmeasured near-bed coarse sand stratification, upstream standing-wave pressure nodes, or Dar Zarrouk core thickness decoupling.
+1. Standard single-domain workflows (truncated Delesse borehole sum `sum(ell > 4.0)/L`, discrete 12-hour AR(1) Monte Carlo or block-maxima GEV, and 1-factor sample PCA/PPCA) file Kluane Crossing at 2.65%, 6.40%, and 4.27 (mm/s)^2 while inflating Atlin Basin to 7.41 (mm/s)^2, assigning the stabilization rig to Atlin Basin (0.997 vs Kluane 0.121); ruled out because truncated chords omit off-center glancing hits on isotropic 3D spheres, discrete 12-hour polling misses Holder-1/2 inter-tick diffusion crossings verified on 5-minute bursts, and sample PCA exhibits 6.8% to 55.6% half-episode subsampling drift.
+2. Disciplined out-of-sample cross-validation and shrinkage workflows (truncated Delesse borehole sum, discrete 12-hour AR(1) Monte Carlo, and 5-fold CV-PCA or linear Ledoit-Wolf shrinkage) depress Kluane Crossing coherent swarm energy to 1.91 or 0.37 (mm/s)^2 due to BBP eigenvector de-alignment and linear spike compression, assigning the rig to Cassiar Shelf (0.427 or 0.086); ruled out by continuous inter-tick diffusion and random-matrix subsampling invariance.

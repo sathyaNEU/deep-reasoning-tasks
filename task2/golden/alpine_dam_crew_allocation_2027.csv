@@ -1,6 +1,0 @@
-priority_rank,dam_code,dam_name,canton,crew_assignment,qs_2027_kt_yr,ql_2027_l_s,rho2_core_ohm_m,coupled_instability_index_lambda,allocation_recommendation
-1,CH-VS-412,Turtmannalp,Valais,DEPLOY,253.58,196.91,2928.9,1.618,"Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring."
-2,CH-VS-429,Gomsgrat,Valais,DEPLOY,211.55,248.82,2582.2,1.587,"Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring."
-3,CH-GR-508,Aversjoch,Graubuenden,STANDBY,506.89,167.12,1119.6,1.459,"Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring."
-4,CH-VS-437,Binnental,Valais,STANDBY,308.33,178.13,1317.2,1.316,"Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring."
-5,CH-GR-517,Dischmawand,Graubuenden,STANDBY,195.15,106.17,1067.8,0.879,"Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1) and Gomsgrat (#2), holding Aversjoch, Binnental, and Dischmawand on standby monitoring."

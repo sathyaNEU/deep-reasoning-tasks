@@ -1,104 +1,101 @@
 {
   "task": "task2",
   "project": "sulfur",
-  "architecture": "v4",
+  "architecture": "v5",
   "architecture_spent": false,
-  "drawn": "2026-12-17",
-  "slot_note": "Valais-Graubuenden Swiss Alpine embankment hydropower dam anomaly prioritization (Turtmannalp, Gomsgrat, Aversjoch, Dischmawand, Binnental): hard 2-crew cap Top-2 priority allocation via non-additive multiplicative instability index combining multi-class Rouse-Einstein turbulent suspended-sediment load (kt/yr), 1D hydraulic transfer-matrix multi-harmonic pressurized headrace leak rate (L/s), and joint galvanic DC-VES plus inductive Wait-TE FEM Dar Zarrouk embankment core resistivity (Ohm.m).",
+  "drawn": "2026-12-18",
+  "slot_note": "Northern Cordillera Canadian karst-corridor facility geohazard stabilization rig assignment (Kluane Crossing, Liard Bench, Nahanni Ridge, Cassiar Shelf, Atlin Basin): lone-rig pick_one_of_n via multiplicative Collapse Risk Index combining Cahn-Fullman 1D-chord-to-3D-cavity stereological macro-void volume (%), continuous-time Ornstein-Uhlenbeck first-passage 90-day uplift blowout probability (%), and random-matrix BBP spiked-covariance coherent microseismic swarm energy ((mm/s)^2).",
   "domain": "physical-environmental-sciences",
-  "subdomain": "geophysical-retrieval-remote-sensing",
-  "niche": "high-Alpine embankment hydropower dam anomaly prioritization combining multi-class Rouse-Einstein river sediment stratification, 1D hydraulic transient transfer-matrix standing-wave leak inversion, and joint galvanic-inductive Dar Zarrouk core resistivity retrieval",
+  "subdomain": "environmental-monitoring-exceedance",
+  "niche": "subarctic karst-corridor geohazard stabilization rig assignment combining Cahn-Fullman borehole stereology, continuous-time Ornstein-Uhlenbeck first-passage uplift blowout PDEs, and random-matrix BBP microseismic array spectral debiasing",
   "objective": "anomaly-detection",
-  "shape": "01",
-  "decision_type": "ranked_slate_under_cap",
-  "answer_unit": "set_of_items",
-  "answer": "Deploy the two 2027 emergency stabilization crews to Turtmannalp (#1, Lambda = 1.618) and Gomsgrat (#2, Lambda = 1.587), rejecting Aversjoch (#3, 1.459), Binnental (#4, 1.316), and Dischmawand (#5, 0.879).",
-  "answer_source": "generator/build.py (verified by standalone verify.py + core.py CORE PASS level 5; Top-2 allocation on multiplicative Coupled Instability Index Lambda_i = (Q_s_2027 / 160)^0.35 * (Q_L_2027 / 140)^0.35 * (rho_2 / 1500)^0.30)",
+  "shape": "16",
+  "decision_type": "pick_one_of_n",
+  "answer_unit": "named_option",
+  "answer": "Assign the lone 2027 emergency deep-grout stabilization rig to Kluane Crossing (#1, R = 1.525), keeping Atlin Basin (#2, 1.186), Cassiar Shelf (#3, 1.015), Liard Bench (#4, 1.007), and Nahanni Ridge (#5, 0.949) on routine surveillance.",
+  "answer_source": "generator/core.py (CORE PASS level 5; single-rig selection on multiplicative Collapse Risk Index R_i = (V_c / 4.0) * (P_u / 50.0) * (E_coh / 3.0))",
   "gap": [
-    "objective",
-    "population"
+    "population",
+    "objective"
   ],
   "pattern": [
     "none"
   ],
   "generators": [
-    "G2",
-    "G3",
-    "G17"
+    "G1",
+    "G4",
+    "G8"
   ],
-  "gate_g": "binding_constraint",
-  "calibration_form": "parallel_run_overlap",
+  "gate_g": "decomposition_attribution",
+  "calibration_form": "physical_verification",
   "stump_strategy": "other",
   "decisive_rule_filed": true,
   "official_decoy": false,
   "validated_decoy": false,
-  "context_artifact": "operations_log",
+  "context_artifact": "monitoring_export",
   "stump_class": "analytical",
-  "analyst_test": "A careful but hurried analyst who cleans every nephelometric-to-gravimetric sediment conversion, bar-to-meter hydraulic head alignment, and RAW_VI_QUADRIPOLE current-voltage-to-apparent-resistivity conversion still integrates fixed-height turbidity rating curves or bulk single-class Rouse exponents on river intakes, extracts fundamental-mode n=1 SCADA pressure decay or smooth-pipe unsteady friction on headrace tunnels, and runs nominal-thickness or Occam smooth DC-VES inversion on dam crests, landing on Aversjoch and Binnental (or Aversjoch and Dischmawand) with neither priority dam in the Top-2 slate and scoring 10/100.",
-  "domain_test": "Only coupled continuum physics inversion across 10-class Rouse-Einstein turbulent suspended-sediment integration, exact 1D frequency-domain hydraulic transfer-matrix standing-wave deconvolution, and joint Stefanesco galvanic plus Wait TE-mode inductive Hankel transforms breaks the three noise-floor illusions and recovers the true Top-2 priority slate; swapping Alpine dam hydraulics and electromagnetic geophysics nouns for business or finance breaks Rouse numbers, standing-wave pressure nodes, and Dar Zarrouk transverse-resistance equivalence.",
+  "analyst_test": "A careful but hurried analyst who cleans imperial-to-metric borehole logs, psi-to-kPa and MST-to-UTC piezometer logs, and um/s-to-mm/s seismic array logs still truncates linear borehole intercepts at 4.0 m after verifying Delesse total porosity against microgravity, simulates discrete 12-hour AR(1) or GEV blowout probabilities matching calm-burst autocorrelations, and extracts 1-factor PCA/PPCA or 5-fold CV-PCA coherent swarm energy with clean white-noise residuals, assigning the rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing and scoring 10/100.",
+  "domain_test": "Only coupled Cahn-Fullman 1D-chord-to-3D-cavity stereological volume inversion, continuous-time Kolmogorov backward Ornstein-Uhlenbeck first-passage blowout PDEs, and high-dimensional Baik-Ben Arous-Peche spiked-covariance spectral debiasing break the three zero-alarm super-confirmation illusions; swapping karst cavities, foundation piezometers, and 120-channel geophone swarms for business or finance breaks spherical chord geometry, Holder-1/2 pore-pressure diffusion, and sensor-array spectral physics.",
   "layer2_family": "field_method",
-  "layer2_pattern": "own:alpine_dam_rouse_tmm_dar_zarrouk_inversion",
+  "layer2_pattern": "own:karst_stereology_ou_first_passage_bbp_spectral",
   "layer1": [
-    "optical-backscatter FNU-to-gravimetric mg/L calibration conversion and Swiss CET/CEST-to-UTC timestamp alignment on 6-hourly intake sediment records",
-    "bar-gauge-to-meters-water-column head conversion and turbine governor deadband-trimming on 2 Hz SCADA and 10 Hz commissioning pressure waveforms",
-    "electrode current-voltage apparent-resistivity normalization across seasonal crest traverses and coil-spacing phase-sign harmonization on inductive soundings",
-    "domain-native unlabelled non-CSV distractors (cantonal_turbine_dispatch_ledger_2026.xlsx and alpine_access_road_avalanche_log_2026.txt)"
+    "imperial feet-to-meters borehole depth conversion and DRILL_WASH QA exclusion across karst cavity intercepts",
+    "psi-to-kPa gauge pressure conversion, MST/MDT-to-UTC timestamp alignment, and CAL_TEST spike exclusion on uniform 12-hour piezometer telemetry",
+    "um/s-to-mm/s velocity unit conversion and CALIB_PULSE test-frame exclusion across 120-channel microseismic swarm SQLite tables",
+    "domain-native unlabelled non-CSV distractors (corridor_freight_tonnage_log_2026.xlsx and northern_camps_fuel_deliveries_2026.txt)"
   ],
-  "stakeholder_role": "Chief Alpine Dam Safety Engineer",
-  "role_family": "field_unit_lead",
+  "stakeholder_role": "Director of Subsurface Corridor Integrity",
+  "role_family": "operations_director",
   "scoring_unit": "index points",
   "spine": {
-    "file": "intake_turbidity_and_discharge_2021_2026.csv",
-    "rows": 26000,
-    "entity": "one row is one 6-hourly intake discharge, depth, water temperature, and fixed-height suspended-sediment observation at an Alpine hydropower dam",
-    "grain": "dam_id x timestamp_utc",
+    "file": "borehole_karst_intercepts_2021_2026.csv",
+    "rows": 14578,
+    "entity": "one row is one geotechnical borehole subsurface dissolution-cavity intercept across vertical and inclined exploration holes",
+    "grain": "facility_id x borehole_id x intercept_id",
     "source": "synthetic"
   },
-  "forum": "executive_team",
-  "forcing_event": "season_or_peak",
-  "org_family": "government_agency",
+  "forum": "regulator_or_inspector",
+  "forcing_event": "audit_or_inspection",
+  "org_family": "utility_or_infrastructure",
   "world": {
-    "geography": "Switzerland",
-    "currency": "CHF",
-    "org_type": "cantonal alpine hydropower dam-safety engineering authority",
+    "geography": "Canada",
+    "currency": "CAD",
+    "org_type": "northern karst-corridor geohazard and infrastructure safety directorate",
     "invented_names": [
-      "Amt fuer Alpinen Talsperrenschutz",
-      "Valais-Graubuenden Hydropower Safety Board",
-      "Turtmannalp",
-      "Gomsgrat",
-      "Aversjoch",
-      "Dischmawand",
-      "Binnental"
+      "Northern Cordillera Geohazard Directorate",
+      "Kluane Crossing",
+      "Liard Bench",
+      "Nahanni Ridge",
+      "Cassiar Shelf",
+      "Atlin Basin"
     ],
     "people": [
-      "Luca Weber",
-      "Denis Schnyder",
-      "Florian Bolliger",
-      "Matilde Brun"
+      "Edward Richard",
+      "Susan Cameron",
+      "Andrew Ramirez",
+      "Deanna Brown"
     ]
   },
   "deliverables": [
-    "alpine_dam_crew_allocation_2027.csv",
-    "alpine_dam_anomaly_diagnostics_2027.xlsx",
-    "alpine_dam_priority_briefing_2027.pptx"
+    "corridor_rig_assignment_2027.csv",
+    "corridor_geohazard_audit_2027.xlsx"
   ],
   "opening_move": "question-first",
-  "question_form": "where",
-  "driver": "Three orthogonal continuum-physics inverse problems on disjoint monitoring networks (grain-size-resolved Rouse-Einstein turbulent near-bed sediment stratification hidden behind fine-silt median d50 and gentle bulk depth ratios, upstream standing-wave pressure-node masking of localized pressurized tunnel leaks compounded by rough-wall Vardy-Brown unsteady friction in hydraulic transients, and Dar Zarrouk transverse-resistance equivalence in DC vertical electrical soundings broken only by joint galvanic-inductive Hankel inversion) combine multiplicatively into a hard two-slot priority allocation across five physical structures, causing standard geophysical, hydraulic, and ML models to hit noise-floor fits on every primary table while selecting zero true priority sites.",
-  "driver_concrete": "Each Alpine dam's 2027 Coupled Instability Index combines projected suspended-sediment intake load (kt/yr), full-supply pressurized headrace leak rate (L/s), and embedded embankment core resistivity (Ohm.m) multiplicatively to fill a hard two-crew stabilization cap; standard rating curves or bulk Rouse, fundamental-mode SCADA transient decay or smooth-pipe unsteady friction, and nominal-thickness or Occam smooth DC-VES inversions all hit primary-table noise floors while flipping Aversjoch, Dischmawand, and Binnental ahead of the true Top-2 slate (Turtmannalp and Gomsgrat).",
-  "stump": "Every standard hydraulic, geophysical, and ML route misses all three independent steps and scores 10/100 by selecting neither priority dam (Aversjoch and Binnental, or Aversjoch and Dischmawand, instead of Turtmannalp and Gomsgrat): bulk 1-class Rouse and rating curves pass primary-table CV while cutting Turtmannalp sediment load by 51% (124.85 vs 253.58 kt/yr), fundamental-mode SCADA damping and smooth-pipe unsteady friction pass time-domain fits while inverting Dischmawand (512.49 vs 106.17 L/s) above Gomsgrat (116.15 vs 248.82 L/s), and DC-VES nominal/Occam inversions hit 0.3-0.8% RMS while collapsing Turtmannalp core resistivity by 65% (1032.0 vs 2928.9 Ohm.m) and inflating Binnental by 118% (2875.6 vs 1317.2 Ohm.m).",
-  "answer_shape": "ranked-list-cap",
-  "weight": "hard-to-measure",
+  "question_form": "which",
+  "driver": "Three orthogonal zero-alarm stochastic-geometry and statistical-physics biases on disjoint monitoring networks (Cahn-Fullman 1D-chord-to-3D-cavity stereological truncation masked by exact total-porosity Delesse agreement with microgravity surveys, continuous-time Ornstein-Uhlenbeck first-passage inter-tick overshoot hidden behind uniform 12-hour telemetry confirmed by calm-burst autocorrelations, and high-dimensional Baik-Ben Arous-Peche spiked-covariance eigenvalue inflation plus cross-validation eigenvector de-alignment masked by pure white-noise 1-factor PCA residuals) multiply into a facility collapse-risk index selecting one facility for a lone stabilization rig.",
+  "driver_concrete": "Each northern karst-corridor facility's 2027 Collapse Risk Index multiplies 3D macro-cavity volume fraction (%), continuous-time 90-day uplift blowout probability (%), and coherent 120-channel microseismic swarm energy ((mm/s)^2) to assign a lone deep-grout stabilization rig; truncated Delesse borehole sums, discrete 12-hour AR(1)/GEV simulations, and 1-factor PCA/PPCA or 5-fold CV-PCA all pass direct residual checks to chi2 ~ 1.0 while assigning the rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing.",
+  "stump": "Every standard geophysical, extreme-value, PCA, and CV route misses all three independent steps and scores 10/100 by assigning the lone rig to Atlin Basin or Cassiar Shelf instead of Kluane Crossing: truncated Delesse borehole sums pass microgravity total-porosity checks while cutting Kluane macro-void volume by 59%, discrete 12-hour AR(1)/GEV passes calm-burst autocorrelation checks while cutting Kluane blowout probability by 88%, and 1-factor PCA/PPCA passes white-noise residual checks while inflating Atlin swarm energy by +125% (while 5-fold CV-PCA crushes Kluane by -45%).",
+  "answer_shape": "composite-score",
+  "weight": "measurement",
   "chain_signature": [
     "assembly-reconciliation",
     "missingness-measurement",
     "modeling",
     "validation",
-    "forecasting",
     "synthesis"
   ],
-  "results": "R1 multi-class Rouse-Einstein 2027 intake suspended-sediment loads across five dams (kt/yr) verified by coarse-sand vertical enrichment, R2 transfer-matrix multi-harmonic 2027 full-supply headrace leak rates across five dams (L/s) verified by odd-harmonic standing-wave closure, R3 joint galvanic DC-VES and inductive Wait-TE FEM embedded core resistivities across five dams (Ohm.m) verified by multi-frequency FEM mutual-impedance closure, Combine multiplicative Coupled Instability Index and Top-2 crew deployment call.",
-  "one_fact_test": "Naming any single physical mechanism (Rouse coarse-sand stratification, upstream standing-wave pressure-node leak masking, or Dar Zarrouk transverse-resistance equivalence) leaves the obvious one-step fix (median-d50 Rouse adjustment, fleet-mean unsteady-friction subtraction on n=1, or peak apparent-resistivity scaling) missing both the Top-2 call and 100% of its step's graded criteria, with four dependent multi-record PDE or Hankel-inversion steps still required.",
+  "results": "R1 conformed borehole, piezometer, and 120-channel seismic archives, R2 Cahn-Fullman 3D macro-cavity volume fractions (%), R3 continuous-time Kolmogorov OU 90-day uplift blowout probabilities (%), R4 BBP-debiased coherent microseismic swarm energies ((mm/s)^2), R5 multiplicative Collapse Risk Index and lone rig assignment to Kluane Crossing.",
+  "one_fact_test": "Naming any single geometric or stochastic-physics bias leaves the obvious one-step fix (naive 1/ell^2 weighting, 6-hour discrete polling, or 5-fold CV-PCA) missing both the rig-assignment call and 100% of its step's graded figures, with four multi-record steps still required.",
   "strategy_label": "UNTESTED",
   "mechanism_source": "design_note",
   "differentiation": {},
@@ -253,6 +250,55 @@
           "unused_distractor"
         ]
       }
+    },
+    {
+      "architecture": "v4",
+      "fate": "RETIRED after Platform Run 1 scored 100/100 (15/15 figures in band, exact Top-2 deployed pair {Gomsgrat, Turtmannalp}) via R28-R30: delegated multi-agent subagents with live pip install empymod used low-noise (~2%) textbook 1D PDE/Hankel residual alarms (20x-17,000x chi2) as a white-noise reverse-engineering oracle.",
+      "domain": "physical-environmental-sciences",
+      "objective": "anomaly-detection",
+      "gate_g": "binding_constraint",
+      "decision_type": "ranked_slate_under_cap",
+      "gap": [
+        "objective",
+        "population"
+      ],
+      "pattern": [
+        "none"
+      ],
+      "driver": "Three orthogonal continuum-physics inverse problems on disjoint monitoring networks (grain-size-resolved Rouse-Einstein turbulent near-bed sediment stratification hidden behind fine-silt median d50 and gentle bulk depth ratios, upstream standing-wave pressure-node masking of localized pressurized tunnel leaks compounded by rough-wall Vardy-Brown unsteady friction in hydraulic transients, and Dar Zarrouk transverse-resistance equivalence in DC vertical electrical soundings broken only by joint galvanic-inductive Hankel inversion) combine multiplicatively into a hard two-slot priority allocation across five physical structures, causing standard geophysical, hydraulic, and ML models to hit noise-floor fits on every primary table while selecting zero true priority sites.",
+      "stump": "Every standard hydraulic, geophysical, and ML route misses all three independent steps and scores 10/100 by selecting neither priority dam (Aversjoch and Binnental, or Aversjoch and Dischmawand, instead of Turtmannalp and Gomsgrat): bulk 1-class Rouse and rating curves pass primary-table CV while cutting Turtmannalp sediment load by 51% (124.85 vs 253.58 kt/yr), fundamental-mode SCADA damping and smooth-pipe unsteady friction pass time-domain fits while inverting Dischmawand (512.49 vs 106.17 L/s) above Gomsgrat (116.15 vs 248.82 L/s), and DC-VES nominal/Occam inversions hit 0.3-0.8% RMS while collapsing Turtmannalp core resistivity by 65% (1032.0 vs 2928.9 Ohm.m) and inflating Binnental by 118% (2875.6 vs 1317.2 Ohm.m).",
+      "skeleton": {
+        "decision_form": "ranked_list_under_cap",
+        "combination_structure": "constrained_allocation_or_schedule",
+        "answer_pattern": "naive_leader_drops_winner_climbs",
+        "lessons": [
+          "multiclass_rouse_turbulent_sediment_stratification",
+          "hydraulic_transient_transfer_matrix_leak_inversion",
+          "dar_zarrouk_joint_galvanic_inductive_inversion"
+        ],
+        "mechanisms": [
+          "multiclass_rouse_nearbed_coarse_sand_stratification",
+          "headrace_standing_wave_node_transfer_matrix_leak",
+          "dar_zarrouk_transverse_resistance_ves_fem_coupling"
+        ],
+        "detection": [
+          "second_source_at_other_grain",
+          "naive_ignores_what_it_should_depend_on",
+          "layout_or_physics"
+        ],
+        "moves": [
+          "multiclass_rouse_einstein_pde_integration",
+          "hydraulic_transfer_matrix_harmonic_inversion",
+          "joint_stefanesco_wait_hankel_inversion"
+        ],
+        "file_roles": [
+          "governing_standard",
+          "primary_record",
+          "second_grain_source",
+          "reference_register",
+          "unused_distractor"
+        ]
+      }
     }
   ],
   "lineage_shells": [
@@ -270,32 +316,37 @@
       "question form": "whether",
       "second-sentence opener": "regulatory",
       "deliverable set": "csv+pptx+xlsx"
+    },
+    {
+      "question form": "where",
+      "second-sentence opener": "prepare",
+      "deliverable set": "csv+pptx+xlsx"
     }
   ],
-  "notes": "Architecture 4 full re-root for task2 after v3 failed Platform Run 1 (58 min, 220 resources) by absorbing -10% to -19% misses inside a forgiving middle Amber/Tier-2 bucket and hitting R22-R24. Eliminates all three Arch 3 weaknesses: replaces middle-bucket banding with a sharp discrete Top-2 allocation under a hard 2-crew cap across 5 named Swiss Alpine dams, engineers Dual-Confirmation Noise-Floor Illusions (chi2_red ~ 1.0 on primary tables AND confirming 1st-order companion checks) on all three independent continuum-physics inverse steps, removes all pre-binned lookup tables, and proves zero observational equivalence (cond(J) <= 18) across 19 defensible variants and 5 RNG seeds.",
+  "notes": "Architecture 5 anti-oracle re-root for task2 after v4 was cracked 100/100 on Platform Run 1 (R28-R30) by delegated multi-agent subagents with live pip install empymod exploiting 2%-noise textbook PDE residual alarms (20x-17,000x chi2). Replaces white-noise textbook PDE curves with three zero-alarm super-confirmation stochastic-geometry and statistical-physics biases (Cahn-Fullman stereology, continuous-time OU first-passage PDE, high-dimensional BBP random-matrix spectral debiasing), strips any cross-instrument residual hint from the standard PDF, and proves Level 5 CORE PASS with single-rig pick_one_of_n topology.",
   "skeleton": {
-    "decision_form": "ranked_list_under_cap",
-    "combination_structure": "constrained_allocation_or_schedule",
+    "decision_form": "rank_n_name_one",
+    "combination_structure": "multiplicative_or_ratio_composition",
     "answer_pattern": "naive_leader_drops_winner_climbs",
     "lessons": [
-      "multiclass_rouse_turbulent_sediment_stratification",
-      "hydraulic_transient_transfer_matrix_leak_inversion",
-      "dar_zarrouk_joint_galvanic_inductive_inversion"
+      "stereological_chord_to_3d_cavity_inversion",
+      "continuous_time_diffusion_first_passage_overshoot",
+      "random_matrix_bbp_spiked_covariance_debiasing"
     ],
     "mechanisms": [
-      "multiclass_rouse_nearbed_coarse_sand_stratification",
-      "headrace_standing_wave_node_transfer_matrix_leak",
-      "dar_zarrouk_transverse_resistance_ves_fem_coupling"
+      "cahn_fullman_1d_chord_3d_macrovoid_volume",
+      "ou_continuous_time_first_passage_intertick_breach",
+      "bbp_marchenko_pastur_spiked_array_energy"
     ],
     "detection": [
+      "layout_or_physics",
       "second_source_at_other_grain",
-      "naive_ignores_what_it_should_depend_on",
-      "layout_or_physics"
+      "split_half_replication"
     ],
     "moves": [
-      "multiclass_rouse_einstein_pde_integration",
-      "hydraulic_transfer_matrix_harmonic_inversion",
-      "joint_stefanesco_wait_hankel_inversion"
+      "cahn_fullman_stereological_volume_deconvolution",
+      "kolmogorov_backward_ou_first_passage_pde",
+      "bbp_stieltjes_unbiased_spectral_debiasing"
     ],
     "file_roles": [
       "governing_standard",
@@ -305,10 +356,10 @@
       "unused_distractor"
     ]
   },
-  "registered": "2026-12-17T19:12:00Z",
+  "registered": "2026-12-18T00:18:00Z",
   "shell": {
-    "question form": "where",
-    "second-sentence opener": "prepare",
-    "deliverable set": "csv+pptx+xlsx"
+    "question form": "which",
+    "second-sentence opener": "issue",
+    "deliverable set": "csv+xlsx"
   }
 }

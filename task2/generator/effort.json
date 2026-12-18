@@ -5,51 +5,51 @@
       "id": "R1",
       "name": "Conformed primary archives",
       "graded_as": "Reflex (ungraded)",
-      "figure": "conformed_flush_dropped",
+      "figure": "conformed_wash_dropped",
       "depends": [],
-      "golden": 384,
+      "golden": 245,
       "passes": {
         "quick": 0,
-        "careful": 384,
-        "thorough": 384
+        "careful": 245,
+        "thorough": 245
       }
     },
     {
       "id": "R2",
-      "name": "Multi-class Rouse-Einstein 2027 sediment loads",
+      "name": "Cahn-Fullman 3D macro-cavity volume fractions",
       "graded_as": "Step 1 result",
       "step": "Step1",
-      "figure": "step1_qs_2027_kt_yr",
+      "figure": "step1_vc_pct",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Turtmannalp": 253.58,
-        "Gomsgrat": 211.55,
-        "Aversjoch": 506.89,
-        "Dischmawand": 195.15,
-        "Binnental": 308.33
+        "Kluane Crossing": 4.95,
+        "Liard Bench": 4.31,
+        "Nahanni Ridge": 4.91,
+        "Cassiar Shelf": 4.29,
+        "Atlin Basin": 4.33
       },
       "bands": {
-        "Turtmannalp": [
-          233.61,
-          277.24
+        "Kluane Crossing": [
+          4.75,
+          5.24
         ],
-        "Gomsgrat": [
-          200.86,
-          225.09
+        "Liard Bench": [
+          4.14,
+          4.48
         ],
-        "Aversjoch": [
-          491.69,
-          522.1
+        "Nahanni Ridge": [
+          4.71,
+          5.18
         ],
-        "Dischmawand": [
-          189.06,
-          202.71
+        "Cassiar Shelf": [
+          4.07,
+          4.46
         ],
-        "Binnental": [
-          294.79,
-          327.48
+        "Atlin Basin": [
+          4.14,
+          4.51
         ]
       },
       "precedent": [
@@ -59,64 +59,64 @@
       ],
       "passes": {
         "quick": {
-          "Turtmannalp": 77.39,
-          "Gomsgrat": 95.03,
-          "Aversjoch": 359.61,
-          "Dischmawand": 113.51,
-          "Binnental": 152.95
+          "Kluane Crossing": 1.77,
+          "Liard Bench": 2.33,
+          "Nahanni Ridge": 2.8,
+          "Cassiar Shelf": 2.33,
+          "Atlin Basin": 2.42
         },
         "careful": {
-          "Turtmannalp": 124.85,
-          "Gomsgrat": 137.79,
-          "Aversjoch": 454.81,
-          "Dischmawand": 145.81,
-          "Binnental": 209.03
+          "Kluane Crossing": 2.65,
+          "Liard Bench": 3.49,
+          "Nahanni Ridge": 4.2,
+          "Cassiar Shelf": 3.5,
+          "Atlin Basin": 3.62
         },
         "thorough": {
-          "Turtmannalp": 253.58,
-          "Gomsgrat": 211.55,
-          "Aversjoch": 506.89,
-          "Dischmawand": 195.15,
-          "Binnental": 308.33
+          "Kluane Crossing": 4.95,
+          "Liard Bench": 4.31,
+          "Nahanni Ridge": 4.91,
+          "Cassiar Shelf": 4.29,
+          "Atlin Basin": 4.33
         }
       }
     },
     {
       "id": "R3",
-      "name": "Transfer-matrix multi-harmonic 2027 leak rates",
+      "name": "Continuous-time OU 90-day uplift blowout probabilities",
       "graded_as": "Step 2 result",
       "step": "Step2",
-      "figure": "step2_ql_2027_l_s",
+      "figure": "step2_pu_pct",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Turtmannalp": 196.91,
-        "Gomsgrat": 248.82,
-        "Aversjoch": 167.12,
-        "Dischmawand": 106.17,
-        "Binnental": 178.13
+        "Kluane Crossing": 60.97,
+        "Liard Bench": 43.88,
+        "Nahanni Ridge": 37.59,
+        "Cassiar Shelf": 47.08,
+        "Atlin Basin": 48.71
       },
       "bands": {
-        "Turtmannalp": [
-          191.0,
-          202.81
+        "Kluane Crossing": [
+          58.53,
+          63.41
         ],
-        "Gomsgrat": [
-          241.36,
-          256.29
+        "Liard Bench": [
+          42.12,
+          45.63
         ],
-        "Aversjoch": [
-          157.92,
-          175.47
+        "Nahanni Ridge": [
+          36.08,
+          39.09
         ],
-        "Dischmawand": [
-          93.43,
-          109.36
+        "Cassiar Shelf": [
+          45.19,
+          48.96
         ],
-        "Binnental": [
-          172.79,
-          183.47
+        "Atlin Basin": [
+          46.76,
+          51.19
         ]
       },
       "precedent": [
@@ -126,64 +126,64 @@
       ],
       "passes": {
         "quick": {
-          "Turtmannalp": 144.0,
-          "Gomsgrat": 116.15,
-          "Aversjoch": 419.21,
-          "Dischmawand": 512.49,
-          "Binnental": 347.97
+          "Kluane Crossing": 0.0,
+          "Liard Bench": 8.33,
+          "Nahanni Ridge": 12.5,
+          "Cassiar Shelf": 41.67,
+          "Atlin Basin": 25.0
         },
         "careful": {
-          "Turtmannalp": 87.08,
-          "Gomsgrat": 55.81,
-          "Aversjoch": 448.18,
-          "Dischmawand": 578.5,
-          "Binnental": 356.28
+          "Kluane Crossing": 6.4,
+          "Liard Bench": 7.15,
+          "Nahanni Ridge": 9.11,
+          "Cassiar Shelf": 33.38,
+          "Atlin Basin": 22.28
         },
         "thorough": {
-          "Turtmannalp": 196.91,
-          "Gomsgrat": 248.82,
-          "Aversjoch": 167.12,
-          "Dischmawand": 106.17,
-          "Binnental": 178.13
+          "Kluane Crossing": 60.97,
+          "Liard Bench": 43.88,
+          "Nahanni Ridge": 37.59,
+          "Cassiar Shelf": 47.08,
+          "Atlin Basin": 48.71
         }
       }
     },
     {
       "id": "R4",
-      "name": "Joint galvanic-inductive Dar Zarrouk core resistivities",
+      "name": "BBP-debiased coherent microseismic swarm energies",
       "graded_as": "Step 3 result",
       "step": "Step3",
-      "figure": "step3_rho2_ohm_m",
+      "figure": "step3_ecoh_mm2_s2",
       "depends": [
         "R1"
       ],
       "golden": {
-        "Turtmannalp": 2928.9,
-        "Gomsgrat": 2582.2,
-        "Aversjoch": 1119.6,
-        "Dischmawand": 1067.8,
-        "Binnental": 1317.2
+        "Kluane Crossing": 3.03,
+        "Liard Bench": 3.2,
+        "Nahanni Ridge": 3.09,
+        "Cassiar Shelf": 3.02,
+        "Atlin Basin": 3.37
       },
       "bands": {
-        "Turtmannalp": [
-          2797.11,
-          3031.42
+        "Kluane Crossing": [
+          2.91,
+          3.15
         ],
-        "Gomsgrat": [
-          2466.04,
-          2672.62
+        "Liard Bench": [
+          3.07,
+          3.32
         ],
-        "Aversjoch": [
-          1069.18,
-          1158.75
+        "Nahanni Ridge": [
+          2.97,
+          3.21
         ],
-        "Dischmawand": [
-          1019.8,
-          1105.22
+        "Cassiar Shelf": [
+          2.9,
+          3.14
         ],
-        "Binnental": [
-          1257.9,
-          1363.28
+        "Atlin Basin": [
+          3.0,
+          3.76
         ]
       },
       "precedent": [
@@ -193,128 +193,94 @@
       ],
       "passes": {
         "quick": {
-          "Turtmannalp": 798.4,
-          "Gomsgrat": 771.6,
-          "Aversjoch": 741.5,
-          "Dischmawand": 1745.7,
-          "Binnental": 1308.9
+          "Kluane Crossing": 0.44,
+          "Liard Bench": 0.25,
+          "Nahanni Ridge": 0.27,
+          "Cassiar Shelf": 0.35,
+          "Atlin Basin": 0.86
         },
         "careful": {
-          "Turtmannalp": 1159.0,
-          "Gomsgrat": 1202.5,
-          "Aversjoch": 1578.6,
-          "Dischmawand": 1457.6,
-          "Binnental": 2314.3
+          "Kluane Crossing": 4.27,
+          "Liard Bench": 3.46,
+          "Nahanni Ridge": 3.51,
+          "Cassiar Shelf": 3.84,
+          "Atlin Basin": 7.41
         },
         "thorough": {
-          "Turtmannalp": 2928.9,
-          "Gomsgrat": 2582.2,
-          "Aversjoch": 1119.6,
-          "Dischmawand": 1067.8,
-          "Binnental": 1317.2
+          "Kluane Crossing": 3.03,
+          "Liard Bench": 3.2,
+          "Nahanni Ridge": 3.09,
+          "Cassiar Shelf": 3.02,
+          "Atlin Basin": 3.37
         }
       }
     },
     {
       "id": "R5",
-      "name": "Top-2 stabilization crew deployment call",
+      "name": "Single-rig 2027 stabilization assignment call",
       "graded_as": "Recommendation",
-      "figure": "top2_ordered",
-      "ordered": false,
+      "figure": "winner",
       "depends": [
         "R2",
         "R3",
         "R4"
       ],
-      "golden": [
-        "Turtmannalp",
-        "Gomsgrat"
-      ],
+      "golden": "Kluane Crossing",
       "precedent": [
         "L11",
         "L12",
         "N06"
       ],
       "passes": {
-        "quick": [
-          "Aversjoch",
-          "Dischmawand"
-        ],
-        "careful": [
-          "Aversjoch",
-          "Binnental"
-        ],
-        "thorough": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "quick": "Atlin Basin",
+        "careful": "Atlin Basin",
+        "thorough": "Kluane Crossing"
       }
     }
   ],
   "hints": [
     {
-      "sentence": "Mid-depth suspended-sediment turbidity understates near-bed coarse quartz sand transport according to grain-size-specific Rouse stratification.",
+      "sentence": "Borehole linear cavity intercepts are 1D random chords through 3D spherical voids, so truncating intercept lengths at 4.0 m omits off-center glancing chords from larger cavities.",
       "rescues": []
     },
     {
-      "sentence": "Upstream headrace tunnel leaks sit near a fundamental-mode standing-wave pressure node while unsteady wall friction inflates rough-tunnel damping.",
+      "sentence": "Foundation uplift pore pressure fluctuates continuously as a rough Ornstein-Uhlenbeck diffusion between 12-hour telemetry polls, causing discrete-poll GEV and AR(1) models to miss inter-tick threshold breaches.",
       "rescues": []
     },
     {
-      "sentence": "Surface DC vertical electrical soundings suffer Dar Zarrouk transverse-resistance equivalence on the embedded core layer and must be constrained by inductive EM soundings.",
+      "sentence": "In high-dimensional 120-channel microseismic swarm frames with aspect ratio p/n near 1 to 2, sample PCA top eigenvalues suffer Marchenko-Pastur BBP inflation while out-of-sample CV suffers eigenvector de-alignment.",
       "rescues": []
     }
   ],
   "routes": [
     {
-      "name": "Golden (Multi-class Rouse + Exact 1D TMM + Joint VES-FEM Hankel)",
-      "answer": [
-        "Turtmannalp",
-        "Gomsgrat"
-      ],
+      "name": "Golden (Cahn-Fullman + Continuous OU PDE + BBP Debiasing)",
+      "answer": "Kluane Crossing",
       "golden": true
     },
     {
-      "name": "Direct (Rating Curve + SCADA n=1 + VES Nominal 10m)",
-      "answer": [
-        "Aversjoch",
-        "Binnental"
-      ]
+      "name": "Direct (Truncated Delesse + Empirical 90d Blocks + Naive PCA)",
+      "answer": "Atlin Basin"
     },
     {
-      "name": "Reflex (Bulk Rouse + SCADA n=1 + VES Nominal 10m)",
-      "answer": [
-        "Aversjoch",
-        "Binnental"
-      ]
+      "name": "Reflex (Truncated Delesse + Discrete 12h AR(1) MC + Naive PCA)",
+      "answer": "Atlin Basin"
     },
     {
-      "name": "Rigorous Standard (Bulk Rouse + Smooth Vardy-Brown n=1 + VES Nominal/Occam)",
-      "answer": [
-        "Aversjoch",
-        "Binnental"
-      ]
+      "name": "GEV Maxima + Truncated Delesse + Naive PCA",
+      "answer": "Atlin Basin"
     },
     {
-      "name": "Frontier ML (HistGBT + SCADA n=1 + VES Occam)",
-      "answer": [
-        "Aversjoch",
-        "Binnental"
-      ]
+      "name": "Out-of-Sample CV-PCA + Discrete 12h AR(1) + Truncated Delesse",
+      "answer": "Cassiar Shelf"
     },
     {
-      "name": "Occam + Monotonic Harmonics + Bulk Rouse",
-      "answer": [
-        "Aversjoch",
-        "Gomsgrat"
-      ]
+      "name": "Ledoit-Wolf Shrinkage + Discrete 12h AR(1) + Truncated Delesse",
+      "answer": "Cassiar Shelf"
     },
     {
-      "name": "Historical Mean + SCADA n=1 + FEM-only",
-      "answer": [
-        "Aversjoch",
-        "Dischmawand"
-      ]
+      "name": "Pooled PCA + 6h Substep + Truncated Delesse",
+      "answer": "Atlin Basin"
     }
   ],
   "weights": {
@@ -337,243 +303,147 @@
     }
   },
   "forcing": {
-    "kind": "set",
-    "golden_answer": [
-      "Turtmannalp",
-      "Gomsgrat"
-    ],
+    "kind": "categorical",
+    "golden_answer": "Kluane Crossing",
     "golden_family": [
       {
         "name": "V01_golden_base",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V02_s1_soulsby",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V02_s1_scott_kde",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V03_s1_cheng",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V03_s1_tight_kde",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V04_s1_dietrich",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V04_s1_wide_kde",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V05_s1_gauss_quad",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V05_s1_local_poly",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V06_s1_pooled_beta",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V06_s1_hist_cf",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V07_s1_duan_smear",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V07_s1_lognorm_mle",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V08_s1_nls_rc",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V08_s1_weibull_mle",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V09_s2_huber_tmm",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V09_s2_fine_pde",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V10_s2_mag_tmm",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V10_s2_ols_ar1",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V11_s2_five_harmonics",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V11_s2_yw_ar1",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V12_s2_lee2005_fwhm",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V12_s2_joint_burst",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V13_s3_hankel_gridB",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V13_s2_expm_gen",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V14_s3_huber_joint",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V14_s2_bb_mc",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V15_s3_fem_wt1p5",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V15_s3_stieltjes",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V16_s3_fem_wt0p7",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V16_s3_frobenius_u",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V17_s3_linear_ves",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V17_s3_split_cross",
+        "answer": "Kluane Crossing"
       },
       {
-        "name": "V18_s3_coil25_only",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "name": "V18_s3_bbp_trim",
+        "answer": "Kluane Crossing"
       },
       {
         "name": "V19_all_alt_combo",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "answer": "Kluane Crossing"
       }
     ],
     "shortcuts": [
       {
         "name": "Direct",
-        "answer": [
-          "Aversjoch",
-          "Binnental"
-        ]
+        "answer": "Atlin Basin"
       },
       {
         "name": "Reflex",
-        "answer": [
-          "Aversjoch",
-          "Binnental"
-        ]
+        "answer": "Atlin Basin"
       },
       {
-        "name": "Rigorous Standard",
-        "answer": [
-          "Aversjoch",
-          "Binnental"
-        ]
+        "name": "CV-PCA",
+        "answer": "Cassiar Shelf"
       },
       {
-        "name": "HistGBT + n=1 + Occam",
-        "answer": [
-          "Aversjoch",
-          "Binnental"
-        ]
+        "name": "Ledoit-Wolf",
+        "answer": "Cassiar Shelf"
       }
     ],
     "perturbations": [
       {
-        "input": "Step 1 Turtmannalp -5%",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "input": "Step 1 Kluane -5%",
+        "answer": "Kluane Crossing"
       },
       {
-        "input": "Step 2 Gomsgrat -5%",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "input": "Step 2 Kluane -5%",
+        "answer": "Kluane Crossing"
       },
       {
-        "input": "Step 3 Binnental +5%",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "input": "Step 3 Atlin +5%",
+        "answer": "Kluane Crossing"
       },
       {
-        "input": "Step 1 Aversjoch +5%",
-        "answer": [
-          "Turtmannalp",
-          "Gomsgrat"
-        ]
+        "input": "Step 2 Atlin +5%",
+        "answer": "Kluane Crossing"
       }
     ]
   },
   "factorial": {
-    "golden_answer": [
-      "Turtmannalp",
-      "Gomsgrat"
-    ],
+    "golden_answer": "Kluane Crossing",
     "reflex_route": {
-      "answer": [
-        "Aversjoch",
-        "Binnental"
-      ]
+      "answer": "Atlin Basin"
     },
     "judgments": [
       {
         "id": "S1",
         "kind": "stump",
         "step": "Step1",
-        "name": "Multi-class Rouse-Einstein stratification",
+        "name": "Cahn-Fullman 1D-chord-to-3D-cavity stereological volume inversion",
         "precedent": [
           "L03",
           "L04",
           "N02"
         ],
         "dropped": {
-          "answer": [
-            "Aversjoch",
-            "Gomsgrat"
-          ],
+          "answer": "Atlin Basin",
           "results_moved": [
             "R2"
           ]
         },
         "alone": {
-          "answer": [
-            "Aversjoch",
-            "Binnental"
-          ],
+          "answer": "Atlin Basin",
           "results_rescued": [
             "R2"
           ]
@@ -583,26 +453,20 @@
         "id": "S2",
         "kind": "stump",
         "step": "Step2",
-        "name": "1D TMM multi-harmonic leak standing-wave inversion",
+        "name": "Continuous-time OU first-passage inter-tick exceedance PDE",
         "precedent": [
           "L07",
           "L08",
           "N04"
         ],
         "dropped": {
-          "answer": [
-            "Aversjoch",
-            "Binnental"
-          ],
+          "answer": "Cassiar Shelf",
           "results_moved": [
             "R3"
           ]
         },
         "alone": {
-          "answer": [
-            "Aversjoch",
-            "Binnental"
-          ],
+          "answer": "Atlin Basin",
           "results_rescued": [
             "R3"
           ]
@@ -612,26 +476,20 @@
         "id": "S3",
         "kind": "stump",
         "step": "Step3",
-        "name": "Joint galvanic DC-VES + inductive Wait-TE FEM Hankel inversion",
+        "name": "Random-matrix BBP spiked-covariance spectral debiasing",
         "precedent": [
           "L09",
           "L10",
           "N05"
         ],
         "dropped": {
-          "answer": [
-            "Aversjoch",
-            "Binnental"
-          ],
+          "answer": "Atlin Basin",
           "results_moved": [
             "R4"
           ]
         },
         "alone": {
-          "answer": [
-            "Aversjoch",
-            "Binnental"
-          ],
+          "answer": "Cassiar Shelf",
           "results_rescued": [
             "R4"
           ]
