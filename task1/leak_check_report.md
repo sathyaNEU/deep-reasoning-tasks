@@ -21,7 +21,7 @@ Stump terms swept: missed, factor, non-gaussian, multivariate, approved, reflex,
 - **INFO** `-`: container gate PASS (PASS: 0 FAIL, 0 WARN)
 
 ## 11 prompt gate (REVIEW 1)
-- **REVIEW** `prompt.txt`: shell quota: question form 'whether' at 33% of 3 prompts (cap 30%); second-sentence opener 'for' at 33% of 3 prompts (cap 20%); deliverable set 'csv+pptx+xlsx' at 67% of 3 prompts (cap 35%); reword at the role level, not the verb
+- **REVIEW** `prompt.txt`: shell quota: question form 'whether' at 33% of 3 prompts (cap 30%); second-sentence opener 'for' at 33% of 3 prompts (cap 20%); reword at the role level, not the verb
 
 ## 12 client quality check (INFO 2)
 - **INFO** `-`: 13 usable files (10 or more required)
@@ -42,11 +42,11 @@ Stump terms swept: missed, factor, non-gaussian, multivariate, approved, reflex,
 
 ## Solver's-eye read
 
-Isolated `leak-reader` read only scratch copies of `prompt.txt` and unpacked `target.zip` (never `DESIGN_NOTE.md`, `submission.md`, `generator/`, or `golden/`), across Pass 1 (`MINOR`, 0 `LEAK`s) and Pass 2 (`CLEAN`, 0 `LEAK`s) after the unified Stage 4 generator repair pass.
+Isolated `leak-reader` read only scratch copies of `prompt.txt` and unpacked `target.zip` (never `DESIGN_NOTE.md`, `submission.md`, `generator/`, or `golden/`), across Pass 1 (`MINOR`, 0 `LEAK`s), Pass 2 (`CLEAN`, 0 `LEAK`s), and Pass 3 (`CLEAN`, 0 `LEAK`s) after the `SF11` Charter Section 5.2 business-definition edit.
 
-### Six leak-reader questions (Pass 2 final verdict: CLEAN)
+### Six leak-reader questions (Pass 3 final verdict: CLEAN)
 
-1. **Method hints or econometric cues:** None. `prompt.txt` (481 bytes after naturalness trim removing the 6-metric checklist, closing document burst, and compressed AI phrasing) is completely method-silent. Charter Section 4.2(b) replaced `"exogenous"` with `"standalone"` while keeping the business shock definition intact. No statistical estimator, decomposition, test, or modeling workflow is named or implied anywhere in `target/`.
+1. **Method hints or econometric cues:** None. `prompt.txt` (481 bytes) is completely method-silent. Charter Section 4.2(b) uses `"standalone"`, and Charter Section 5.2(a)'s added `SF11` business definition (`"TE_opt_5y is the volatility of the 2027-2031 surplus outcome as assessed from the balance-sheet position at 31 December 2026, not the historical spread of past 5-year windows."`) uses strictly plain ALM business wording with zero econometric buzzwords or estimator hints. No statistical estimator, decomposition, test, or modeling workflow is named or implied anywhere in `target/`.
 2. **Helper, diagnostic, or data-dictionary files:** None. Every file in `target/` has an authentic Caledonian Sterling Assurance plc operational purpose (governing Charter PDF, 2027 mandate JSON, monthly portfolio CSV + SQLite registry, daily credit/sleeve CSV + London calendar TSV, monthly liability/sleeve XLSX + coupon/RPI reset NDJSON, plus four unlabelled UK bulk-annuity regulatory/market distractors).
 3. **Gate-G ranking or pre-scored artifacts:** None. Neither the Charter PDF nor `sleeve_mandate_schedule_2027.json` ranks the five proposed sleeves, displays hurdle outcomes, or pre-computes capital efficiency.
 4. **Realism, calendar, and metadata tells:** All five Pass 1 minor realism tells were cleanly fixed in `build.py` and verified in Pass 2: all 82 official England & Wales bank holidays (`2017-02-08` to `2026-12-31`, `2,582` weekdays, `25,820` daily CSV rows including `2026-12-28` Boxing Day Substitute as `CLOSED_BANK_HOLIDAY`), Charter Appendix B.2 sign-off moved to `29 December 2026`, consistent `T+2` London sterling gilt/credit settlement matching Section 7.2, `credit_shock_confidence_quantile = 2.326348`, administrator-based `extract_pull_date`, and weekday-only `inception_date` values.

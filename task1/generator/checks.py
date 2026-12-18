@@ -257,6 +257,13 @@ def run_all_checks():
     check("SF9_interior_long_only_eq", bool(np.all(w_v > 0.12)) and abs(aux["s3"]["variants"]["LongOnly_VECM_p1"][0] - aux["s3"]["golden"][0]) < 1e-10, f"w={w_v}")
     # SF10: All 14 Step 3 cointegrated variants (VECM p=1..3, UC/RC, shrink, DOLS, FMOLS) converge to identical slate
     check("SF10_s3_14_variants_converge", len(aux["s3"]["variants"]) == 14 and all(core.approved_slate(lam_v, cc_v, v[0])[0] == aux["slate_gold"] for v in aux["s3"]["variants"].values()), "SF10")
+    # SF11: Charter Section 5.2 pins forward 2027-2031 surplus-outcome volatility from 31 Dec 2026 position (zero method names)
+    pdf_norm = re.sub(r"\s+", " ", pdf_txt_layout)
+    sf11_phrase = (
+        "TE_opt_5y is the volatility of the 2027-2031 surplus outcome as assessed from the "
+        "balance-sheet position at 31 December 2026, not the historical spread of past 5-year windows."
+    )
+    check("SF11_forward_te_definition_pinned", sf11_phrase in pdf_norm and not any(w in pdf_low for w in ("cointegrat", "vecm", "johansen")), "SF11")
 
     # ==========================================================================
     # 5. REALISM SWEEP (dataset-generation Section 7)

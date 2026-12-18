@@ -272,6 +272,11 @@ def verify_shipped_artifacts(lam_g, sr_g, b_cred, cc_cred, te_5y, hr_5y, slate, 
         "Authorize Full Core Expansion",
     ]:
         assert phrase in txt, f"Missing governing Charter phrase: {phrase}"
+    txt_norm = " ".join(txt.split())
+    assert (
+        "TE_opt_5y is the volatility of the 2027-2031 surplus outcome as assessed from the "
+        "balance-sheet position at 31 December 2026, not the historical spread of past 5-year windows."
+    ) in txt_norm, "Missing SF11 Charter Section 5.2 forward-surplus definition"
 
     # 2. Golden CSV read-back
     with open(os.path.join(GDIR, "caledonian_2027_sleeve_approvals.csv"), encoding="utf-8") as fh:

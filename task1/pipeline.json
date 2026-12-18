@@ -1,7 +1,7 @@
 {
   "task": "task1",
-  "status": "RUNS",
-  "stage": 6,
+  "status": "READY",
+  "stage": 5,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "quantitative-finance",
@@ -17,7 +17,7 @@
     "forecasting",
     "synthesis"
   ],
-  "precut": "PASS (117/117 checks, 0 WARN; Level 5 core 34/34 PASS, 0/2940 variant flips, 0/383 cross-shortcut cancellations)",
+  "precut": "PASS (118/118 checks, 0 FAIL, 0 WARN; 11 semantic forks SF1-SF11 asserted; Level 5 core 34/34 PASS, 0/2940 variant flips)",
   "template_check": "PASS (0 BLOCK, 0 WARN; nearest task2 v3 matches 1/6 axes)",
   "effort": {
     "status": "PASS",
@@ -36,15 +36,16 @@
     "mechanical_verdict": "REVIEW (0 LEAK, 6 benign REVIEW lines ruled harmless in DESIGN_NOTE.md and leak_check_report.md)",
     "reader_pass1": "MINOR (0 LEAK; 5 wording/calendar/realism items fixed in generator)",
     "reader_pass2": "CLEAN (0 LEAK, 0 regressions; all 5 Pass 1 items verified)",
+    "reader_pass3": "CLEAN (0 LEAK, 0 method hints, 0 regressions on naturalness prompt.txt and SF11 Charter Section 5.2 sentence)",
     "report": "task1/leak_check_report.md"
   },
   "duplicate_check": {
-    "heart": "PASS (0 BLOCK, 1 benign deliverables-set WARN; skeleton severity none)",
+    "heart": "PASS (0 BLOCK, 0 WARN; skeleton severity none)",
     "surface": "PASS (0 promoted pairs)",
     "card_valid": true
   },
   "containers": "PASS (0 FAIL, 0 WARN across target.zip and caledonian_2027_allocation_golden.zip)",
-  "gates_full": "PASS (16 gates in 76s wall, 0 FAIL, 3 benign WARNs: voice shell quota on N=2, heart deliverables-set WARN, leak REVIEW with 0 LEAKs)",
+  "gates_full": "PASS (16 gates, 0 FAIL, 2 benign WARNs: voice shell quota on N=3, leak REVIEW with 0 LEAKs)",
   "judge": {
     "mode": "determinism",
     "pass1": {
@@ -54,7 +55,7 @@
       "report": "task1/determinism_check_report.md",
       "unpinned_forks": 0,
       "giveaways": 0,
-      "summary": "All 6 headline figures, 5 sleeves, 6 valid-route families, and 20-row fork battery verified; 4 submission.md edits requested (Wrong Approach #2 reproduction, seed-tag cleanup, Combine margin attribution, Laplace PML unsmoothed subrange)."
+      "summary": "All 6 headline figures, 5 sleeves, 6 valid-route families, and 20-row fork battery verified; 4 submission.md edits requested."
     },
     "pass2": {
       "date": "2026-12-17",
@@ -74,7 +75,24 @@
       "prompt_naturalness_revision": {
         "date": "2026-12-18",
         "prompt_md5": "fce2ac3028a41a471c0b74d77b21276c",
-        "summary": "Trimmed prompt.txt to 480 chars (3 sentences) to clear Signal 4 (stacked 6-metric checklist), Signal 7 (closing 3-deliverable burst), and AI-scan C vocabulary; all six required outputs remain explicitly pinned in Charter Sections 2-6; voice-check PASS, precut 119/119 PASS, leak 0 LEAKs."
+        "summary": "Trimmed prompt.txt to 480 chars (3 sentences) to clear Signal 4, Signal 7, and AI-scan C."
+      }
+    },
+    "pass3": {
+      "date": "2026-12-18",
+      "verdict": "DETERMINISTIC",
+      "disposition": "APPROVE",
+      "report": "task1/determinism_check_report_pass3.md",
+      "figures_checked": 64,
+      "mismatches": 0,
+      "unpinned_forks": 0,
+      "giveaways": 0,
+      "freeze_check": "PASS (mode determinism: main call, stump, and every frozen figure unchanged)",
+      "md5": {
+        "prompt.txt": "fce2ac3028a41a471c0b74d77b21276c",
+        "target.zip": "f28ed41f46a69b69c0b47c912db19c42",
+        "submission.md": "a3c6018de5c22dbf2d59f6cf124b8440",
+        "caledonian_2027_allocation_golden.zip": "6e307918c4e259c351aec0f6001ff196"
       }
     }
   },
@@ -222,9 +240,18 @@
       }
     ]
   },
-  "returned": [],
+  "returned": [
+    {
+      "date": "2026-12-18",
+      "source": "platform_holistic_audit_v6",
+      "repair": "determinism",
+      "fork": "SF11",
+      "finding": "Charter Section 5.2 Var_t[...] notation alone did not rule out unconditional sample variance over 145 overlapping historical 60-month windows (3.8944%/yr, flipping Real-Asset Overlay to 62.79 < 63.10 Core Gilt-Plus and slate to Modify Expansion Slate); all other checks passed (correctness passed, Response 1 stumped at 0.18 strict / 0.31 provisional on Steps 1, 2, and Rec).",
+      "move": "Added business-WHAT sentence to Charter Section 5.2(a) ('TE_opt_5y is the volatility of the 2027-2031 surplus outcome as assessed from the balance-sheet position at 31 December 2026, not the historical spread of past 5-year windows.') with zero method names, quoted verbatim in submission.md Alternatives box and How is each model stumped?, asserted SF11 in checks.py and verify.py, verified freeze.py check --mode determinism PASS, leak-reader Pass 3 CLEAN, and determinism-judge Pass 3 DETERMINISTIC / APPROVE."
+    }
+  ],
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "RUNS (arch 3) PASSED: Holistic Audit v6 score 5/5 (Run 1 0.20), run-triage SUBMIT (Run 1 22.0), How is each model stumped? written and verified (stump PASS, steps PASS, figures PASS 289/289, containers 0 FAIL 0 WARN). Ready for /approve and platform paste/submission."
+  "resume": "RESHIPPED (arch 3, SF11 determinism repair): Charter Section 5.2 pinned, submission.md Alternatives box quotes pin verbatim, freeze.py determinism PASS, 16 gates PASS, audit_containers 0 FAIL 0 WARN, leak-reader Pass 3 CLEAN, determinism-judge Pass 3 DETERMINISTIC / APPROVE. Re-upload target.zip (f28ed41f46a69b69c0b47c912db19c42) and paste updated submission.md (a3c6018de5c22dbf2d59f6cf124b8440)."
 }
