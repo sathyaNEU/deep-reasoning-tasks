@@ -440,6 +440,22 @@
       "move": "bypasses multi-environment invariant-subspace discovery (MANOVA S_E v = lambda S_W v) when unlabeled target features remain a well-separated homoscedastic multivariate Gaussian mixture with shared within-(class, epoch) covariance: invalidates raw-score EM via leave-one-epoch-out L1 error, anchors component identities via scores/benchmarks, and fits unrestricted target-mean multivariate Gaussian Mixture EM with benchmark-derived shared covariance validated over common-shift restrictions via LOEO RMSE and held-out target CV log-likelihood",
       "source": "task3 arch 2 platform Run 1 (1h 34m, 233 resources)",
       "quote": "Naive score EM failed on benchmarks, with mean L1 errors around 0.14-0.16, so scores were not treated as calibrated likelihoods or posteriors. I used score information to anchor component identities, then fitted unrestricted class means by Gaussian mixture EM with benchmark-derived shared covariance on conformed target features, after discovering and correcting epoch/feature distribution drift."
+    },
+    {
+      "id": "R38",
+      "kind": "reflex",
+      "class": "causal",
+      "move": "drops anti-causal downstream water-quality or post-activity probes (e.g. specific_conductance, optical_a254) a priori purely from column-name domain semantics without running cross-environment invariance ANOVA or lead-lag Granger tests, then fits plain linear OLS on the remaining hydrological columns",
+      "source": "task2 arch 6 platform Run 1 (17m, 172 resources)",
+      "quote": "conductance and A254 were not used as background predictors because they are contemporaneous post-activity stream measurements... pooled OLS of reference solute on flow_m3s, runoff_mm, water_temp_c, ph_su and baseflow_index... Conductance/A254 as background predictors rejected (post-activity measurements would absorb Delta)."
+    },
+    {
+      "id": "R39",
+      "kind": "reflex",
+      "class": "causal",
+      "move": "recognizes explicit multi-week longitudinal stage tables (stage_week 1..4 with time-varying state surge_index and binary action mitigation_active) as dynamic treatment-confounder feedback whenever A_{t-1} -> L_t shifts strongly (-21 to -22 units), and automatically implements forward parametric linear sequential g-computation matching backward linear Bang-Robins ICE to six decimal places",
+      "source": "task2 arch 6 platform Run 1 (17m, 172 resources)",
+      "quote": "r_res (Section 4): pivoted weekly stages; outcome OLS escape ~ peak_inflow_z + surge w1-w4 + mitigation w1-w4; per-week dynamics OLS for w = 2, 3, 4 with peak and all prior surges/mitigations. Sequential g-computation: hold observed week-1 baseline, set all four weeks mitigated, propagate predicted surge forward, predict escape, average across the 2,100 valid episodes per facility. This is required because prior mitigation lowers next-week surge by 20.90-22.19 index points."
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "task": "task2",
-  "status": "READY",
-  "stage": 5,
+  "status": "RUNS",
+  "stage": 6,
   "doctrine": "throughout",
   "v4_hardened": true,
   "domain": "physical-environmental-sciences",
@@ -17,7 +17,24 @@
   "leak": "CLEAN (Pass 3 isolated leak-reader: Overall CLEAN; all 7 mechanical REVIEW lines ruled harmless; 0 method/answer/ranking/helper leaks)",
   "duplicate_check": "PASS (surface PASS, skeleton PASS severity none, guard validate 0 invalid)",
   "judge": "DETERMINISTIC (Pass 3 Holistic Audit v6 determinism mode: 0 unpinned forks, 0/150 box / 0/840 prompt-listed / 0/1020 expanded Cartesian flips across all 5 facilities and 3 seeds, Gates A-E PASS, Rule 8 PASS; 4 tiny submission.md wording FIX_NOW edits applied cleanly with byte-identical target.zip and prompt.txt)",
-  "holistic": null,
+  "holistic": {
+    "date": "2026-12-18",
+    "mode": "holistic",
+    "report": "runs/holistic_check_v6.md",
+    "verdict": "failed",
+    "score": 1,
+    "correctness": "passed",
+    "determinism": "not_pinned",
+    "run1_score_intended_pinned": 0.57,
+    "run1_score_provisional": 0.72,
+    "run1_score_equal_weight": 0.60,
+    "must_fix": [
+      "Break linear-Gaussian observational equivalence in Step 2 (F_0_i) between Proximal SEM and saturated direct OLS_WZ, explicitly scope companion geochemistry archive, and replace circular |t|<0.05 orthogonality claim with non-tautological over-identifying evidence.",
+      "Harden at least two of the three steps so frontier runs miss >= 2 hard steps plus the call and score strictly below 0.50 (Steps 1 and 3 were cracked via R38 semantic-name pruning and R39 automatic forward linear sequential g-computation).",
+      "Record prompt_rewritten status cleanly and document Step 1 functional-form sensitivity if retained."
+    ],
+    "routes": "REDESIGN"
+  },
   "containers": "PASS (0 FAIL, 0 WARN)",
   "gates": "PASS (16/16 gates in 54s wall, 0 FAIL, 2 byte-identical rebuilds)",
   "md5": {
@@ -28,9 +45,9 @@
   },
   "runs": {
     "single_response": true,
-    "files": [],
-    "score_1": null,
-    "verdict": null,
+    "files": ["runs/arch6_run1.md"],
+    "score_1": 60,
+    "verdict": "REDESIGN",
     "history": [
       {
         "architecture": 1,
@@ -74,6 +91,16 @@
         "score_1": 100,
         "verdict": "REDESIGN_REROOT",
         "summary": "NOT STUMPED (100/100; 15/15 graded figures inside band, exact #1 rig assignment Kluane Crossing R=1.564 vs golden 1.525). Frontier solver recognized all three named textbook mathematical-physics identities on sight directly from governing-standard phrasing, table dimensions, and magnitude-revealing baselines: Step 1 (R33, 'three-dimensional spherical-equivalent' triggered immediate Wicksell/Cahn-Fullman f(l|D)=2l/D^2 two-component Gaussian Poisson MLE), Step 2 (R34, 'at any instant' + 5-min burst file + 50.0% reference scale triggered immediate merged-series stationary OU MLE + 4,000-cell backward Kolmogorov PDE), and Step 3 (R35, p=120 > F=64 triggered immediate exact Wishart moment identities E[tr S] and E[tr S^2]). Lesson: frontier solvers are superhuman at named textbook physics equations and single-purpose telegraph files; stumping requires authentic multi-table empirical data-science problems with zero textbook-equation phrasing, zero magnitude-revealing reference baselines, zero single-purpose telegraph files, and a realistic rival data-science model that passes CV/residual checks at the same plausible order of magnitude while failing an unannounced cross-table conservation/invariance structure."
+      },
+      {
+        "architecture": 6,
+        "date": "2026-12-18",
+        "file": "runs/arch6_run1.md",
+        "resources": 172,
+        "runtime_min": 17,
+        "score_1": 60,
+        "verdict": "REDESIGN",
+        "summary": "PARTIAL STUMP / OFF_CALL (60/100 equal-weight v6; holistic 0.57 intended pinned / 0.72 provisional, verdict failed, determinism not_pinned). Breakthrough: Run 1 completely missed the 5-facility curtailment schedule (0% Cap everywhere vs golden 30/20/40/20/30%, 0/15 REC) and was destroyed on Step 2 (F_0_i proximal bridge: 2.99-4.56 vs 16.82-20.41 t/yr, -76% to -84%, 0/25; counterfactual OLS_WZ restoring silica still yields 9.30-11.91 t/yr and 0% Cap everywhere, 0/25). However, Run 1 cracked Step 1 (25/25, R38: dropped conductance/A254 a priori from column-name semantics and fit raw-flow OLS) and Step 3 (25/25, R39: recognized explicit stage_week 1..4 feedback and coded forward linear sequential g-computation to 6 dp). Holistic Audit v6 also flagged linear-Gaussian observational equivalence on Step 2 (just-identified Proximal SEM ties saturated OLS_WZ on 4x4 covariance to 5.68e-14 without multi-regime/over-identifying likelihood separation) and Section 1 silica scope ambiguity. Route: REDESIGN to Architecture 7 carrying forward non-observable latent-U causal identification with mathematically proven strictly higher observed-data likelihood (zero observational equivalence) across all 3 hard steps."
       }
     ]
   },
@@ -81,5 +108,5 @@
   "prompt_rewritten": false,
   "approved": false,
   "submitted": false,
-  "resume": "Stage 5 READY (arch 6): 16/16 gates PASS, audit_containers 0 FAIL 0 WARN, Pass 3 leak-reader Overall CLEAN, Pass 3 determinism-judge DETERMINISTIC (0/1020 expanded Cartesian flips, 4 tiny submission.md wording edits applied with byte-identical target.zip/prompt.txt). Ready for author voice check and Platform Run 1 upload."
+  "resume": "Stage 6 RUNS triaged (arch 6): Run 1 missed call (0% Cap all 5 vs 30/20/40/20/30%) and Step 2 (0/25) but cracked Steps 1 & 3 (R38, R39) for 60/100; Holistic Audit v6 failed (score 1, not_pinned on Step 2 linear-Gaussian observational equivalence). Route: REDESIGN to Architecture 7."
 }
