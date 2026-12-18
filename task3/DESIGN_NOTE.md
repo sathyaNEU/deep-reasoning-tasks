@@ -239,7 +239,7 @@ Breadth: 12 usable input files spanning 7 distinct formats (`pdf`, `csv`, `tsv`,
 ## Template check
 
 Chain signature: `modeling -> forecasting -> uncertainty -> validation -> synthesis`
-Question form: `which`
+Question form: `how-much`
 Nearest build: `task1` (driver similarity 0.04; 0/6 structural vector clone; completely distinct domain, objective, combination_structure, decision_form, deliverables, file formats, and lessons).
 
 ## Closure table
@@ -275,7 +275,7 @@ Executing `prompt.txt` together with `alderbrook_q3_2027_release_policy.pdf` wor
 
 ## Prompt contract
 
-May not drop: the decision question (`Which Q3 2027 SLA provisioning tier should each production inference pipeline receive`), the two quarterly exposure thresholds (`USD 180,000` and `USD 420,000`), the request for each pipeline's Q3 2027 exposure breakdown and underlying drivers, and both deliverable types tied to operational use (workbook opening on recommended tier assignments for the release team + CSV schedule for cluster automation).
+May not drop: the statistical forecasting and provisioning question (`How much Q3 2027 tail-breach exposure should we forecast for each production inference pipeline, and what SLA provisioning tier does the validated forecast support`), the two quarterly exposure cutoffs (`USD 180,000` and `USD 420,000`), the request for forward risk-component models, diagnostic validation, and uncertainty ranges across alternative specifications, and both deliverable types tied to operational use (workbook opening on forecasted exposures and tier recommendations for release certification + CSV schedule for cluster automation).
 May not add: any statistical method or model name, column inventory, three-factor parallel checklist, warning, file name, persona or role sign-off, rounding instruction, candidate count, ampersand, HTML entity, or non-ASCII character.
 
 ## Frontier check

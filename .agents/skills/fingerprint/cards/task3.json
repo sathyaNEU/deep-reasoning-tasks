@@ -76,7 +76,7 @@
     "alderbrook_q3_2027_forecast_certification.xlsx"
   ],
   "opening_move": "question-first",
-  "question_form": "which",
+  "question_form": "how-much",
   "driver": "Three multiplicative forward risk factors defeat multi-layer statistical defaults on disjoint archives: causal AR(2)/GARCH-t misses heavy-tailed noncausal MAR(1,1) surge paths despite white linear residuals, shift-average excess and unit-dispersion Tweedie/CP-Gamma/CP-LogNormal/CP-IG models miss per-incident excess cost above deductible in opposite signs on unimodal compound-Poisson shift totals requiring Panjer-FFT de-compounding, and raw-8D source classifiers, raw-8D LDA + Saerens EM, covariate-shift IW, PCA + EM, and univariate drift drops all fail on orthogonally rotated multi-environment features requiring MANOVA nullspace projection before MLLS EM.",
   "driver_concrete": "Each production inference pipeline's Q3 2027 SLA tier is governed by the multiplicative product of MAR(1,1) five-day surge exceedance probability, Panjer-FFT de-compounded per-incident excess recovery cost above deductible, and MANOVA-nullspace invariant-subspace MLLS projected Q3 2027 severe-workload incident equivalents against USD 180k and USD 420k cutoffs.",
   "stump": "Standard causal AR(2)/AR(2)-t/AR(2)-GARCH(1,1)-t forecasting, shift-average or single-component Tweedie/CP-Gamma/CP-LogNormal/CP-IG severity modeling, and raw-8D source classification, raw-8D LDA + Saerens EM, covariate-shift IW, or PCA + EM misclassify all three production pipelines instead of (Tier 2, Tier 3, Tier 1).",
@@ -188,8 +188,8 @@
   },
   "registered": "2026-12-18T02:13:00Z",
   "shell": {
-    "question form": "which",
-    "second-sentence opener": "the",
+    "question form": "how-much",
+    "second-sentence opener": "release",
     "deliverable set": "csv+xlsx"
   }
 }

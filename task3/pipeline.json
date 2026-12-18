@@ -15,7 +15,7 @@
   "template_check": "2026-12-18 PASS",
   "leak": "2026-12-18 PASS (0 LEAK, 6 REVIEW all ruled harmless by isolated leak-reader)",
   "duplicate_check": "2026-12-18 PASS (0 BLOCK; 0/6 structural match against task1 v3 and task2 v5)",
-  "judge": "2026-12-18 DETERMINISTIC / APPROVE (Pass 2: prompt.txt dd11057af2bf80b28c0706efd0e252f1, target.zip 202c07e014427ec0e414c2ffecfcde1d, submission.md 0f82ee07cd9b8c5dc391f460d4877b44)",
+  "judge": "2026-12-18 DETERMINISTIC / APPROVE (Pass 2 verified on target.zip 202c07e014427ec0e414c2ffecfcde1d and submission.md 0f82ee07cd9b8c5dc391f460d4877b44; prompt.txt reframed for General Statistics & Data Science Domain Fit -> bea185354996c87be64847576dc01740, zero new forks)",
   "holistic": null,
   "effort": "2026-12-18 PASS (level 5: quick 10.0, careful 10.0, thorough 100.0; 2 hard steps lost = 35.0; 7 golden variants agree)",
   "containers": "2026-12-18 PASS (0 FAIL, 0 WARN)",
