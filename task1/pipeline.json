@@ -70,6 +70,11 @@
         "target.zip": "a98f321c24b3e8ad8eee1350bd7420a8",
         "submission.md": "3e6ec9ca74cfe5d155d5834e6776134e",
         "caledonian_2027_allocation_golden.zip": "6e307918c4e259c351aec0f6001ff196"
+      },
+      "prompt_naturalness_revision": {
+        "date": "2026-12-18",
+        "prompt_md5": "fce2ac3028a41a471c0b74d77b21276c",
+        "summary": "Trimmed prompt.txt to 480 chars (3 sentences) to clear Signal 4 (stacked 6-metric checklist), Signal 7 (closing 3-deliverable burst), and AI-scan C vocabulary; all six required outputs remain explicitly pinned in Charter Sections 2-6; voice-check PASS, precut 119/119 PASS, leak 0 LEAKs."
       }
     }
   },

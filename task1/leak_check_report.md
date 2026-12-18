@@ -4,14 +4,14 @@
 
 LEAK stops the ship. REVIEW is a reader's call and the /leak-check command's solver's-eye pass reads every REVIEW line. INFO is a sweep that ran and found nothing or was skipped.
 
-Stump terms swept: missed, sleeves, non-gaussian, multivariate, approved, reflex, result, portfolio, pricing, simultaneous, rigorous, independent, leaves, one-fact, corporate, unmixing, pinned, pension, return, coupon, annualized, strictly, cutoff, latent, full-spectrum
+Stump terms swept: missed, factor, non-gaussian, multivariate, approved, reflex, result, portfolio, macro-funding, pricing, simultaneous, rigorous, capital, independent, credit, solvency, liability, leaves, one-fact, corporate, unmixing, pinned, pension, return, coupon
 
 ## 3 answer figures in the pack (REVIEW 2)
-- **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: candidate 'Investment Committee' sits beside decision vocabulary: ...ning headroom is tested in rank order. The resulting approved slate maps directly to the Investment Committee's formal 2027 program verdict: (1) Authorize Full Core Expansion when all three core exp...
 - **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: candidate 'Authorize Full Core Expansion' sits beside decision vocabulary: ...roved slate maps directly to the Investment Committee's formal 2027 program verdict: (1) Authorize Full Core Expansion when all three core expansion sleeves are approved within the GBP 195.0 million cap whil...
+- **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: candidate 'Investment Committee' sits beside decision vocabulary: ...ning headroom is tested in rank order. The resulting approved slate maps directly to the Investment Committee's formal 2027 program verdict: (1) Authorize Full Core Expansion when all three core exp...
 
 ## 4 design-note vocabulary (REVIEW 1)
-- **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: 12 of 25 stump-paragraph terms appear (sleeves, approved, result, portfolio, pricing, independent); read whether the document names the move
+- **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: 15 of 25 stump-paragraph terms appear (factor, approved, result, portfolio, macro-funding, pricing); read whether the document names the move
 
 ## 6 ranking artifacts (REVIEW 2)
 - **REVIEW** `caledonian_2027_capital_allocation_charter.pdf`: names 11 of 11 answer-set candidates beside numbers; confirm it does not rank them on the decision question
@@ -21,7 +21,7 @@ Stump terms swept: missed, sleeves, non-gaussian, multivariate, approved, reflex
 - **INFO** `-`: container gate PASS (PASS: 0 FAIL, 0 WARN)
 
 ## 11 prompt gate (REVIEW 1)
-- **REVIEW** `prompt.txt`: shell quota: question form 'whether' at 50% of 2 prompts (cap 30%); second-sentence opener 'provide' at 50% of 2 prompts (cap 20%); deliverable set 'csv+pptx+xlsx' at 100% of 2 prompts (cap 35%); reword at the role level, not the verb
+- **REVIEW** `prompt.txt`: shell quota: question form 'whether' at 33% of 3 prompts (cap 30%); second-sentence opener 'for' at 33% of 3 prompts (cap 20%); deliverable set 'csv+pptx+xlsx' at 67% of 3 prompts (cap 35%); reword at the role level, not the verb
 
 ## 12 client quality check (INFO 2)
 - **INFO** `-`: 13 usable files (10 or more required)
@@ -46,7 +46,7 @@ Isolated `leak-reader` read only scratch copies of `prompt.txt` and unpacked `ta
 
 ### Six leak-reader questions (Pass 2 final verdict: CLEAN)
 
-1. **Method hints or econometric cues:** None. `prompt.txt` (587 bytes) is completely method-silent. Charter Section 4.2(b) replaced `"exogenous"` with `"standalone"` while keeping the business shock definition intact. No statistical estimator, decomposition, test, or modeling workflow is named or implied anywhere in `target/`.
+1. **Method hints or econometric cues:** None. `prompt.txt` (481 bytes after naturalness trim removing the 6-metric checklist, closing document burst, and compressed AI phrasing) is completely method-silent. Charter Section 4.2(b) replaced `"exogenous"` with `"standalone"` while keeping the business shock definition intact. No statistical estimator, decomposition, test, or modeling workflow is named or implied anywhere in `target/`.
 2. **Helper, diagnostic, or data-dictionary files:** None. Every file in `target/` has an authentic Caledonian Sterling Assurance plc operational purpose (governing Charter PDF, 2027 mandate JSON, monthly portfolio CSV + SQLite registry, daily credit/sleeve CSV + London calendar TSV, monthly liability/sleeve XLSX + coupon/RPI reset NDJSON, plus four unlabelled UK bulk-annuity regulatory/market distractors).
 3. **Gate-G ranking or pre-scored artifacts:** None. Neither the Charter PDF nor `sleeve_mandate_schedule_2027.json` ranks the five proposed sleeves, displays hurdle outcomes, or pre-computes capital efficiency.
 4. **Realism, calendar, and metadata tells:** All five Pass 1 minor realism tells were cleanly fixed in `build.py` and verified in Pass 2: all 82 official England & Wales bank holidays (`2017-02-08` to `2026-12-31`, `2,582` weekdays, `25,820` daily CSV rows including `2026-12-28` Boxing Day Substitute as `CLOSED_BANK_HOLIDAY`), Charter Appendix B.2 sign-off moved to `29 December 2026`, consistent `T+2` London sterling gilt/credit settlement matching Section 7.2, `credit_shock_confidence_quantile = 2.326348`, administrator-based `extract_pull_date`, and weekday-only `inception_date` values.
@@ -58,4 +58,4 @@ Isolated `leak-reader` read only scratch copies of `prompt.txt` and unpacked `ta
 - **Sweep 3 (`caledonian_2027_capital_allocation_charter.pdf`):** Harmless. Charter Section 2.2 neutrally defines all four possible formal Investment Committee verdicts without pointing to any choice.
 - **Sweep 4 (`caledonian_2027_capital_allocation_charter.pdf`):** Harmless. The 12 matched words are ordinary institutional domain terms (`sleeves`, `approved`, `result`, `portfolio`, `pricing`, `independent`, `annualized`, `corporate`, `coupon`, `pension`, `return`, `strictly`); no method or stump hint appears.
 - **Sweep 6 (`caledonian_2027_capital_allocation_charter.pdf`, `sleeve_mandate_schedule_2027.json`):** Harmless. Both files supply raw mandate blueprint inputs for the five proposed sleeves without ranking or scoring them.
-- **Sweep 11 (`prompt.txt`):** Harmless. Small-sample shell-quota warning (`N=2` active repo tasks); `task1` Arch 3 shell (`whether` / `provide` / `csv+pptx+xlsx`) is distinct from Arch 1 and Arch 2.
+- **Sweep 11 (`prompt.txt`):** Harmless. Small-sample shell-quota warning (`N=3` active repo tasks, where any single prompt is 33% > 20%/30% caps); `task1` Arch 3 shell (`whether` / `for` / `csv+pptx+xlsx`) is distinct from Arch 1 and Arch 2.
